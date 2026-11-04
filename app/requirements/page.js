@@ -1,450 +1,539 @@
+
 "use client"
 
 import { useEffect, useState } from "react"
 import { supabase } from "../../lib/supabase"
 import Link from "next/link"
 
-export default function RequirementsPage(){
+export default function RequirementsPage() {
 
-const [currentUser,setCurrentUser] = useState("")
-const [requirements,setRequirements] = useState([])
-const [expanded,setExpanded] = useState(null)
+  const [currentUser, setCurrentUser] = useState("")
+  const [requirements, setRequirements] = useState([])
+  const [expanded, setExpanded] = useState(null)
 
-const [search,setSearch] = useState("")
-const [page,setPage] = useState(1)
-const pageSize = 20
+  const [search, setSearch] = useState("")
+  const [page, setPage] = useState(1)
+  const pageSize = 20
 
-useEffect(()=>{
-const userStr = localStorage.getItem("medpact_user")
+  useEffect(() => {
 
-if(userStr){
-try{
-const userObj = JSON.parse(userStr)
-setCurrentUser(userObj.username?.trim().toLowerCase())
-}catch{
-setCurrentUser("")
-}
-}
-},[])
+    const userStr = localStorage.getItem("medpact_user")
 
-useEffect(()=>{
-loadRequirements()
-},[])
+    if (userStr) {
+      try {
+        const userObj = JSON.parse(userStr)
+        setCurrentUser(userObj.username?.trim().toLowerCase())
+      } catch {
+        setCurrentUser("")
+      }
+    }
 
+  }, [])
 
-function formatDate(date){
-if(!date) return ""
-const d = new Date(date)
-const day = String(d.getDate()).padStart(2,"0")
-const month = String(d.getMonth()+1).padStart(2,"0")
-const year = d.getFullYear()
-return `${day}/${month}/${year}`
-}
+  useEffect(() => {
+    loadRequirements()
+  }, [])
 
+  function formatDate(date) {
 
-/* LOAD */
+    if (!date) return ""
 
-async function loadRequirements(){
+    const d = new Date(date)
 
-const {data,error} = await supabase
-.from("requirements")
-.select(`
-id,
-entry_date,
-positions,
-specialty_id,
-hospital_id,
-city,
-state,
-source,
-hospitals(
-  hospital_name,
-  cities(name)
-),
-specialties(name)
-`)
-.order("entry_date",{ascending:false})
+    const day = String(d.getDate()).padStart(2, "0")
+    const month = String(d.getMonth() + 1).padStart(2, "0")
+    const year = d.getFullYear()
 
-if(error){
-console.log(error)
-return
-}
+    return `${day}/${month}/${year}`
+  }
 
-/* MATCH COUNT */
+  /* LOAD REQUIREMENTS */
 
-const {data:doctorCounts} = await supabase
-.from("doctors")
-.select("specialty_id")
+  async function loadRequirements() {
 
-const countMap = {}
+    const { data, error } = await supabase
+      .from("requirements")
+      .select(`
+        id,
+        entry_date,
+        positions,
+        specialty_id,
+        hospital_id,
+        city,
+        state,
+        source,
+        hospitals(
+          hospital_name,
+          cities(name)
+        ),
+        specialties(name)
+      `)
+      .order("entry_date", { ascending: false })
 
-doctorCounts?.forEach(d=>{
-countMap[d.specialty_id] = (countMap[d.specialty_id] || 0) + 1
-})
+    if (error) {
+      console.log(error)
+      return
+    }
 
-const finalData = data.map(r=>({
-...r,
-match_count: countMap[r.specialty_id] || 0
-}))
+    /* MATCH COUNT */
 
-setRequirements(finalData)
+    const { data: doctorCounts } = await supabase
+      .from("doctors")
+      .select("specialty_id")
 
-}
+    const countMap = {}
 
+    doctorCounts?.forEach(d => {
+      countMap[d.specialty_id] =
+        (countMap[d.specialty_id] || 0) + 1
+    })
 
-/* GROUP */
+    const finalData = data.map(r => ({
+      ...r,
+      match_count: countMap[r.specialty_id] || 0
+    }))
 
-const grouped = {}
+    setRequirements(finalData)
 
-requirements.forEach(r=>{
-const hospital = r.hospitals?.hospital_name || "Unknown"
-if(!grouped[hospital]) grouped[hospital]=[]
-grouped[hospital].push(r)
-})
+  }
 
+  /* GROUP REQUIREMENTS BY HOSPITAL */
 
-/* FILTER */
+  const grouped = {}
 
-const filteredHospitals = Object.keys(grouped).filter(hospital=>{
-const reqs = grouped[hospital]
+  requirements.forEach(r => {
 
-const hospitalMatch = hospital.toLowerCase().includes(search.toLowerCase())
+    const hospital = r.hospitals?.hospital_name || "Unknown"
 
-const anyReqMatch = reqs.some(r=>
-(r.specialties?.name || "").toLowerCase().includes(search.toLowerCase()) ||
-(r.city || "").toLowerCase().includes(search.toLowerCase())
-)
+    if (!grouped[hospital]) {
+      grouped[hospital] = []
+    }
 
-return hospitalMatch || anyReqMatch
-})
+    grouped[hospital].push(r)
 
+  })
 
-/* PAGINATION */
+  /* FILTER */
 
-const totalPages = Math.ceil(filteredHospitals.length / pageSize)
+  const filteredHospitals = Object.keys(grouped).filter(hospital => {
 
-const paginatedHospitals = filteredHospitals.slice(
-(page-1)*pageSize,
-page*pageSize
-)
+    const reqs = grouped[hospital]
 
+    const hospitalMatch =
+      hospital.toLowerCase().includes(search.toLowerCase())
 
-/* DELETE FUNCTION */
+    const anyReqMatch = reqs.some(r =>
+      (r.specialties?.name || "").toLowerCase().includes(search.toLowerCase()) ||
+      (r.city || "").toLowerCase().includes(search.toLowerCase())
+    )
 
-async function deleteRequirementGroup(reqs){
+    return hospitalMatch || anyReqMatch
 
-if(currentUser !== "nagireddy"){
-console.log("Logged user:", currentUser)
-alert("Only Mr. Nagireddy can delete the requirement")
-return
-}
+  })
 
-if(!confirm("Delete all requirements for this hospital?")) return
+  /* PAGINATION */
 
-const ids = reqs.map(r=>r.id)
+  const totalPages = Math.ceil(filteredHospitals.length / pageSize)
 
-const {error} = await supabase
-.from("requirements")
-.delete()
-.in("id",ids)
+  const paginatedHospitals = filteredHospitals.slice(
+    (page - 1) * pageSize,
+    page * pageSize
+  )
 
-if(error){
-alert("Delete failed")
-return
-}
+  /* DELETE REQUIREMENT GROUP */
 
-alert("Deleted successfully")
-loadRequirements()
+  async function deleteRequirementGroup(reqs) {
 
-}
+    if (currentUser !== "nagireddy") {
+      console.log("Logged user:", currentUser)
+      alert("Only Mr. Nagireddy can delete the requirement")
+      return
+    }
 
+    if (!confirm("Delete all requirements for this hospital?")) return
 
-async function deleteSingleRequirement(id){
+    const ids = reqs.map(r => r.id)
 
-if(currentUser !== "nagireddy"){
-alert("Only Mr. Nagireddy can delete the requirement")
-return
-}
+    const { error } = await supabase
+      .from("requirements")
+      .delete()
+      .in("id", ids)
 
-if(!confirm("Delete this requirement?")) return
+    if (error) {
+      alert("Delete failed")
+      return
+    }
 
-const {error} = await supabase
-.from("requirements")
-.delete()
-.eq("id",id)
+    alert("Deleted successfully")
+    loadRequirements()
 
-if(error){
-alert("Delete failed")
-return
-}
+  }
 
-alert("Deleted successfully")
+  /* DELETE SINGLE REQUIREMENT */
 
-loadRequirements()
+  async function deleteSingleRequirement(id) {
 
-}
+    if (currentUser !== "nagireddy") {
+      alert("Only Mr. Nagireddy can delete the requirement")
+      return
+    }
 
+    if (!confirm("Delete this requirement?")) return
 
-return(
+    const { error } = await supabase
+      .from("requirements")
+      .delete()
+      .eq("id", id)
 
-<div style={{color:"#0f172a"}}>
+    if (error) {
+      alert("Delete failed")
+      return
+    }
 
-<div style={{
-display:"flex",
-justifyContent:"space-between",
-marginBottom:"20px"
-}}>
+    alert("Deleted successfully")
 
-<h2>Hospital Requirements</h2>
+    loadRequirements()
 
-<Link href="/requirements/add">
-<button style={{
-padding:"8px 16px",
-background:"#2563eb",
-color:"#fff",
-border:"none",
-borderRadius:"6px"
-}}>
-+ Add Requirement
-</button>
-</Link>
+  }
 
-</div>
+  return (
 
+    <div style={{ color: "#0f172a" }}>
 
-<input
-placeholder="Search hospital, city or specialty..."
-value={search}
-onChange={(e)=>{
-setSearch(e.target.value)
-setPage(1)
-}}
-style={{
-marginBottom:"20px",
-padding:"8px",
-width:"300px",
-border:"1px solid #ddd",
-borderRadius:"6px"
-}}
-/>
+      {/* HEADER */}
 
+      <div style={{
+        display: "flex",
+        justifyContent: "space-between",
+        marginBottom: "20px"
+      }}>
 
-<div style={{
-border:"1px solid #e5e7eb",
-borderRadius:"10px",
-overflow:"hidden"
-}}>
+        <h2>Hospital Requirements</h2>
 
-<table width="100%" cellPadding="12">
+        <Link href="/requirements/add">
+          <button style={{
+            padding: "8px 16px",
+            background: "#2563eb",
+            color: "#fff",
+            border: "none",
+            borderRadius: "6px"
+          }}>
+            + Add Requirement
+          </button>
+        </Link>
 
-<thead style={{background:"#f1f5f9", textAlign:"left"}}>
+      </div>
 
-<tr>
-<th>Date</th>
-<th>Hospital</th>
-<th>City</th>
-<th>Requirements</th>
-<th>Expand</th>
-<th>Delete</th>
-</tr>
+      {/* SEARCH */}
 
-</thead>
+      <input
+        placeholder="Search hospital, city or specialty..."
+        value={search}
+        onChange={(e) => {
+          setSearch(e.target.value)
+          setPage(1)
+          setExpanded(null)
+        }}
+        style={{
+          marginBottom: "20px",
+          padding: "8px",
+          width: "300px",
+          border: "1px solid #ddd",
+          borderRadius: "6px"
+        }}
+      />
 
-<tbody>
+      {/* MAIN TABLE */}
 
-{paginatedHospitals.map((hospital)=>{
+      <div style={{
+        border: "1px solid #e5e7eb",
+        borderRadius: "10px",
+        overflowX: "auto"
+      }}>
 
-const reqs = grouped[hospital]
-const latestDate = reqs[0]?.entry_date
+        <table width="100%" cellPadding="12">
 
-const hasGoogleFormRequirement =
-reqs.some(r => r.source === "google_form")
+          <thead style={{
+            background: "#f1f5f9",
+            textAlign: "left"
+          }}>
 
-return(
+            <tr>
+              <th>Date</th>
+              <th>Hospital</th>
+              <th>City</th>
+              <th>Requirements</th>
+              <th>Expand</th>
+              <th>Delete</th>
+            </tr>
 
-<>
+          </thead>
 
-<tr
-key={hospital}
-style={{
-cursor:"pointer",
-background: expanded===hospital ? "#f8fafc" : "#fff"
-}}
-onClick={()=>setExpanded(expanded===hospital ? null : hospital)}
->
+          <tbody>
 
-<td>{formatDate(latestDate)}</td>
+            {paginatedHospitals.map(hospital => {
 
-<td>
+              const reqs = grouped[hospital]
+              const latestDate = reqs[0]?.entry_date
 
-{hospital}
+              const hasGoogleFormRequirement =
+                reqs.some(r => r.source === "google_form")
 
-{hasGoogleFormRequirement && (
-<span
-title="Submitted through Google Form"
-style={{
-display:"inline-block",
-marginLeft:"6px",
-fontSize:"9px",
-fontWeight:"700",
-color:"#2563eb",
-background:"#dbeafe",
-padding:"2px 4px",
-borderRadius:"3px",
-verticalAlign:"super",
-lineHeight:"1"
-}}
->
-FORM
-</span>
-)}
+              return (
 
-</td>
+                <>
 
-<td>
-{reqs[0].city || reqs[0].hospitals?.cities?.name || "-"}
-</td>
+                  <tr
+                    key={hospital}
+                    style={{
+                      cursor: "pointer",
+                      background:
+                        expanded === hospital ? "#f8fafc" : "#fff"
+                    }}
+                    onClick={() =>
+                      setExpanded(
+                        expanded === hospital ? null : hospital
+                      )
+                    }
+                  >
 
-<td>{reqs.length}</td>
+                    <td>{formatDate(latestDate)}</td>
 
-<td>{expanded===hospital ? "▲" : "▼"}</td>
+                    <td>
 
-<td
-onClick={(e)=>{
-e.stopPropagation()
-deleteRequirementGroup(reqs)
-}}
-style={{cursor:"pointer", color:"red"}}
->
-🗑
-</td>
+                      {hospital}
 
-</tr>
+                      {hasGoogleFormRequirement && (
+                        <span
+                          title="Submitted through Google Form"
+                          style={{
+                            display: "inline-block",
+                            marginLeft: "6px",
+                            fontSize: "9px",
+                            fontWeight: "700",
+                            color: "#2563eb",
+                            background: "#dbeafe",
+                            padding: "2px 4px",
+                            borderRadius: "3px",
+                            verticalAlign: "super",
+                            lineHeight: "1"
+                          }}
+                        >
+                          FORM
+                        </span>
+                      )}
 
+                    </td>
 
-{expanded===hospital && (
+                    <td>
+                      {reqs[0].city ||
+                        reqs[0].hospitals?.cities?.name ||
+                        "-"}
+                    </td>
 
-<tr>
-<td colSpan="6">
+                    <td>{reqs.length}</td>
 
-<table width="100%" cellPadding="10">
+                    <td>
+                      {expanded === hospital ? "▲" : "▼"}
+                    </td>
 
-<thead style={{textAlign:"left"}}>
-<tr>
-<th style={{paddingLeft:"40px"}}>Specialty</th>
-<th>City</th>
-<th>Positions</th>
-<th>Matches</th>
-<th>Delete</th>
-</tr>
-</thead>
+                    <td
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        deleteRequirementGroup(reqs)
+                      }}
+                      style={{
+                        cursor: "pointer",
+                        color: "red"
+                      }}
+                    >
+                      🗑
+                    </td>
 
-<tbody>
+                  </tr>
 
-{reqs.map((r)=>(
+                  {/* EXPANDED REQUIREMENTS */}
 
-<tr key={r.id}>
+                  {expanded === hospital && (
 
-<td style={{paddingLeft:"40px"}}>
+                    <tr>
+                      <td colSpan="6">
 
-{r.specialties?.name}
+                        <table
+                          width="100%"
+                          cellPadding="10"
+                          style={{
+                            borderCollapse: "collapse"
+                          }}
+                        >
+
+                          <thead style={{
+                            textAlign: "left",
+                            background: "#f8fafc"
+                          }}>
+
+                            <tr>
 
-{r.source === "google_form" && (
-<span
-title="Submitted through Google Form"
-style={{
-display:"inline-block",
-marginLeft:"6px",
-fontSize:"8px",
-fontWeight:"700",
-color:"#2563eb",
-background:"#dbeafe",
-padding:"2px 4px",
-borderRadius:"3px",
-verticalAlign:"super",
-lineHeight:"1"
-}}
->
-FORM
-</span>
-)}
+                              <th style={{
+                                paddingLeft: "40px"
+                              }}>
+                                Specialty
+                              </th>
 
-</td>
+                              <th>Date</th>
 
-<td>
-{r.city || r.hospitals?.cities?.name || "-"}
-</td>
+                              <th>City</th>
 
-<td>{r.positions}</td>
+                              <th>Positions</th>
 
-<td>
-<Link href={`/requirements/${r.id}/matches`}>
-{r.match_count}
-</Link>
-</td>
+                              <th>Matches</th>
 
-<td
-onClick={(e)=>{
-e.stopPropagation()
-deleteSingleRequirement(r.id)
-}}
-style={{color:"red", cursor:"pointer"}}
->
-🗑
-</td>
+                              <th>Delete</th>
 
-</tr>
+                            </tr>
 
-))}
+                          </thead>
 
-</tbody>
+                          <tbody>
 
-</table>
+                            {reqs.map(r => (
 
-</td>
-</tr>
+                              <tr
+                                key={r.id}
+                                style={{
+                                  borderTop: "1px solid #e5e7eb"
+                                }}
+                              >
 
-)}
+                                <td style={{
+                                  paddingLeft: "40px"
+                                }}>
 
-</>
+                                  {r.specialties?.name}
 
-)
+                                  {r.source === "google_form" && (
+                                    <span
+                                      title="Submitted through Google Form"
+                                      style={{
+                                        display: "inline-block",
+                                        marginLeft: "6px",
+                                        fontSize: "8px",
+                                        fontWeight: "700",
+                                        color: "#2563eb",
+                                        background: "#dbeafe",
+                                        padding: "2px 4px",
+                                        borderRadius: "3px",
+                                        verticalAlign: "super",
+                                        lineHeight: "1"
+                                      }}
+                                    >
+                                      FORM
+                                    </span>
+                                  )}
 
-})}
+                                </td>
 
-</tbody>
+                                {/* INDIVIDUAL REQUIREMENT DATE */}
 
-</table>
+                                <td style={{
+                                  whiteSpace: "nowrap"
+                                }}>
+                                  {formatDate(r.entry_date)}
+                                </td>
 
-</div>
+                                <td>
+                                  {r.city ||
+                                    r.hospitals?.cities?.name ||
+                                    "-"}
+                                </td>
 
+                                <td>{r.positions}</td>
 
-<div style={{marginTop:"20px",display:"flex",gap:"6px"}}>
+                                <td>
+                                  <Link href={`/requirements/${r.id}/matches`}>
+                                    {r.match_count}
+                                  </Link>
+                                </td>
 
-{Array.from({length:totalPages}).map((_,i)=>{
+                                <td
+                                  onClick={(e) => {
+                                    e.stopPropagation()
+                                    deleteSingleRequirement(r.id)
+                                  }}
+                                  style={{
+                                    color: "red",
+                                    cursor: "pointer"
+                                  }}
+                                >
+                                  🗑
+                                </td>
 
-const p=i+1
+                              </tr>
 
-return(
-<button
-key={p}
-onClick={()=>setPage(p)}
-style={{
-padding:"6px 10px",
-border:"1px solid #ddd",
-background:page===p?"#2563eb":"#fff",
-color:page===p?"#fff":"#000"
-}}
->
-{p}
-</button>
-)
+                            ))}
 
-})}
+                          </tbody>
 
-</div>
+                        </table>
 
-</div>
+                      </td>
+                    </tr>
 
-)
+                  )}
+
+                </>
+
+              )
+
+            })}
+
+          </tbody>
+
+        </table>
+
+      </div>
+
+      {/* PAGINATION */}
+
+      <div style={{
+        marginTop: "20px",
+        display: "flex",
+        gap: "6px",
+        flexWrap: "wrap"
+      }}>
+
+        {Array.from({ length: totalPages }).map((_, i) => {
+
+          const p = i + 1
+
+          return (
+
+            <button
+              key={p}
+              onClick={() => {
+                setPage(p)
+                setExpanded(null)
+              }}
+              style={{
+                padding: "6px 10px",
+                border: "1px solid #ddd",
+                borderRadius: "4px",
+                background: page === p ? "#2563eb" : "#fff",
+                color: page === p ? "#fff" : "#000",
+                cursor: "pointer"
+              }}
+            >
+              {p}
+            </button>
+
+          )
+
+        })}
+
+      </div>
+
+    </div>
+
+  )
+
 }
