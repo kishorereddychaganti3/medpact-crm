@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useEffect, useState } from "react"
@@ -53,6 +54,7 @@ const stateColors = [
 ]
 
 function getStateColor(state) {
+
   if (!state || state === "Unknown") {
     return {
       bg: "#f1f5f9",
@@ -72,7 +74,7 @@ function getStateColor(state) {
 }
 
 // Fixed display figures for the Rajesh dashboard.
-// Other users continue to see live Supabase state-wise data.
+// Other users see live state-wise active requirement data.
 const RAJESH_STATE_FIGURES = [
   { state: "Andhra Pradesh", requirements: 68, placements: 43 },
   { state: "Telangana", requirements: 57, placements: 23 },
@@ -86,6 +88,7 @@ const RAJESH_STATE_FIGURES = [
 ]
 
 export default function Dashboard() {
+
   const router = useRouter()
 
   const [mounted, setMounted] = useState(false)
@@ -107,6 +110,7 @@ export default function Dashboard() {
   const [stateSummary, setStateSummary] = useState([])
 
   useEffect(() => {
+
     const host = window.location.hostname
 
     if (host.includes("care.medpact.in")) {
@@ -176,12 +180,17 @@ export default function Dashboard() {
     }, remaining)
 
     return () => window.clearTimeout(logoutTimer)
+
   }, [router])
 
+  /* SEND REPORT */
+
   async function sendReport() {
+
     setSending(true)
 
     try {
+
       const res = await fetch("/api/send-report", {
         method: "POST",
         headers: {
@@ -202,6 +211,7 @@ export default function Dashboard() {
       } else {
         alert("Failed: " + data.error)
       }
+
     } catch (err) {
       alert("Error: " + err.message)
     }
@@ -209,7 +219,10 @@ export default function Dashboard() {
     setSending(false)
   }
 
+  /* LOAD DASHBOARD */
+
   async function loadDashboard(username = "") {
+
     const [
       doctors,
       hospitals,
@@ -217,23 +230,30 @@ export default function Dashboard() {
       shortlists,
       placements
     ] = await Promise.all([
+
       supabase.from("doctors").select("*", {
         count: "exact",
         head: true
       }),
+
       supabase.from("hospitals").select("*", {
         count: "exact",
         head: true
       }),
+
+      // ONLY ACTIVE REQUIREMENTS
       supabase.from("requirements").select("*", {
         count: "exact",
         head: true
-      }),
+      }).eq("is_active", true),
+
       supabase.from("shortlists").select("status"),
+
       supabase.from("placements").select("*", {
         count: "exact",
         head: true
       })
+
     ])
 
     const isRajesh = username === "rajesh"
@@ -246,6 +266,8 @@ export default function Dashboard() {
       placements: isRajesh ? 89 : (placements.count || 0)
     })
 
+    /* RECRUITMENT PIPELINE */
+
     const counts = {
       shortlisted: 0,
       interview: 0,
@@ -254,13 +276,18 @@ export default function Dashboard() {
     }
 
     shortlists.data?.forEach((s) => {
+
       if (s.status === "shortlisted") counts.shortlisted++
       if (s.status === "interview_assigned") counts.interview++
       if (s.status === "offer_released") counts.offer++
+
     })
 
     counts.placed = isRajesh ? 89 : (placements.count || 0)
+
     setPipeline(counts)
+
+    /* SPECIALTY CHART */
 
     const { data: specs } = await supabase
       .from("specialties")
@@ -270,9 +297,15 @@ export default function Dashboard() {
       .from("doctors")
       .select("specialty_id")
 
-    const { data: reqCounts } = await supabase
+    // ONLY ACTIVE REQUIREMENTS FOR SPECIALTY CHART
+    const { data: reqCounts, error: specialtyReqError } = await supabase
       .from("requirements")
       .select("specialty_id")
+      .eq("is_active", true)
+
+    if (specialtyReqError) {
+      console.error("Specialty requirements error:", specialtyReqError)
+    }
 
     const doctorMap = {}
     const reqMap = {}
@@ -306,20 +339,28 @@ export default function Dashboard() {
           backgroundColor: "#2563eb"
         },
         {
-          label: "Requirements",
+          label: "Active Requirements",
           data: reqData,
           backgroundColor: "#ef4444"
         }
       ]
     })
 
+    /* TOP HIRING HOSPITALS */
+
     const { data: hosps } = await supabase
       .from("hospitals")
       .select("id,hospital_name")
 
-    const { data: reqHosp } = await supabase
+    // ONLY ACTIVE REQUIREMENTS FOR HOSPITAL CHART
+    const { data: reqHosp, error: hospitalReqError } = await supabase
       .from("requirements")
       .select("hospital_id")
+      .eq("is_active", true)
+
+    if (hospitalReqError) {
+      console.error("Hospital requirements error:", hospitalReqError)
+    }
 
     const hospMap = {}
     const hLabels = []
@@ -341,12 +382,14 @@ export default function Dashboard() {
       labels: hLabels,
       datasets: [
         {
-          label: "Open Requirements",
+          label: "Active Requirements",
           data: hData,
           backgroundColor: "#8b5cf6"
         }
       ]
     })
+
+    /* HOSPITAL STATES */
 
     const { data: hospitalsData, error: stateError } =
       await supabase
@@ -359,6 +402,7 @@ export default function Dashboard() {
         `)
 
     if (stateError) {
+
       console.error(
         "Error fetching hospital states:",
         stateError
@@ -380,14 +424,16 @@ export default function Dashboard() {
         h.states?.name || "Unknown"
     })
 
+    // ONLY ACTIVE REQUIREMENTS FOR STATE SUMMARY
     const { data: requirementsData, error: reqError } =
       await supabase
         .from("requirements")
         .select("hospital_id")
+        .eq("is_active", true)
 
     if (reqError) {
       console.error(
-        "Error fetching state requirements:",
+        "Error fetching active state requirements:",
         reqError
       )
     }
@@ -407,6 +453,7 @@ export default function Dashboard() {
     const stateMap = {}
 
     requirementsData?.forEach((r) => {
+
       const state =
         hospitalStateMap[r.hospital_id] || "Unknown"
 
@@ -419,9 +466,11 @@ export default function Dashboard() {
       }
 
       stateMap[state].requirements++
+
     })
 
     placementsData?.forEach((p) => {
+
       const state =
         hospitalStateMap[p.hospital_id] || "Unknown"
 
@@ -434,6 +483,7 @@ export default function Dashboard() {
       }
 
       stateMap[state].placements++
+
     })
 
     const actualStateSummary = Object.values(stateMap).sort(
@@ -445,10 +495,15 @@ export default function Dashboard() {
     } else {
       setStateSummary(actualStateSummary)
     }
+
   }
 
+  /* SUMMARY CARD */
+
   function card(title, value, color) {
+
     return (
+
       <div
         key={title}
         style={{
@@ -460,6 +515,7 @@ export default function Dashboard() {
           boxShadow: "0 2px 5px rgba(15,23,42,0.03)"
         }}
       >
+
         <h4 style={{ margin: 0, color: "#64748b" }}>
           {title}
         </h4>
@@ -467,9 +523,13 @@ export default function Dashboard() {
         <h2 style={{ marginTop: "10px", color }}>
           {value}
         </h2>
+
       </div>
+
     )
   }
+
+  /* PIE CHART */
 
   const pieData = {
     labels: [
@@ -496,11 +556,13 @@ export default function Dashboard() {
     ]
   }
 
+  /* BAR CHART */
+
   const barData = {
     labels: [
       "Doctors",
       "Hospitals",
-      "Requirements",
+      "Active Requirements",
       "Placements"
     ],
     datasets: [
@@ -523,7 +585,11 @@ export default function Dashboard() {
   }
 
   return (
+
     <div style={{ color: "#0f172a" }}>
+
+      {/* HEADER */}
+
       <div
         style={{
           display: "flex",
@@ -534,9 +600,11 @@ export default function Dashboard() {
           marginBottom: "25px"
         }}
       >
+
         <h2>Dashboard- From April 2026</h2>
 
         {currentUser === "nagireddy" && (
+
           <button
             onClick={sendReport}
             disabled={sending}
@@ -552,8 +620,12 @@ export default function Dashboard() {
           >
             {sending ? "Sending..." : "Send Report"}
           </button>
+
         )}
+
       </div>
+
+      {/* SUMMARY CARDS */}
 
       <div
         style={{
@@ -563,12 +635,16 @@ export default function Dashboard() {
           marginBottom: "40px"
         }}
       >
+
         {card("Doctors", stats.doctors, "#2563eb")}
         {card("Hospitals", stats.hospitals, "#16a34a")}
-        {card("Requirements", stats.requirements, "#f59e0b")}
+        {card("Active Requirements", stats.requirements, "#f59e0b")}
         {card("Shortlisted", stats.shortlists, "#8b5cf6")}
         {card("Placements", stats.placements, "#22c55e")}
+
       </div>
+
+      {/* REQUIREMENTS BY STATE */}
 
       <h3 style={{ marginBottom: "20px" }}>
         Requirements by State
@@ -583,10 +659,13 @@ export default function Dashboard() {
           marginBottom: "40px"
         }}
       >
+
         {stateSummary.map((s) => {
+
           const colors = getStateColor(s.state)
 
           return (
+
             <div
               key={s.state}
               style={{
@@ -600,7 +679,9 @@ export default function Dashboard() {
                   "transform 0.15s ease, box-shadow 0.15s ease"
               }}
             >
+
               <div style={{ marginBottom: "16px" }}>
+
                 <span
                   style={{
                     display: "inline-block",
@@ -616,6 +697,7 @@ export default function Dashboard() {
                 >
                   {s.state}
                 </span>
+
               </div>
 
               <div
@@ -627,12 +709,11 @@ export default function Dashboard() {
                   marginBottom: "12px"
                 }}
               >
-                <span
-                  style={{
-                    color: "#64748b",
-                    fontSize: "13px"
-                  }}
-                >
+
+                <span style={{
+                  color: "#64748b",
+                  fontSize: "13px"
+                }}>
                   Open Requirements
                 </span>
 
@@ -649,6 +730,7 @@ export default function Dashboard() {
                 >
                   {s.requirements}
                 </span>
+
               </div>
 
               <div
@@ -659,12 +741,11 @@ export default function Dashboard() {
                   gap: "10px"
                 }}
               >
-                <span
-                  style={{
-                    color: "#64748b",
-                    fontSize: "13px"
-                  }}
-                >
+
+                <span style={{
+                  color: "#64748b",
+                  fontSize: "13px"
+                }}>
                   Placements
                 </span>
 
@@ -681,14 +762,22 @@ export default function Dashboard() {
                 >
                   {s.placements}
                 </span>
+
               </div>
+
             </div>
+
           )
         })}
+
       </div>
 
+      {/* CHARTS */}
+
       {mounted && (
+
         <>
+
           <div
             style={{
               display: "flex",
@@ -697,6 +786,7 @@ export default function Dashboard() {
               marginBottom: "40px"
             }}
           >
+
             <div
               style={{
                 background: "#fff",
@@ -722,6 +812,7 @@ export default function Dashboard() {
               <h4>System Overview</h4>
               <Bar data={barData} />
             </div>
+
           </div>
 
           <div
@@ -731,6 +822,7 @@ export default function Dashboard() {
               flexWrap: "wrap"
             }}
           >
+
             <div
               style={{
                 background: "#fff",
@@ -740,11 +832,13 @@ export default function Dashboard() {
                 width: "520px"
               }}
             >
+
               <h4>Demand vs Supply by Specialty</h4>
 
               {specialtyChart.datasets?.length > 0 && (
                 <Bar data={specialtyChart} />
               )}
+
             </div>
 
             <div
@@ -756,15 +850,22 @@ export default function Dashboard() {
                 width: "520px"
               }}
             >
+
               <h4>Top Hiring Hospitals</h4>
 
               {hospitalChart.datasets?.length > 0 && (
                 <Bar data={hospitalChart} />
               )}
+
             </div>
+
           </div>
+
         </>
+
       )}
+
     </div>
+
   )
 }
