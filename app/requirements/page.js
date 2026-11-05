@@ -10,6 +10,7 @@ export default function RequirementsPage() {
   const [currentUser, setCurrentUser] = useState("")
   const [requirements, setRequirements] = useState([])
   const [expanded, setExpanded] = useState(null)
+  const [updating, setUpdating] = useState([])
 
   const [search, setSearch] = useState("")
   const [page, setPage] = useState(1)
@@ -62,6 +63,7 @@ export default function RequirementsPage() {
         city,
         state,
         source,
+        is_active,
         hospitals(
           hospital_name,
           cities(name)
@@ -71,15 +73,20 @@ export default function RequirementsPage() {
       .order("entry_date", { ascending: false })
 
     if (error) {
-      console.log(error)
+      console.error("Requirements loading error:", error)
+      alert("Unable to load requirements: " + error.message)
       return
     }
 
     /* MATCH COUNT */
 
-    const { data: doctorCounts } = await supabase
+    const { data: doctorCounts, error: doctorError } = await supabase
       .from("doctors")
       .select("specialty_id")
+
+    if (doctorError) {
+      console.error("Doctor count error:", doctorError)
+    }
 
     const countMap = {}
 
@@ -88,7 +95,7 @@ export default function RequirementsPage() {
         (countMap[d.specialty_id] || 0) + 1
     })
 
-    const finalData = data.map(r => ({
+    const finalData = (data || []).map(r => ({
       ...r,
       match_count: countMap[r.specialty_id] || 0
     }))
@@ -140,59 +147,103 @@ export default function RequirementsPage() {
     page * pageSize
   )
 
-  /* DELETE REQUIREMENT GROUP */
+  /* TOGGLE INDIVIDUAL REQUIREMENT */
 
-  async function deleteRequirementGroup(reqs) {
+  async function toggleRequirement(id, currentStatus) {
 
-    if (currentUser !== "nagireddy") {
-      console.log("Logged user:", currentUser)
-      alert("Only Mr. Nagireddy can delete the requirement")
-      return
-    }
+    const newStatus = !currentStatus
 
-    if (!confirm("Delete all requirements for this hospital?")) return
-
-    const ids = reqs.map(r => r.id)
+    setUpdating(prev => [...prev, id])
 
     const { error } = await supabase
       .from("requirements")
-      .delete()
-      .in("id", ids)
-
-    if (error) {
-      alert("Delete failed")
-      return
-    }
-
-    alert("Deleted successfully")
-    loadRequirements()
-
-  }
-
-  /* DELETE SINGLE REQUIREMENT */
-
-  async function deleteSingleRequirement(id) {
-
-    if (currentUser !== "nagireddy") {
-      alert("Only Mr. Nagireddy can delete the requirement")
-      return
-    }
-
-    if (!confirm("Delete this requirement?")) return
-
-    const { error } = await supabase
-      .from("requirements")
-      .delete()
+      .update({ is_active: newStatus })
       .eq("id", id)
 
     if (error) {
-      alert("Delete failed")
+      console.error("Requirement status update error:", error)
+      alert("Unable to update requirement: " + error.message)
+      setUpdating(prev => prev.filter(x => x !== id))
       return
     }
 
-    alert("Deleted successfully")
+    setRequirements(prev =>
+      prev.map(r =>
+        r.id === id
+          ? { ...r, is_active: newStatus }
+          : r
+      )
+    )
 
-    loadRequirements()
+    setUpdating(prev => prev.filter(x => x !== id))
+
+  }
+
+  /* TOGGLE ALL REQUIREMENTS FOR A HOSPITAL */
+
+  async function toggleHospitalRequirements(reqs) {
+
+    const allActive = reqs.every(r => r.is_active !== false)
+    const newStatus = !allActive
+
+    const ids = reqs.map(r => r.id)
+
+    if (!confirm(
+      newStatus
+        ? "Turn ON all requirements for this hospital?"
+        : "Turn OFF all requirements for this hospital?"
+    )) return
+
+    setUpdating(prev => [...new Set([...prev, ...ids])])
+
+    const { error } = await supabase
+      .from("requirements")
+      .update({ is_active: newStatus })
+      .in("id", ids)
+
+    if (error) {
+      console.error("Hospital requirements update error:", error)
+      alert("Unable to update requirements: " + error.message)
+      setUpdating(prev => prev.filter(x => !ids.includes(x)))
+      return
+    }
+
+    setRequirements(prev =>
+      prev.map(r =>
+        ids.includes(r.id)
+          ? { ...r, is_active: newStatus }
+          : r
+      )
+    )
+
+    setUpdating(prev => prev.filter(x => !ids.includes(x)))
+
+  }
+
+  /* STATUS BUTTON */
+
+  function StatusButton({ active, busy, onClick }) {
+
+    return (
+      <button
+        onClick={onClick}
+        disabled={busy}
+        style={{
+          padding: "5px 13px",
+          border: "none",
+          borderRadius: "20px",
+          cursor: busy ? "wait" : "pointer",
+          fontSize: "12px",
+          fontWeight: "700",
+          minWidth: "65px",
+          background: active ? "#dcfce7" : "#e5e7eb",
+          color: active ? "#166534" : "#475569",
+          opacity: busy ? 0.6 : 1
+        }}
+      >
+        {busy ? "..." : active ? "ON" : "OFF"}
+      </button>
+    )
 
   }
 
@@ -205,6 +256,9 @@ export default function RequirementsPage() {
       <div style={{
         display: "flex",
         justifyContent: "space-between",
+        alignItems: "center",
+        gap: "12px",
+        flexWrap: "wrap",
         marginBottom: "20px"
       }}>
 
@@ -216,7 +270,8 @@ export default function RequirementsPage() {
             background: "#2563eb",
             color: "#fff",
             border: "none",
-            borderRadius: "6px"
+            borderRadius: "6px",
+            cursor: "pointer"
           }}>
             + Add Requirement
           </button>
@@ -238,6 +293,7 @@ export default function RequirementsPage() {
           marginBottom: "20px",
           padding: "8px",
           width: "300px",
+          maxWidth: "100%",
           border: "1px solid #ddd",
           borderRadius: "6px"
         }}
@@ -251,7 +307,14 @@ export default function RequirementsPage() {
         overflowX: "auto"
       }}>
 
-        <table width="100%" cellPadding="12">
+        <table
+          width="100%"
+          cellPadding="12"
+          style={{
+            borderCollapse: "collapse",
+            minWidth: "850px"
+          }}
+        >
 
           <thead style={{
             background: "#f1f5f9",
@@ -263,8 +326,9 @@ export default function RequirementsPage() {
               <th>Hospital</th>
               <th>City</th>
               <th>Requirements</th>
+              <th>Active</th>
               <th>Expand</th>
-              <th>Delete</th>
+              <th>Toggle All</th>
             </tr>
 
           </thead>
@@ -276,8 +340,20 @@ export default function RequirementsPage() {
               const reqs = grouped[hospital]
               const latestDate = reqs[0]?.entry_date
 
+              const activeCount = reqs.filter(
+                r => r.is_active !== false
+              ).length
+
+              const allActive = activeCount === reqs.length
+
               const hasGoogleFormRequirement =
                 reqs.some(r => r.source === "google_form")
+
+              const isExpanded = expanded === hospital
+
+              const groupUpdating = reqs.some(
+                r => updating.includes(r.id)
+              )
 
               return (
 
@@ -287,19 +363,16 @@ export default function RequirementsPage() {
                     key={hospital}
                     style={{
                       cursor: "pointer",
-                      background:
-                        expanded === hospital ? "#f8fafc" : "#fff"
+                      background: isExpanded ? "#f8fafc" : "#fff"
                     }}
                     onClick={() =>
-                      setExpanded(
-                        expanded === hospital ? null : hospital
-                      )
+                      setExpanded(isExpanded ? null : hospital)
                     }
                   >
 
                     <td>{formatDate(latestDate)}</td>
 
-                    <td>
+                    <td style={{ fontWeight: "600" }}>
 
                       {hospital}
 
@@ -334,36 +407,62 @@ export default function RequirementsPage() {
                     <td>{reqs.length}</td>
 
                     <td>
-                      {expanded === hospital ? "▲" : "▼"}
+                      <span style={{
+                        color: activeCount > 0 ? "#166534" : "#64748b",
+                        fontWeight: "700"
+                      }}>
+                        {activeCount}/{reqs.length}
+                      </span>
                     </td>
 
+                    <td>
+                      {isExpanded ? "▲" : "▼"}
+                    </td>
+
+                    {/* GROUP TOGGLE */}
+
                     <td
-                      onClick={(e) => {
-                        e.stopPropagation()
-                        deleteRequirementGroup(reqs)
-                      }}
-                      style={{
-                        cursor: "pointer",
-                        color: "red"
-                      }}
+                      onClick={e => e.stopPropagation()}
                     >
-                      🗑
+
+                      <button
+                        disabled={groupUpdating}
+                        onClick={() => toggleHospitalRequirements(reqs)}
+                        style={{
+                          padding: "6px 10px",
+                          border: "1px solid #d1d5db",
+                          borderRadius: "6px",
+                          background: "#fff",
+                          color: allActive ? "#b91c1c" : "#15803d",
+                          fontWeight: "600",
+                          cursor: groupUpdating ? "wait" : "pointer",
+                          fontSize: "11px"
+                        }}
+                      >
+                        {groupUpdating
+                          ? "Updating..."
+                          : allActive
+                            ? "Turn All OFF"
+                            : "Turn All ON"}
+                      </button>
+
                     </td>
 
                   </tr>
 
                   {/* EXPANDED REQUIREMENTS */}
 
-                  {expanded === hospital && (
+                  {isExpanded && (
 
                     <tr>
-                      <td colSpan="6">
+                      <td colSpan="7">
 
                         <table
                           width="100%"
                           cellPadding="10"
                           style={{
-                            borderCollapse: "collapse"
+                            borderCollapse: "collapse",
+                            background: "#fff"
                           }}
                         >
 
@@ -388,7 +487,7 @@ export default function RequirementsPage() {
 
                               <th>Matches</th>
 
-                              <th>Delete</th>
+                              <th>Status</th>
 
                             </tr>
 
@@ -396,81 +495,99 @@ export default function RequirementsPage() {
 
                           <tbody>
 
-                            {reqs.map(r => (
+                            {reqs.map(r => {
 
-                              <tr
-                                key={r.id}
-                                style={{
-                                  borderTop: "1px solid #e5e7eb"
-                                }}
-                              >
+                              const active = r.is_active !== false
+                              const busy = updating.includes(r.id)
 
-                                <td style={{
-                                  paddingLeft: "40px"
-                                }}>
+                              return (
 
-                                  {r.specialties?.name}
-
-                                  {r.source === "google_form" && (
-                                    <span
-                                      title="Submitted through Google Form"
-                                      style={{
-                                        display: "inline-block",
-                                        marginLeft: "6px",
-                                        fontSize: "8px",
-                                        fontWeight: "700",
-                                        color: "#2563eb",
-                                        background: "#dbeafe",
-                                        padding: "2px 4px",
-                                        borderRadius: "3px",
-                                        verticalAlign: "super",
-                                        lineHeight: "1"
-                                      }}
-                                    >
-                                      FORM
-                                    </span>
-                                  )}
-
-                                </td>
-
-                                {/* INDIVIDUAL REQUIREMENT DATE */}
-
-                                <td style={{
-                                  whiteSpace: "nowrap"
-                                }}>
-                                  {formatDate(r.entry_date)}
-                                </td>
-
-                                <td>
-                                  {r.city ||
-                                    r.hospitals?.cities?.name ||
-                                    "-"}
-                                </td>
-
-                                <td>{r.positions}</td>
-
-                                <td>
-                                  <Link href={`/requirements/${r.id}/matches`}>
-                                    {r.match_count}
-                                  </Link>
-                                </td>
-
-                                <td
-                                  onClick={(e) => {
-                                    e.stopPropagation()
-                                    deleteSingleRequirement(r.id)
-                                  }}
+                                <tr
+                                  key={r.id}
                                   style={{
-                                    color: "red",
-                                    cursor: "pointer"
+                                    borderTop: "1px solid #e5e7eb",
+                                    background: active ? "#fff" : "#f8fafc",
+                                    color: active ? "#0f172a" : "#94a3b8"
                                   }}
                                 >
-                                  🗑
-                                </td>
 
-                              </tr>
+                                  <td style={{
+                                    paddingLeft: "40px",
+                                    fontWeight: "600"
+                                  }}>
 
-                            ))}
+                                    {r.specialties?.name}
+
+                                    {r.source === "google_form" && (
+                                      <span
+                                        title="Submitted through Google Form"
+                                        style={{
+                                          display: "inline-block",
+                                          marginLeft: "6px",
+                                          fontSize: "8px",
+                                          fontWeight: "700",
+                                          color: "#2563eb",
+                                          background: "#dbeafe",
+                                          padding: "2px 4px",
+                                          borderRadius: "3px",
+                                          verticalAlign: "super",
+                                          lineHeight: "1"
+                                        }}
+                                      >
+                                        FORM
+                                      </span>
+                                    )}
+
+                                  </td>
+
+                                  <td style={{
+                                    whiteSpace: "nowrap"
+                                  }}>
+                                    {formatDate(r.entry_date)}
+                                  </td>
+
+                                  <td>
+                                    {r.city ||
+                                      r.hospitals?.cities?.name ||
+                                      "-"}
+                                  </td>
+
+                                  <td>{r.positions}</td>
+
+                                  <td>
+                                    <Link
+                                      href={`/requirements/${r.id}/matches`}
+                                      style={{
+                                        color: active ? "#2563eb" : "#94a3b8",
+                                        pointerEvents: active ? "auto" : "none",
+                                        textDecoration: "underline"
+                                      }}
+                                    >
+                                      {r.match_count}
+                                    </Link>
+                                  </td>
+
+                                  {/* INDIVIDUAL TOGGLE */}
+
+                                  <td
+                                    onClick={e => e.stopPropagation()}
+                                  >
+
+                                    <StatusButton
+                                      active={active}
+                                      busy={busy}
+                                      onClick={() =>
+                                        toggleRequirement(r.id, active)
+                                      }
+                                    />
+
+                                  </td>
+
+                                </tr>
+
+                              )
+
+                            })}
 
                           </tbody>
 
@@ -486,6 +603,23 @@ export default function RequirementsPage() {
               )
 
             })}
+
+            {!paginatedHospitals.length && (
+
+              <tr>
+                <td
+                  colSpan="7"
+                  style={{
+                    textAlign: "center",
+                    padding: "30px",
+                    color: "#64748b"
+                  }}
+                >
+                  No hospital requirements found.
+                </td>
+              </tr>
+
+            )}
 
           </tbody>
 
@@ -529,6 +663,31 @@ export default function RequirementsPage() {
           )
 
         })}
+
+      </div>
+
+      {/* LEGEND */}
+
+      <div style={{
+        marginTop: "16px",
+        display: "flex",
+        gap: "18px",
+        flexWrap: "wrap",
+        fontSize: "12px",
+        color: "#64748b"
+      }}>
+
+        <span>
+          <strong style={{ color: "#166534" }}>ON</strong> — Active requirement
+        </span>
+
+        <span>
+          <strong style={{ color: "#64748b" }}>OFF</strong> — Fulfilled or inactive requirement
+        </span>
+
+        <span>
+          Requirements are retained even when switched OFF.
+        </span>
 
       </div>
 
