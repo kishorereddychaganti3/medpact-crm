@@ -15,8 +15,6 @@ export function proxy(request) {
 
   // Medical tourism website
   if (host === "care.medpact.in") {
-    // Already using the /medicalneeds prefix:
-    // do not add it a second time
     if (
       pathname === "/medicalneeds" ||
       pathname.startsWith("/medicalneeds/")
@@ -24,14 +22,12 @@ export function proxy(request) {
       return NextResponse.next()
     }
 
-    // Map the domain root to the medical tourism homepage
     if (pathname === "/") {
       return NextResponse.rewrite(
         new URL("/medicalneeds", request.url)
       )
     }
 
-    // Map shorter URLs to the medical tourism folder
     return NextResponse.rewrite(
       new URL(`/medicalneeds${pathname}`, request.url)
     )
@@ -39,6 +35,19 @@ export function proxy(request) {
 
   // Public doctor recruitment website
   if (host === "www.medpact.in" || host === "medpact.in") {
+
+    // New SEO pages: use their actual App Router paths
+    if (
+      pathname === "/doctor-jobs" ||
+      pathname.startsWith("/doctor-jobs/") ||
+      pathname === "/hospital-recruitment" ||
+      pathname.startsWith("/hospital-recruitment/") ||
+      pathname === "/test-seo"
+    ) {
+      return NextResponse.next()
+    }
+
+    // Existing public recruitment routes
     return NextResponse.rewrite(
       new URL(`/recruitment${pathname}`, request.url)
     )
