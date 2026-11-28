@@ -5,7 +5,7 @@ import { organizationSchema, websiteSchema } from "../../../seo/schema"
 
 export const metadata = buildPageMetadata({
   title: "Doctor Jobs in India | Medical Vacancies | Medpact",
-  description: "Explore doctor job opportunities and medical vacancies across India. Browse current openings on Medpact and register your interest in suitable opportunities.",
+  description: "Explore doctor job opportunities and medical vacancies across India. Browse current openings on Medpact and register your interest in suitable opportunities and requirements.",
   path: "/doctor-jobs",
   keywords: DOCTOR_JOB_KEYWORDS,
 })
