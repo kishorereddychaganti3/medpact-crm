@@ -1,17 +1,18 @@
-// Keyword themes for planning. Use only where the page genuinely matches the intent.
+// Keyword themes are planning guidance. Use each phrase only where the page
+// genuinely answers that search intent; keywords metadata is not a ranking shortcut.
 export const DOCTOR_JOB_KEYWORDS = [
   "doctor jobs in India",
   "doctor vacancies in India",
-  "medical officer jobs",
+  "medical jobs for doctors",
   "specialist doctor jobs",
   "consultant doctor vacancies",
+  "medical officer jobs",
   "hospital jobs for doctors",
 ]
 
 export const HOSPITAL_RECRUITMENT_KEYWORDS = [
-  "doctor recruitment services in India",
-  "hospital doctor recruitment",
-  "recruitment of specialist doctors",
-  "healthcare recruitment agency India",
-  "medical staffing services",
+  "doctor vacancy platform for hospitals",
+  "publish doctor vacancies in India",
+  "hospital doctor vacancy listing",
+  "doctor recruitment platform India",
 ]
