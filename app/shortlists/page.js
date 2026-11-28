@@ -6,7 +6,6 @@ import { supabase } from "../../lib/supabase"
 import Link from "next/link"
 
 export default function ShortlistsPage() {
-
   const [search, setSearch] = useState("")
   const [shortlists, setShortlists] = useState([])
   const [loading, setLoading] = useState(true)
@@ -37,7 +36,6 @@ export default function ShortlistsPage() {
   /* FETCH PIPELINE */
 
   async function fetchShortlists() {
-
     setLoading(true)
 
     const { data, error } = await supabase
@@ -71,26 +69,23 @@ export default function ShortlistsPage() {
 
     if (error) {
       console.error("Pipeline loading error:", error)
-      alert("Unable to load recruitment pipeline.")
+      alert("Unable to load recruitment pipeline: " + error.message)
       setLoading(false)
       return
     }
 
     setShortlists(data || [])
     setLoading(false)
-
   }
 
   /* STATUS CHANGE */
 
   async function changeStatus(row, newStatus, message) {
-
     if (processingId !== null) return
 
     /* PLACEMENT CONFIRMATION */
 
     if (newStatus === "placement_done") {
-
       const salaryInput = prompt(
         "Enter the agreed annual CTC in INR (numbers only):"
       )
@@ -182,8 +177,37 @@ export default function ShortlistsPage() {
       setProcessingId(row.id)
 
       try {
+        /*
+          STEP 1: CHECK FOR AN EXISTING PLACEMENT
 
-        /* STEP 1: CREATE PLACEMENT */
+          Prevent accidental duplicate placement records.
+        */
+
+        const { data: existingPlacement, error: checkError } =
+          await supabase
+            .from("placements")
+            .select("id")
+            .eq("doctor_id", row.doctor_id)
+            .eq("requirement_id", row.requirement_id)
+            .maybeSingle()
+
+        if (checkError) {
+          console.error("Placement check error:", checkError)
+          alert("Unable to check existing placement: " + checkError.message)
+          return
+        }
+
+        if (existingPlacement) {
+          alert(
+            "A placement record already exists for this doctor and requirement. " +
+            "Please check the Placements page before proceeding."
+          )
+          return
+        }
+
+        /*
+          STEP 2: CREATE PLACEMENT
+        */
 
         const { error: placementError } = await supabase
           .from("placements")
@@ -202,7 +226,9 @@ export default function ShortlistsPage() {
           return
         }
 
-        /* STEP 2: UPDATE PIPELINE STATUS */
+        /*
+          STEP 3: UPDATE PIPELINE STATUS
+        */
 
         const { error: shortlistError } = await supabase
           .from("shortlists")
@@ -219,7 +245,9 @@ export default function ShortlistsPage() {
           return
         }
 
-        /* STEP 3: UPDATE DOCTOR AVAILABILITY */
+        /*
+          STEP 4: UPDATE DOCTOR AVAILABILITY
+        */
 
         const { error: doctorError } = await supabase
           .from("doctors")
@@ -233,48 +261,55 @@ export default function ShortlistsPage() {
           )
         }
 
-        /* STEP 4: DELETE FULFILLED REQUIREMENT */
+        /*
+          STEP 5: TURN OFF FULFILLED REQUIREMENT
+
+          IMPORTANT:
+          We no longer delete the requirement.
+          The requirement remains in the database and its
+          is_active status is changed to false.
+        */
 
         if (row.requirement_id) {
-
           const { error: requirementError } = await supabase
             .from("requirements")
-            .delete()
+            .update({ is_active: false })
             .eq("id", row.requirement_id)
 
           if (requirementError) {
-            console.error("Requirement deletion error:", requirementError)
+            console.error(
+              "Requirement status update error:",
+              requirementError
+            )
+
             alert(
-              "Placement saved, but the requirement could not be deleted."
+              "Placement saved successfully, but the requirement " +
+              "could not be turned OFF: " + requirementError.message
             )
           }
-
         }
 
         alert(
           "Placement recorded successfully.\n\n" +
           `Annual CTC: ₹${formatCurrency(ctc)}\n` +
           `Placement Fee: ₹${formatCurrency(placementFee)}\n` +
-          `Joining Date: ${formatDate(joiningDate)}`
+          `Joining Date: ${formatDate(joiningDate)}\n\n` +
+          "The fulfilled requirement has been turned OFF."
         )
 
         await fetchShortlists()
-
       } catch (error) {
-
         console.error("Placement processing error:", error)
 
         alert(
           "An unexpected error occurred. Check the Placements page " +
           "before attempting this placement again."
         )
-
       } finally {
         setProcessingId(null)
       }
 
       return
-
     }
 
     /* OTHER STATUS CHANGES */
@@ -284,7 +319,6 @@ export default function ShortlistsPage() {
     setProcessingId(row.id)
 
     try {
-
       const { error } = await supabase
         .from("shortlists")
         .update({ status: newStatus })
@@ -297,17 +331,14 @@ export default function ShortlistsPage() {
       }
 
       await fetchShortlists()
-
     } finally {
       setProcessingId(null)
     }
-
   }
 
   /* REJECT CANDIDATE */
 
   async function rejectCandidate(row) {
-
     if (processingId !== null) return
 
     const reason = prompt("Enter rejection reason (Mandatory):")
@@ -329,7 +360,6 @@ export default function ShortlistsPage() {
     setProcessingId(row.id)
 
     try {
-
       const hospitalName =
         row.requirements?.hospitals?.hospital_name || "Unknown Hospital"
 
@@ -404,17 +434,14 @@ export default function ShortlistsPage() {
       }
 
       await fetchShortlists()
-
     } finally {
       setProcessingId(null)
     }
-
   }
 
   /* AGE OF PIPELINE RECORD */
 
   function getAge(createdDate) {
-
     if (!createdDate) return 0
 
     const today = new Date()
@@ -423,13 +450,11 @@ export default function ShortlistsPage() {
     return Math.floor(
       (today - created) / (1000 * 60 * 60 * 24)
     )
-
   }
 
   /* STATUS COLORS */
 
   function statusColor(status) {
-
     if (status === "shortlisted") return "#f59e0b"
     if (status === "interview_assigned") return "#3b82f6"
     if (status === "interview_completed") return "#fb923c"
@@ -439,13 +464,11 @@ export default function ShortlistsPage() {
     if (status === "closed") return "#6b7280"
 
     return "#64748b"
-
   }
 
   /* CLOSE PIPELINE */
 
   async function closePipeline(row) {
-
     if (processingId !== null) return
 
     const reason = prompt("Reason for closing this pipeline?")
@@ -458,7 +481,6 @@ export default function ShortlistsPage() {
     setProcessingId(row.id)
 
     try {
-
       const { error } = await supabase
         .from("shortlists")
         .update({
@@ -469,28 +491,24 @@ export default function ShortlistsPage() {
 
       if (error) {
         console.error("Pipeline close error:", error)
-        alert("Unable to close pipeline.")
+        alert("Unable to close pipeline: " + error.message)
         return
       }
 
       alert("Pipeline closed successfully.")
 
       await fetchShortlists()
-
     } finally {
       setProcessingId(null)
     }
-
   }
 
   /* ACTION BUTTONS */
 
   function actionButton(row) {
-
     const busy = processingId !== null
 
     if (row.status === "shortlisted") {
-
       return (
         <>
           <button
@@ -525,11 +543,9 @@ export default function ShortlistsPage() {
           )}
         </>
       )
-
     }
 
     if (row.status === "interview_assigned") {
-
       return (
         <>
           <button
@@ -564,11 +580,9 @@ export default function ShortlistsPage() {
           )}
         </>
       )
-
     }
 
     if (row.status === "interview_completed") {
-
       return (
         <>
           <button
@@ -603,11 +617,9 @@ export default function ShortlistsPage() {
           )}
         </>
       )
-
     }
 
     if (row.status === "offer_released") {
-
       return (
         <>
           <button
@@ -642,11 +654,9 @@ export default function ShortlistsPage() {
           )}
         </>
       )
-
     }
 
     return "-"
-
   }
 
   const closeButtonStyle = {
@@ -662,7 +672,6 @@ export default function ShortlistsPage() {
   /* SEARCH */
 
   const filteredShortlists = shortlists.filter((s) => {
-
     const term = search.toLowerCase()
 
     return (
@@ -672,15 +681,12 @@ export default function ShortlistsPage() {
       (s.requirements?.specialties?.name || "").toLowerCase().includes(term) ||
       (s.requirements?.city || "").toLowerCase().includes(term)
     )
-
   })
 
   /* UI */
 
   return (
-
     <div style={{ color: "#0f172a" }}>
-
       <div style={{
         display: "flex",
         justifyContent: "space-between",
@@ -689,7 +695,6 @@ export default function ShortlistsPage() {
         gap: "12px",
         marginBottom: "20px"
       }}>
-
         <h2 style={{ margin: 0 }}>
           Recruitment Pipeline
         </h2>
@@ -709,7 +714,6 @@ export default function ShortlistsPage() {
         >
           Rejected Doctors →
         </Link>
-
       </div>
 
       <input
@@ -741,13 +745,11 @@ export default function ShortlistsPage() {
         borderRadius: "8px",
         overflowX: "auto"
       }}>
-
         <table
           width="100%"
           cellPadding="12"
           style={{ minWidth: "1050px" }}
         >
-
           <thead style={{
             background: "#f8fafc",
             textAlign: "left"
@@ -766,9 +768,7 @@ export default function ShortlistsPage() {
           </thead>
 
           <tbody>
-
             {!loading && filteredShortlists.length === 0 ? (
-
               <tr>
                 <td
                   colSpan={9}
@@ -780,20 +780,15 @@ export default function ShortlistsPage() {
                   No active candidates found.
                 </td>
               </tr>
-
             ) : (
-
               filteredShortlists.map((s) => {
-
                 const age = getAge(s.created_at)
 
                 return (
-
                   <tr
                     key={s.id}
                     style={{ borderTop: "1px solid #e5e7eb" }}
                   >
-
                     <td
                       title={`${age} Days Old`}
                       style={{
@@ -844,7 +839,6 @@ export default function ShortlistsPage() {
                     </td>
 
                     <td style={{ minWidth: "220px" }}>
-
                       {s.doctors?.phone && (
                         <a
                           href={`https://wa.me/91${String(
@@ -860,25 +854,14 @@ export default function ShortlistsPage() {
                       )}
 
                       {actionButton(s)}
-
                     </td>
-
                   </tr>
-
                 )
-
               })
-
             )}
-
           </tbody>
-
         </table>
-
       </div>
-
     </div>
-
   )
-
 }
