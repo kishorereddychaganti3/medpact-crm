@@ -1,3 +1,4 @@
+
 import { NextResponse } from "next/server"
 import { createClient } from "@supabase/supabase-js"
 
@@ -17,15 +18,12 @@ export async function GET() {
         salary_min,
         salary_max,
         positions,
-        notes,
         city,
         state,
         created_at,
         entry_date,
         status,
         hospitals (
-          id,
-          hospital_name,
           city,
           state
         ),
@@ -40,96 +38,71 @@ export async function GET() {
       })
 
     if (error) {
-      console.log(
-        "Public job opportunities API error:",
-        error
-      )
+      console.error("Public job opportunities API error:", error)
 
       return NextResponse.json(
         {
           success: false,
           message: "Unable to load job opportunities"
         },
-        {
-          status: 500
-        }
+        { status: 500 }
       )
     }
 
     const jobs = (data || []).map((job) => {
+      const hospital = Array.isArray(job.hospitals)
+        ? job.hospitals[0]
+        : job.hospitals
 
-      const hospital =
-        Array.isArray(job.hospitals)
-          ? job.hospitals[0]
-          : job.hospitals
-
-      const specialty =
-        Array.isArray(job.specialties)
-          ? job.specialties[0]
-          : job.specialties
+      const specialty = Array.isArray(job.specialties)
+        ? job.specialties[0]
+        : job.specialties
 
       return {
         id: job.id,
 
-        hospital_name:
-          hospital?.hospital_name || "",
+        specialty: specialty?.name || "",
 
-        specialty:
-          specialty?.name || "",
+        experience_required: job.experience_required,
 
-        experience_required:
-          job.experience_required,
+        salary_min: job.salary_min,
 
-        salary_min:
-          job.salary_min,
+        salary_max: job.salary_max,
 
-        salary_max:
-          job.salary_max,
+        positions: job.positions,
 
-        positions:
-          job.positions,
+        city: job.city || hospital?.city || "",
 
-        city:
-          job.city ||
-          hospital?.city ||
-          "",
+        state: job.state || hospital?.state || "",
 
-        state:
-          job.state ||
-          hospital?.state ||
-          "",
+        created_at: job.created_at,
 
-        notes:
-          job.notes || "",
-
-        created_at:
-          job.created_at,
-
-        entry_date:
-          job.entry_date
+        entry_date: job.entry_date
       }
     })
 
-    return NextResponse.json({
-      success: true,
-      jobs: jobs
-    })
+    return NextResponse.json(
+      {
+        success: true,
+        jobs
+      },
+      {
+        status: 200,
+        headers: {
+          "Cache-Control": "public, s-maxage=60, stale-while-revalidate=300"
+        }
+      }
+    )
 
   } catch (error) {
-
-    console.log(
-      "Public job opportunities API error:",
-      error
-    )
+    console.error("Public job opportunities API error:", error)
 
     return NextResponse.json(
       {
         success: false,
         message: "Unable to load job opportunities"
       },
-      {
-        status: 500
-      }
+      { status: 500 }
     )
   }
 }
