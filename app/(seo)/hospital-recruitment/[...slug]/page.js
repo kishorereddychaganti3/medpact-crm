@@ -68,6 +68,9 @@ export async function generateMetadata({ params }) {
     title,
     description,
     alternates: { canonical: absoluteUrl(page.path) },
+    // These broad location pages currently share largely similar content.
+    // Keep existing URLs working, but do not ask Google to index thin variants.
+    robots: { index: false, follow: true },
     openGraph: { title, description, url: absoluteUrl(page.path), type: "website" },
   };
 }
