@@ -66,6 +66,11 @@ export default function AskHomePage() {
 
         <div className="bottom-line"><span>MEDPACT ASK</span><span>START WITH A QUESTION. MOVE FORWARD WITH CLARITY.</span><span>01 — DISCOVER</span></div>
       </section>
+      <footer className="seo-footer" aria-label="Healthcare discovery guides">
+        <Link href="/find-doctors">Find doctors in India</Link>
+        <Link href="/find-hospitals">Find hospitals in India</Link>
+        <Link href="/medical-specialties">Explore medical specialties</Link>
+      </footer>
 
       <style jsx>{`
         :global(*){box-sizing:border-box}
@@ -133,6 +138,9 @@ export default function AskHomePage() {
         @keyframes particleOrbit{to{transform:rotate(360deg)}}
         @keyframes glowPulse{0%,100%{opacity:.65;transform:scale(.94)}50%{opacity:1;transform:scale(1.08)}}
         .bottom-line{position:absolute;bottom:0;left:7%;right:7%;height:52px;border-top:1px solid rgba(255,255,255,.1);display:flex;align-items:center;justify-content:flex-start;color:#648487;font-size:8px;letter-spacing:1.5px}
+        .seo-footer{display:flex;justify-content:center;flex-wrap:wrap;gap:22px;padding:20px 24px 28px;background:#071d25;border-top:1px solid rgba(190,235,224,.08)}
+        .seo-footer a{color:#91b7b3;text-decoration:none;font-size:11px;letter-spacing:.2px}
+        .seo-footer a:hover{color:#a8f0dc;text-decoration:underline}
         .bottom-line span:nth-child(2),.bottom-line span:nth-child(3){display:none}
         @keyframes float{0%,100%{transform:translateY(0) rotate(-24deg) rotateY(-18deg)}50%{transform:translateY(-16px) rotate(-19deg) rotateY(-8deg)}}
         @keyframes orbit{to{transform:rotate(335deg)}}
