@@ -37,7 +37,7 @@ export function proxy(request) {
     if (pathname === "/sitemap.xml") {
       return NextResponse.rewrite(new URL("/blog/sitemap.xml", request.url))
     }
-    if (pathname.startsWith("/api/") || pathname.startsWith("/blog/")) {
+    if (pathname === "/login" || pathname.startsWith("/api/") || pathname.startsWith("/blog/")) {
       return NextResponse.next()
     }
     if (pathname.includes(".")) {
