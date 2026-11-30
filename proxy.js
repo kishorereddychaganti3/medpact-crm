@@ -13,6 +13,17 @@ export function proxy(request) {
     return NextResponse.next()
   }
 
+  // Medpact Ask — independent patient discovery experience
+  if (host === "ask.medpact.in") {
+    if (pathname === "/ask" || pathname.startsWith("/ask/")) {
+      return NextResponse.next()
+    }
+
+    return NextResponse.rewrite(
+      new URL(`/ask${pathname === "/" ? "" : pathname}`, request.url)
+    )
+  }
+
   // Medical tourism website
   if (host === "care.medpact.in") {
     if (
