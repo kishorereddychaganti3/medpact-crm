@@ -6,9 +6,13 @@ export default function AskHomePage() {
   return (
     <main className="ask-home">
       <header className="home-nav">
-        <Link href="/" className="brand" aria-label="Medpact Ask home">
-          <span className="brand-mark"><i /><i /><i /><i /></span>
-          <span>medpact<span className="brand-accent">ask</span><small>HEALTHCARE DISCOVERY</small></span>
+        <Link
+          href="/"
+          aria-label="Medpact Ask home"
+          style={{ display: "flex", alignItems: "center", gap: 12, color: "#f5fbf8", textDecoration: "none", fontSize: 22, fontWeight: 750, letterSpacing: "-1px" }}
+        >
+          <img src="/favicon.ico" alt="Medpact logo" width="44" height="44" style={{ objectFit: "contain", display: "block" }} />
+          <span>medpact<span style={{ color: "#8be1ce", fontWeight: 400 }}>ask</span><small style={{ display: "block", fontSize: 7, letterSpacing: 2, color: "#78999a", marginTop: 6 }}>HEALTHCARE DISCOVERY</small></span>
         </Link>
         <span className="nav-note">A clearer way to navigate healthcare</span>
       </header>
@@ -21,7 +25,13 @@ export default function AskHomePage() {
           <div className="eyebrow"><span /> HEALTHCARE, MADE EASIER TO NAVIGATE</div>
           <h1>Every health journey<br />begins with a <em>question.</em></h1>
           <p>Tell us what kind of care you’re looking for. Let’s help you find a clearer direction.</p>
-          <Link href="/chat" className="ask-button">Ask Me <span>↗</span></Link>
+          <Link
+            href="/chat"
+            className="ask-button"
+            style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 42, minWidth: 190, padding: "18px 24px", marginTop: 2, background: "linear-gradient(135deg, #a8f0dc, #70cdbb)", color: "#06252b", textDecoration: "none", border: "1px solid rgba(206,255,239,.55)", borderRadius: 9, fontWeight: 800, fontSize: 14, letterSpacing: ".2px", boxShadow: "0 12px 32px rgba(95,209,181,.22)", cursor: "pointer" }}
+          >
+            Ask Me <span style={{ display: "inline-grid", placeItems: "center", width: 27, height: 27, borderRadius: "50%", background: "rgba(6,37,43,.12)", fontSize: 19 }}>↗</span>
+          </Link>
           <div className="language-note">ENGLISH <b>·</b> తెలుగు <b>·</b> हिन्दी</div>
         </div>
 
