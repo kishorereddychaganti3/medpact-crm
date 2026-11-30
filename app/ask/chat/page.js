@@ -74,7 +74,7 @@ export default function AskChatPage() {
   return (
     <main className="chat-app">
       <aside className="sidebar">
-        <Link href="/" className="brand"><span className="brand-mark"><i /><i /><i /><i /></span><span>medpact<span className="brand-accent">ask</span><small>HEALTHCARE DISCOVERY</small></span></Link>
+        <Link href="/" className="brand"><img src="/favicon.ico" alt="Medpact" width="38" height="38" /><span>medpact<span className="brand-accent">ask</span><small>HEALTHCARE DISCOVERY</small></span></Link>
         <button type="button" className="new-chat" onClick={startNewConversation}>＋ <span>New conversation</span></button>
         <div className="side-caption">YOUR HEALTHCARE JOURNEY</div>
         <div className="side-info"><span className="side-icon">✧</span><p>Start with a question. Explore the right direction for your care.</p></div>
@@ -83,7 +83,7 @@ export default function AskChatPage() {
 
       <section className="conversation">
         <header className="chat-header">
-          <div className="mobile-brand"><span className="brand-mark"><i /><i /><i /><i /></span> medpact<span className="brand-accent">ask</span></div>
+          <Link href="/" className="mobile-brand"><img src="/favicon.ico" alt="Medpact" width="32" height="32" /> <span>medpact<span className="brand-accent">ask</span></span></Link>
           <div className="header-title"><span className="live-dot" /> MEDPACT ASK <span className="header-divider">/</span> HEALTHCARE DISCOVERY</div>
           <label className="language-picker"><span className="sr-only">Choose language</span><select value={language} onChange={(e) => setLanguage(e.target.value)}><option>English</option><option>తెలుగు</option><option>हिन्दी</option></select></label>
         </header>
@@ -119,7 +119,7 @@ export default function AskChatPage() {
         :global(*){box-sizing:border-box}:global(html),:global(body){margin:0;min-height:100%;background:#f7f9f8}:global(body){font-family:Arial,Helvetica,sans-serif}
         .chat-app{min-height:100vh;display:grid;grid-template-columns:260px 1fr;background:#f8faf9;color:#17343a}
         .sidebar{height:100vh;position:sticky;top:0;background:#071b22;color:#eaf5f1;padding:27px 20px;display:flex;flex-direction:column}
-        .brand{display:flex;align-items:center;gap:10px;color:#f5fbf8;text-decoration:none;font-size:20px;font-weight:750;letter-spacing:-1px}
+        .brand{display:flex;align-items:center;gap:10px;color:#f5fbf8;text-decoration:none;font-size:20px;font-weight:750;letter-spacing:-1px;white-space:nowrap}.brand img{display:block;object-fit:contain;flex-shrink:0}
         .brand-accent{color:#8be1ce;font-weight:400}.brand small{display:block;font-size:7px;letter-spacing:1.8px;color:#78999a;margin-top:5px}
         .brand-mark{width:32px;height:32px;border:1px solid #4d988e;border-radius:10px;padding:6px;display:grid;grid-template-columns:1fr 1fr;gap:3px;transform:rotate(-8deg);flex-shrink:0}
         .brand-mark i{background:#8be1ce;border-radius:2px}.brand-mark i:nth-child(2),.brand-mark i:nth-child(3){opacity:.45}
@@ -127,7 +127,7 @@ export default function AskChatPage() {
         .side-caption{font-size:8px;letter-spacing:1.6px;color:#68888a;margin:38px 0 13px}.side-info{border:1px solid rgba(180,230,216,.12);border-radius:8px;padding:15px;color:#9ab4b0}.side-icon{font-size:18px;color:#8be1ce}.side-info p{font-size:11px;line-height:1.7;margin:12px 0 0}
         .sidebar-bottom{margin-top:auto;font-size:9px;color:#789397;display:flex;align-items:center;gap:8px}.status-dot,.live-dot{width:6px;height:6px;border-radius:50%;background:#80d9c3;box-shadow:0 0 10px #80d9c3}
         .conversation{min-height:100vh;display:flex;flex-direction:column;min-width:0}.chat-header{height:68px;flex-shrink:0;border-bottom:1px solid #e7eeea;display:flex;align-items:center;justify-content:space-between;padding:0 5%;background:rgba(255,255,255,.8)}
-        .header-title{font-size:9px;font-weight:800;letter-spacing:1.6px;color:#426d69;display:flex;align-items:center;gap:9px}.header-divider{color:#b4c5be}.language-picker select{border:1px solid #dce7e1;border-radius:6px;background:#fff;color:#4b6965;padding:9px 11px;font-size:11px;outline:none}.mobile-brand{display:none}
+        .header-title{font-size:9px;font-weight:800;letter-spacing:1.6px;color:#426d69;display:flex;align-items:center;gap:9px}.header-divider{color:#b4c5be}.language-picker select{border:1px solid #dce7e1;border-radius:6px;background:#fff;color:#4b6965;padding:9px 11px;font-size:11px;outline:none}.mobile-brand{display:none;align-items:center;gap:8px;color:#17343a;text-decoration:none;font-size:17px;font-weight:750;letter-spacing:-.7px;white-space:nowrap}.mobile-brand img{display:block;object-fit:contain;flex-shrink:0}
         .message-area{flex:1;width:100%;max-width:900px;margin:0 auto;padding:55px 7% 30px;display:flex;flex-direction:column;justify-content:center}
         .welcome{max-width:650px;margin:auto;width:100%;padding:15px 0 35px}.welcome-orb{width:54px;height:54px;border-radius:18px;background:linear-gradient(145deg,#b8f4df,#2b8c83 65%,#123b50);box-shadow:0 12px 30px rgba(39,139,125,.2);display:grid;place-items:center;transform:rotate(-9deg);margin-bottom:27px}.welcome-orb span{font-size:34px;color:#e8fff5;font-weight:200;transform:rotate(9deg)}
         .welcome-kicker{font-size:8px;letter-spacing:2px;color:#459789;font-weight:800;margin-bottom:14px}.welcome h1{font-size:clamp(27px,3.5vw,39px);font-weight:500;letter-spacing:-1.5px;line-height:1.2;color:#17363a;margin:0;max-width:600px}.welcome>p{font-size:13px;line-height:1.85;color:#82928e;max-width:570px;margin:17px 0 27px}
