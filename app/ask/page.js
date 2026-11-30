@@ -35,6 +35,35 @@ export default function AskHomePage() {
           <div className="language-note">ENGLISH <b>·</b> తెలుగు <b>·</b> हिन्दी</div>
         </div>
 
+        <div className="human-aura" aria-label="Abstract human body surrounded by a rotating healthcare aura">
+          <div className="aura-glow" />
+          <div className="aura-ring ring-one" />
+          <div className="aura-ring ring-two" />
+          <div className="aura-ring ring-three" />
+          <div className="aura-particles"><i /><i /><i /><i /><i /></div>
+          <div className="human-stage">
+            <div className="human-backlight" />
+            <svg className="human-figure" viewBox="0 0 300 520" role="img" aria-label="Human silhouette">
+              <defs>
+                <linearGradient id="bodyAura" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stopColor="#e2fff5" />
+                  <stop offset="42%" stopColor="#82e4d0" />
+                  <stop offset="100%" stopColor="#287b88" />
+                </linearGradient>
+                <filter id="bodyGlow"><feGaussianBlur stdDeviation="8" result="blur" /><feMerge><feMergeNode in="blur" /><feMergeNode in="SourceGraphic" /></feMerge></filter>
+              </defs>
+              <g fill="url(#bodyAura)" stroke="#c9fff0" strokeWidth="1.4" filter="url(#bodyGlow)" opacity=".94">
+                <circle cx="150" cy="68" r="38" />
+                <path d="M116 119 C96 125 78 145 72 174 L52 272 C49 286 58 296 70 298 C82 300 89 292 92 279 L111 205 L105 304 C103 323 111 337 122 346 L111 469 C109 485 119 495 132 495 C145 495 151 485 152 471 L160 357 L168 471 C169 485 178 495 190 495 C204 495 212 484 209 469 L197 346 C209 335 216 322 214 304 L208 205 L227 279 C230 292 239 300 251 298 C263 296 271 286 268 272 L248 174 C242 145 224 125 204 119 C187 112 169 108 150 108 C131 108 121 113 116 119 Z" />
+              </g>
+              <path d="M150 111 L150 335 M110 158 L88 265 M190 158 L212 265" stroke="#eafff7" strokeWidth="2" opacity=".38" fill="none" />
+              <circle cx="150" cy="218" r="8" fill="#eafff7" opacity=".85" />
+              <circle cx="150" cy="218" r="25" fill="none" stroke="#d6fff2" strokeWidth="1.5" opacity=".55" />
+            </svg>
+          </div>
+          <div className="aura-caption"><span /> A HUMAN-CENTERED HEALTHCARE GUIDE</div>
+        </div>
+
         <div className="bottom-line"><span>MEDPACT ASK</span><span>START WITH A QUESTION. MOVE FORWARD WITH CLARITY.</span><span>01 — DISCOVER</span></div>
       </section>
 
@@ -50,12 +79,12 @@ export default function AskHomePage() {
         .brand-mark{width:35px;height:35px;border:1px solid #4d988e;border-radius:11px;padding:7px;display:grid;grid-template-columns:1fr 1fr;gap:3px;transform:rotate(-8deg)}
         .brand-mark i{background:#8be1ce;border-radius:2px}.brand-mark i:nth-child(2),.brand-mark i:nth-child(3){opacity:.45}
         .nav-note{font-size:10px;color:#779397;letter-spacing:1px}
-        .hero{min-height:calc(100vh - 82px);display:flex;align-items:center;position:relative;padding:55px 10% 90px;isolation:isolate}
-        .grid-plane{display:none}
+        .hero{min-height:calc(100vh - 82px);display:grid;grid-template-columns:minmax(0,1fr) minmax(360px,.9fr);align-items:center;gap:3%;position:relative;padding:55px 7% 90px;isolation:isolate}
+        .grid-plane{position:absolute;inset:0;z-index:-2;opacity:.16;background-image:linear-gradient(rgba(129,201,189,.12) 1px,transparent 1px),linear-gradient(90deg,rgba(129,201,189,.12) 1px,transparent 1px);background-size:70px 70px;mask-image:radial-gradient(ellipse at 72% 48%,#000,transparent 70%)}
         .ambient{position:absolute;border-radius:50%;filter:blur(5px);z-index:-1;pointer-events:none}
         .ambient-one{width:650px;height:650px;right:0;top:0;background:radial-gradient(circle,rgba(40,154,139,.13),transparent 68%)}
         .ambient-two{width:450px;height:450px;left:-200px;bottom:-250px;background:radial-gradient(circle,rgba(34,91,116,.2),transparent 70%)}
-        .hero-content{max-width:760px;position:relative;z-index:2;padding-bottom:20px}
+        .hero-content{max-width:700px;position:relative;z-index:2;padding-bottom:20px}
         .eyebrow{font-size:9px;letter-spacing:2.3px;color:#8bd9c8;font-weight:700;display:flex;align-items:center;gap:10px;margin-bottom:31px}
         .eyebrow span,.pulse{width:7px;height:7px;border-radius:50%;background:#8be1ce;box-shadow:0 0 15px #8be1ce}
         h1{font-size:clamp(48px,5.8vw,78px);font-weight:500;line-height:1.04;letter-spacing:-4.5px;margin:0;color:#f3faf7}
@@ -82,12 +111,33 @@ export default function AskHomePage() {
         .label-b:first-letter,.label-c:first-letter{color:#91e2cf}
         .pulse{width:6px;height:6px}
         .art-caption{position:absolute;bottom:2%;right:0;color:#547b7d;font-size:7px;letter-spacing:2px}
+
+        .human-aura{height:min(650px,74vh);min-height:470px;position:relative;display:grid;place-items:center;perspective:1100px;isolation:isolate}
+        .aura-glow{position:absolute;width:82%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,rgba(68,208,176,.24),rgba(26,111,123,.12) 42%,transparent 72%);filter:blur(15px);animation:glowPulse 5s ease-in-out infinite}
+        .human-stage{position:relative;width:58%;height:88%;display:grid;place-items:center;z-index:2;transform-style:preserve-3d;animation:bodyFloat 7s ease-in-out infinite}
+        .human-backlight{position:absolute;inset:8% -30%;border-radius:50%;background:radial-gradient(ellipse,rgba(131,242,215,.23),rgba(40,136,147,.1) 42%,transparent 70%);filter:blur(16px)}
+        .human-figure{position:relative;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 0 20px rgba(108,237,204,.28));animation:bodyTurn 12s ease-in-out infinite}
+        .aura-ring{position:absolute;left:50%;top:50%;border:1px solid rgba(148,242,215,.35);border-radius:50%;transform-style:preserve-3d;pointer-events:none}
+        .ring-one{width:92%;height:38%;transform:translate(-50%,-50%) rotate(-24deg) rotateY(62deg);box-shadow:0 0 24px rgba(91,220,190,.12);animation:ringSpin 15s linear infinite}
+        .ring-two{width:105%;height:57%;transform:translate(-50%,-50%) rotate(61deg) rotateY(58deg);border-color:rgba(114,202,211,.27);animation:ringSpinReverse 19s linear infinite}
+        .ring-three{width:78%;height:92%;transform:translate(-50%,-50%) rotate(78deg) rotateY(64deg);border-style:dashed;border-color:rgba(145,231,211,.2);animation:ringSpin 26s linear infinite}
+        .aura-particles{position:absolute;inset:8%;z-index:3;animation:particleOrbit 22s linear infinite}
+        .aura-particles i{position:absolute;width:7px;height:7px;border-radius:50%;background:#c4ffeb;box-shadow:0 0 18px 5px rgba(117,239,205,.42)}
+        .aura-particles i:nth-child(1){left:12%;top:26%}.aura-particles i:nth-child(2){right:9%;top:34%;width:5px;height:5px}.aura-particles i:nth-child(3){left:23%;bottom:12%;width:4px;height:4px}.aura-particles i:nth-child(4){right:20%;bottom:18%;width:8px;height:8px}.aura-particles i:nth-child(5){left:52%;top:4%;width:4px;height:4px}
+        .aura-caption{position:absolute;bottom:2%;left:0;right:0;text-align:center;color:#70999a;font-size:8px;letter-spacing:2px}
+        .aura-caption span{display:inline-block;width:6px;height:6px;border-radius:50%;background:#8be1ce;box-shadow:0 0 12px #8be1ce;margin:0 9px 1px 0}
+        @keyframes bodyFloat{0%,100%{transform:translateY(0) rotateY(-8deg)}50%{transform:translateY(-13px) rotateY(8deg)}}
+        @keyframes bodyTurn{0%,100%{transform:rotateY(-13deg) scaleX(1)}50%{transform:rotateY(13deg) scaleX(.96)}}
+        @keyframes ringSpin{from{rotate:0deg}to{rotate:360deg}}
+        @keyframes ringSpinReverse{from{rotate:360deg}to{rotate:0deg}}
+        @keyframes particleOrbit{to{transform:rotate(360deg)}}
+        @keyframes glowPulse{0%,100%{opacity:.65;transform:scale(.94)}50%{opacity:1;transform:scale(1.08)}}
         .bottom-line{position:absolute;bottom:0;left:7%;right:7%;height:52px;border-top:1px solid rgba(255,255,255,.1);display:flex;align-items:center;justify-content:flex-start;color:#648487;font-size:8px;letter-spacing:1.5px}
         .bottom-line span:nth-child(2),.bottom-line span:nth-child(3){display:none}
         @keyframes float{0%,100%{transform:translateY(0) rotate(-24deg) rotateY(-18deg)}50%{transform:translateY(-16px) rotate(-19deg) rotateY(-8deg)}}
         @keyframes orbit{to{transform:rotate(335deg)}}
-        @media(max-width:850px){.hero{padding:65px 8% 85px}.hero-content{margin:0;width:100%;text-align:left}.eyebrow{justify-content:flex-start}.hero-content p{margin-left:0;margin-right:0}}
-        @media(max-width:520px){.home-nav{height:70px;padding:0 6%}.nav-note{display:none}.hero{min-height:calc(100vh - 70px);padding:62px 6% 80px}.hero-content h1{font-size:clamp(43px,11vw,57px);letter-spacing:-2.8px}.hero-content p{font-size:13px}.bottom-line{left:6%;right:6%;font-size:7px}}
+        @media(max-width:850px){.hero{grid-template-columns:1fr;padding:65px 8% 85px}.hero-content{margin:0;width:100%;text-align:left}.eyebrow{justify-content:flex-start}.hero-content p{margin-left:0;margin-right:0}.human-aura{height:430px;min-height:390px;width:min(100%,560px);margin:15px auto 0}}
+        @media(max-width:520px){.home-nav{height:70px;padding:0 6%}.nav-note{display:none}.hero{min-height:calc(100vh - 70px);padding:52px 6% 80px}.hero-content h1{font-size:clamp(43px,11vw,57px);letter-spacing:-2.8px}.hero-content p{font-size:13px}.human-aura{height:350px;min-height:320px;margin-top:8px}.bottom-line{left:6%;right:6%;font-size:7px}}
         @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}
       `}</style>
     </main>
