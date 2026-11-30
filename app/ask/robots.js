@@ -4,7 +4,7 @@ export default function robots() {
       {
         userAgent: "*",
         allow: "/",
-        disallow: ["/chat", "/api/"],
+        disallow: ["/api/"],
       },
     ],
     sitemap: "https://ask.medpact.in/sitemap.xml",
