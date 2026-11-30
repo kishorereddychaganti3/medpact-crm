@@ -36,7 +36,13 @@ export default function AskChatPage() {
   const [sendError, setSendError] = useState("")
   const t = copy[language]
 
-  function startNewConversation() {\n    setMessages([])\n    setQuestion("")\n    setShowNotice(false)\n  }\n\n  async function sendMessage(value = question) {
+  function startNewConversation() {
+    setMessages([])
+    setQuestion("")
+    setShowNotice(false)
+  }
+
+  async function sendMessage(value = question) {
     const clean = value.trim()
     if (!clean || isLoading) return
     const previousMessages = messages
