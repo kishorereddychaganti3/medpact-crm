@@ -15,6 +15,8 @@ export default function ClientLayout({ children }) {
 
     const isMedicalSite = host === "care.medpact.in"
     const isAskSite = host === "ask.medpact.in"
+  const isBlogSite = host === "blog.medpact.in"
+    const isBlogSite = host === "blog.medpact.in"
 
     const isRecruitmentSite =
       host === "www.medpact.in" ||
@@ -22,7 +24,7 @@ export default function ClientLayout({ children }) {
       pathname === "/recruitment" ||
       pathname.startsWith("/recruitment/")
 
-    if (isMedicalSite || isAskSite || isRecruitmentSite || pathname === "/login") {
+    if (isMedicalSite || isAskSite || isBlogSite || isRecruitmentSite || pathname === "/login") {
       setChecked(true)
       return
     }
@@ -67,6 +69,7 @@ export default function ClientLayout({ children }) {
     pathname === "/login" ||
     isMedicalSite ||
     isAskSite ||
+    isBlogSite ||
     isRecruitmentSite
   ) {
     return children
