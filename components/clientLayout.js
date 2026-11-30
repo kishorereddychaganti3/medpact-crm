@@ -15,7 +15,6 @@ export default function ClientLayout({ children }) {
 
     const isMedicalSite = host === "care.medpact.in"
     const isAskSite = host === "ask.medpact.in"
-  const isBlogSite = host === "blog.medpact.in"
     const isBlogSite = host === "blog.medpact.in"
 
     const isRecruitmentSite =
@@ -58,6 +57,7 @@ export default function ClientLayout({ children }) {
 
   const isMedicalSite = host === "care.medpact.in"
   const isAskSite = host === "ask.medpact.in"
+  const isBlogSite = host === "blog.medpact.in"
 
   const isRecruitmentSite =
     host === "www.medpact.in" ||
