@@ -3,7 +3,6 @@
 
 import { useState } from "react"
 import { useRouter } from "next/navigation"
-import { USERS } from "../../lib/users"
 
 export default function LoginPage() {
   const router = useRouter()
@@ -17,17 +16,11 @@ export default function LoginPage() {
 async function login() {
   setError("")
 
-  const user = USERS.find(
-    (u) =>
-      u.username.trim().toLowerCase() ===
-        username.trim().toLowerCase() &&
-      u.password === password
-  )
-
-  if (!user) {
-    setError("Invalid username or password")
+  if (!username.trim() || !password) {
+    setError("Enter your username and password.")
     return
   }
+
 
   try {
     // Establish the server-side session required by Hospital Outreach.
@@ -38,8 +31,8 @@ async function login() {
       },
       credentials: "same-origin",
       body: JSON.stringify({
-        username: user.username,
-        password: user.password
+        username: username.trim(),
+        password
       })
     })
 
@@ -54,7 +47,7 @@ async function login() {
     }
 
     // Preserve the existing dashboard login session.
-    localStorage.setItem("medpact_user", JSON.stringify(user))
+    localStorage.setItem("medpact_user", JSON.stringify({ username: result.username, role: result.role }))
     localStorage.setItem(
       "medpact_login_time",
       String(Date.now())
