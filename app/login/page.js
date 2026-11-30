@@ -15,9 +15,11 @@ export default function LoginPage() {
   
 async function login() {
   setError("")
+  setLoading(true)
 
   if (!username.trim() || !password) {
     setError("Enter your username and password.")
+    setLoading(false)
     return
   }
 
@@ -43,6 +45,7 @@ async function login() {
         result.error ||
         "Unable to establish server session. Please try again."
       )
+      setLoading(false)
       return
     }
 
@@ -53,10 +56,12 @@ async function login() {
       String(Date.now())
     )
 
-    router.push("/")
+    const isBlog = window.location.hostname.toLowerCase() === "blog.medpact.in"
+    router.push(isBlog ? "/admin" : "/")
     router.refresh()
   } catch (error) {
     setError("Unable to connect to the server. Please try again.")
+    setLoading(false)
   }
 }
 
@@ -84,7 +89,7 @@ async function login() {
         }}
       >
         <h2 style={{ marginBottom: "20px" }}>
-          Medpact CRM Login
+          Medpact Login
         </h2>
 
         <form
