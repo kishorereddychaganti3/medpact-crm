@@ -29,6 +29,23 @@ export function proxy(request) {
     )
   }
 
+  // Medpact Blog public site and publishing dashboard.
+  if (host === "blog.medpact.in") {
+    if (pathname === "/robots.txt") {
+      return NextResponse.rewrite(new URL("/blog/robots.txt", request.url))
+    }
+    if (pathname === "/sitemap.xml") {
+      return NextResponse.rewrite(new URL("/blog/sitemap.xml", request.url))
+    }
+    if (pathname.startsWith("/api/") || pathname.startsWith("/blog/")) {
+      return NextResponse.next()
+    }
+    if (pathname.includes(".")) {
+      return NextResponse.next()
+    }
+    return NextResponse.rewrite(new URL(`/blog${pathname === "/" ? "" : pathname}`, request.url))
+  }
+
   // Allow static files and assets through unchanged for other domains.
   if (pathname.includes(".")) {
     return NextResponse.next()
