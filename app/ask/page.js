@@ -35,33 +35,16 @@ export default function AskHomePage() {
           <div className="language-note">ENGLISH <b>·</b> తెలుగు <b>·</b> हिन्दी</div>
         </div>
 
-        <div className="human-aura" aria-label="Abstract human body surrounded by a rotating healthcare aura">
+        <div className="human-aura" aria-label="Translucent medical hologram with illuminated anatomical details">
           <div className="aura-glow" />
-          <div className="aura-ring ring-one" />
-          <div className="aura-ring ring-two" />
-          <div className="aura-ring ring-three" />
-          <div className="aura-particles"><i /><i /><i /><i /><i /></div>
-          <div className="human-stage">
-            <div className="human-backlight" />
-            <svg className="human-figure" viewBox="0 0 300 520" role="img" aria-label="Human silhouette">
-              <defs>
-                <linearGradient id="bodyAura" x1="0" y1="0" x2="1" y2="1">
-                  <stop offset="0%" stopColor="#e2fff5" />
-                  <stop offset="42%" stopColor="#82e4d0" />
-                  <stop offset="100%" stopColor="#287b88" />
-                </linearGradient>
-                <filter id="bodyGlow"><feGaussianBlur stdDeviation="8" result="blur" /><feMerge><feMergeNode in="blur" /><feMergeNode in="SourceGraphic" /></feMerge></filter>
-              </defs>
-              <g fill="url(#bodyAura)" stroke="#c9fff0" strokeWidth="1.4" filter="url(#bodyGlow)" opacity=".94">
-                <circle cx="150" cy="68" r="38" />
-                <path d="M116 119 C96 125 78 145 72 174 L52 272 C49 286 58 296 70 298 C82 300 89 292 92 279 L111 205 L105 304 C103 323 111 337 122 346 L111 469 C109 485 119 495 132 495 C145 495 151 485 152 471 L160 357 L168 471 C169 485 178 495 190 495 C204 495 212 484 209 469 L197 346 C209 335 216 322 214 304 L208 205 L227 279 C230 292 239 300 251 298 C263 296 271 286 268 272 L248 174 C242 145 224 125 204 119 C187 112 169 108 150 108 C131 108 121 113 116 119 Z" />
-              </g>
-              <path d="M150 111 L150 335 M110 158 L88 265 M190 158 L212 265" stroke="#eafff7" strokeWidth="2" opacity=".38" fill="none" />
-              <circle cx="150" cy="218" r="8" fill="#eafff7" opacity=".85" />
-              <circle cx="150" cy="218" r="25" fill="none" stroke="#d6fff2" strokeWidth="1.5" opacity=".55" />
-            </svg>
-          </div>
-          <div className="aura-caption"><span /> A HUMAN-CENTERED HEALTHCARE GUIDE</div>
+          <img
+            className="medical-hologram"
+            src="/medpact-medical-hologram.svg"
+            alt="Glowing translucent human medical hologram with illuminated anatomical organs"
+            fetchPriority="high"
+          />
+          <div className="holo-label label-heart"><span /> HUMAN-CENTERED CARE</div>
+          <div className="holo-label label-health"><span /> HEALTHCARE DISCOVERY</div>
         </div>
 
         <div className="bottom-line"><span>MEDPACT ASK</span><span>START WITH A QUESTION. MOVE FORWARD WITH CLARITY.</span><span>01 — DISCOVER</span></div>
@@ -118,6 +101,12 @@ export default function AskHomePage() {
         .art-caption{position:absolute;bottom:2%;right:0;color:#547b7d;font-size:7px;letter-spacing:2px}
 
         .human-aura{height:min(650px,74vh);min-height:470px;position:relative;display:grid;place-items:center;perspective:1100px;isolation:isolate}
+        .medical-hologram{position:relative;z-index:2;width:min(100%,610px);height:100%;object-fit:contain;filter:drop-shadow(0 0 26px rgba(74,226,205,.25));animation:hologramFloat 7s ease-in-out infinite}
+        .holo-label{position:absolute;z-index:4;padding:11px 14px;border:1px solid rgba(133,235,218,.28);border-radius:7px;background:rgba(5,35,44,.78);backdrop-filter:blur(12px);color:#b7e8dc;font-size:8px;letter-spacing:1.3px;box-shadow:0 10px 32px rgba(0,0,0,.18)}
+        .holo-label span{display:inline-block;width:6px;height:6px;margin-right:8px;border-radius:50%;background:#8be1ce;box-shadow:0 0 12px #8be1ce}
+        .label-heart{top:22%;left:0}.label-health{right:0;bottom:24%}
+        @keyframes hologramFloat{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-10px) scale(1.012)}}
+
         .aura-glow{position:absolute;width:82%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,rgba(68,208,176,.24),rgba(26,111,123,.12) 42%,transparent 72%);filter:blur(15px);animation:glowPulse 5s ease-in-out infinite}
         .human-stage{position:relative;width:58%;height:88%;display:grid;place-items:center;z-index:2;transform-style:preserve-3d;animation:bodyFloat 7s ease-in-out infinite}
         .human-backlight{position:absolute;inset:8% -30%;border-radius:50%;background:radial-gradient(ellipse,rgba(131,242,215,.23),rgba(40,136,147,.1) 42%,transparent 70%);filter:blur(16px)}
