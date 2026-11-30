@@ -1,0 +1,113 @@
+"use client"
+
+import Link from "next/link"
+import { useState } from "react"
+
+const copy = {
+  English: {
+    greeting: "Hello. How can I help you navigate your healthcare journey?",
+    intro: "Tell me what kind of care you are looking for. You can mention a treatment, a medical concern, a doctor or a hospital, and the city you prefer.",
+    placeholder: "Describe the care you’re looking for…",
+    note: "Medpact Ask helps with healthcare discovery. It does not diagnose conditions or replace a qualified medical professional.",
+    suggestions: ["I need an orthopedic specialist in Vijayawada", "Which specialist treats frequent headaches?", "I’m looking for a cardiac hospital"]
+  },
+  తెలుగు: {
+    greeting: "నమస్కారం. మీ ఆరోగ్య అవసరాలకు సరైన దిశను కనుగొనడంలో నేను ఎలా సహాయపడగలను?",
+    intro: "మీకు ఎలాంటి వైద్య సేవలు కావాలో మీ మాటల్లో చెప్పండి. చికిత్స, వైద్య విభాగం, డాక్టర్ లేదా ఆసుపత్రి గురించి అడగవచ్చు.",
+    placeholder: "మీకు కావాల్సిన వైద్య సేవల గురించి వివరించండి…",
+    note: "Medpact Ask వైద్య సేవలు, వైద్యులు మరియు ఆసుపత్రులను కనుగొనడంలో సహాయపడుతుంది. ఇది వ్యాధి నిర్ధారణ చేయదు.",
+    suggestions: ["విజయవాడలో ఆర్థోపెడిక్ డాక్టర్ కావాలి", "తరచుగా తలనొప్పి వస్తే ఏ వైద్యుడిని సంప్రదించాలి?", "కార్డియాక్ ఆసుపత్రి కోసం చూస్తున్నాను"]
+  },
+  हिन्दी: {
+    greeting: "नमस्ते। आपकी स्वास्थ्य संबंधी ज़रूरतों के लिए सही दिशा खोजने में मैं कैसे मदद कर सकता हूँ?",
+    intro: "बताइए कि आप किस तरह की चिकित्सा सेवा खोज रहे हैं। आप उपचार, विशेषज्ञ, डॉक्टर या अस्पताल के बारे में पूछ सकते हैं।",
+    placeholder: "बताइए कि आप किस तरह की चिकित्सा सेवा खोज रहे हैं…",
+    note: "Medpact Ask डॉक्टरों और अस्पतालों की जानकारी खोजने में मदद करता है। यह बीमारी का निदान नहीं करता।",
+    suggestions: ["विजयवाड़ा में ऑर्थोपेडिक विशेषज्ञ चाहिए", "बार-बार सिरदर्द होने पर किस विशेषज्ञ से मिलें?", "मुझे हृदय रोग का अस्पताल चाहिए"]
+  }
+}
+
+export default function AskChatPage() {
+  const [language, setLanguage] = useState("English")
+  const [question, setQuestion] = useState("")
+  const [messages, setMessages] = useState([])
+  const [showNotice, setShowNotice] = useState(false)
+  const t = copy[language]
+
+  function sendMessage(value = question) {
+    const clean = value.trim()
+    if (!clean) return
+    setMessages((current) => [...current, { role: "user", text: clean }])
+    setQuestion("")
+    setShowNotice(true)
+  }
+
+  return (
+    <main className="chat-app">
+      <aside className="sidebar">
+        <Link href="/" className="brand"><span className="brand-mark"><i /><i /><i /><i /></span><span>medpact<span className="brand-accent">ask</span><small>HEALTHCARE DISCOVERY</small></span></Link>
+        <Link href="/chat" className="new-chat">＋ <span>New conversation</span></Link>
+        <div className="side-caption">YOUR HEALTHCARE JOURNEY</div>
+        <div className="side-info"><span className="side-icon">✧</span><p>Start with a question. Explore the right direction for your care.</p></div>
+        <div className="sidebar-bottom"><span className="status-dot" /> Discovery assistant preview</div>
+      </aside>
+
+      <section className="conversation">
+        <header className="chat-header">
+          <div className="mobile-brand"><span className="brand-mark"><i /><i /><i /><i /></span> medpact<span className="brand-accent">ask</span></div>
+          <div className="header-title"><span className="live-dot" /> MEDPACT ASK <span className="header-divider">/</span> HEALTHCARE DISCOVERY</div>
+          <label className="language-picker"><span className="sr-only">Choose language</span><select value={language} onChange={(e) => setLanguage(e.target.value)}><option>English</option><option>తెలుగు</option><option>हिन्दी</option></select></label>
+        </header>
+
+        <div className="message-area">
+          {messages.length === 0 ? (
+            <div className="welcome">
+              <div className="welcome-orb"><span>+</span></div>
+              <div className="welcome-kicker">A CLEARER WAY TO FIND CARE</div>
+              <h1>{t.greeting}</h1>
+              <p>{t.intro}</p>
+              <div className="suggestions">{t.suggestions.map((item) => <button key={item} onClick={() => sendMessage(item)}>{item}<span>↗</span></button>)}</div>
+            </div>
+          ) : (
+            <div className="thread">
+              <div className="thread-greeting"><span className="assistant-avatar">✧</span><div><b>Medpact Ask</b><p>{t.greeting}</p></div></div>
+              {messages.map((message, index) => <div className="user-message" key={index}>{message.text}</div>)}
+              {showNotice && <div className="preview-response"><span className="assistant-avatar">✧</span><div><b>Medpact Ask — preview</b><p>Your message has been added to this local preview. The live AI and doctor/hospital discovery service are not connected yet, so I haven’t searched for providers or generated medical guidance. Your message has not been sent to a server.</p></div></div>}
+            </div>
+          )}
+        </div>
+
+        <div className="composer-wrap">
+          <form className="composer" onSubmit={(e) => { e.preventDefault(); sendMessage() }}>
+            <textarea value={question} onChange={(e) => setQuestion(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendMessage() } }} placeholder={t.placeholder} rows={2} aria-label={t.placeholder} />
+            <div className="composer-bottom"><span>↵ Enter to send · Shift + Enter for a new line</span><button type="submit" disabled={!question.trim()} aria-label="Send message">↑</button></div>
+          </form>
+          <p className="disclaimer">{t.note}</p>
+        </div>
+      </section>
+
+      <style jsx>{`
+        :global(*){box-sizing:border-box}:global(html),:global(body){margin:0;min-height:100%;background:#f7f9f8}:global(body){font-family:Arial,Helvetica,sans-serif}
+        .chat-app{min-height:100vh;display:grid;grid-template-columns:260px 1fr;background:#f8faf9;color:#17343a}
+        .sidebar{height:100vh;position:sticky;top:0;background:#071b22;color:#eaf5f1;padding:27px 20px;display:flex;flex-direction:column}
+        .brand{display:flex;align-items:center;gap:10px;color:#f5fbf8;text-decoration:none;font-size:20px;font-weight:750;letter-spacing:-1px}
+        .brand-accent{color:#8be1ce;font-weight:400}.brand small{display:block;font-size:7px;letter-spacing:1.8px;color:#78999a;margin-top:5px}
+        .brand-mark{width:32px;height:32px;border:1px solid #4d988e;border-radius:10px;padding:6px;display:grid;grid-template-columns:1fr 1fr;gap:3px;transform:rotate(-8deg);flex-shrink:0}
+        .brand-mark i{background:#8be1ce;border-radius:2px}.brand-mark i:nth-child(2),.brand-mark i:nth-child(3){opacity:.45}
+        .new-chat{margin-top:46px;border:1px solid rgba(180,230,216,.2);border-radius:7px;padding:13px;color:#a5e8d7;text-decoration:none;font-size:19px;display:flex;gap:11px;align-items:center}.new-chat span{font-size:11px;color:#d2e3de}
+        .side-caption{font-size:8px;letter-spacing:1.6px;color:#68888a;margin:38px 0 13px}.side-info{border:1px solid rgba(180,230,216,.12);border-radius:8px;padding:15px;color:#9ab4b0}.side-icon{font-size:18px;color:#8be1ce}.side-info p{font-size:11px;line-height:1.7;margin:12px 0 0}
+        .sidebar-bottom{margin-top:auto;font-size:9px;color:#789397;display:flex;align-items:center;gap:8px}.status-dot,.live-dot{width:6px;height:6px;border-radius:50%;background:#80d9c3;box-shadow:0 0 10px #80d9c3}
+        .conversation{min-height:100vh;display:flex;flex-direction:column;min-width:0}.chat-header{height:68px;flex-shrink:0;border-bottom:1px solid #e7eeea;display:flex;align-items:center;justify-content:space-between;padding:0 5%;background:rgba(255,255,255,.8)}
+        .header-title{font-size:9px;font-weight:800;letter-spacing:1.6px;color:#426d69;display:flex;align-items:center;gap:9px}.header-divider{color:#b4c5be}.language-picker select{border:1px solid #dce7e1;border-radius:6px;background:#fff;color:#4b6965;padding:9px 11px;font-size:11px;outline:none}.mobile-brand{display:none}
+        .message-area{flex:1;width:100%;max-width:900px;margin:0 auto;padding:55px 7% 30px;display:flex;flex-direction:column;justify-content:center}
+        .welcome{max-width:650px;margin:auto;width:100%;padding:15px 0 35px}.welcome-orb{width:54px;height:54px;border-radius:18px;background:linear-gradient(145deg,#b8f4df,#2b8c83 65%,#123b50);box-shadow:0 12px 30px rgba(39,139,125,.2);display:grid;place-items:center;transform:rotate(-9deg);margin-bottom:27px}.welcome-orb span{font-size:34px;color:#e8fff5;font-weight:200;transform:rotate(9deg)}
+        .welcome-kicker{font-size:8px;letter-spacing:2px;color:#459789;font-weight:800;margin-bottom:14px}.welcome h1{font-size:clamp(27px,3.5vw,39px);font-weight:500;letter-spacing:-1.5px;line-height:1.2;color:#17363a;margin:0;max-width:600px}.welcome>p{font-size:13px;line-height:1.85;color:#82928e;max-width:570px;margin:17px 0 27px}
+        .suggestions{display:grid;grid-template-columns:1fr 1fr;gap:9px}.suggestions button{border:1px solid #e0e9e4;border-radius:8px;background:#fff;padding:14px;text-align:left;color:#55716c;font-size:11px;line-height:1.5;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px;transition:border-color .2s,transform .2s}.suggestions button:hover{border-color:#9acdbd;transform:translateY(-2px)}.suggestions button span{color:#469889;flex-shrink:0}
+        .composer-wrap{width:100%;max-width:900px;margin:0 auto;padding:10px 7% 25px}.composer{border:1px solid #dce7e1;background:#fff;border-radius:12px;padding:15px 16px 11px;box-shadow:0 10px 35px rgba(24,64,53,.05)}.composer textarea{width:100%;resize:none;border:0;outline:0;background:transparent;color:#183a3d;font:13px/1.7 Arial,sans-serif;min-height:56px}.composer textarea::placeholder{color:#a3b1ac}.composer-bottom{display:flex;align-items:center;justify-content:space-between;color:#a0afaa;font-size:9px}.composer-bottom button{width:34px;height:34px;border:0;border-radius:7px;background:#123a3c;color:#fff;font-size:21px;cursor:pointer}.composer-bottom button:disabled{opacity:.3;cursor:not-allowed}.disclaimer{font-size:9px;line-height:1.6;text-align:center;color:#9aa8a3;margin:12px 8px 0}
+        .thread{width:100%;max-width:650px;margin:0 auto;display:flex;flex-direction:column;gap:22px;padding:15px 0}.thread-greeting,.preview-response{display:flex;gap:12px;align-items:flex-start}.assistant-avatar{width:29px;height:29px;flex-shrink:0;border-radius:9px;background:#d9f2e9;color:#398d7d;display:grid;place-items:center}.thread-greeting b,.preview-response b{font-size:11px;color:#315e59}.thread-greeting p,.preview-response p{font-size:12px;line-height:1.8;color:#748680;margin:7px 0 0}.user-message{align-self:flex-end;max-width:82%;background:#e4f2ec;color:#315d53;border-radius:12px 12px 3px 12px;padding:13px 16px;font-size:12px;line-height:1.7}.preview-response{background:#fff;border:1px solid #e4ece7;border-radius:10px;padding:15px}
+        .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+        @media(max-width:760px){.chat-app{grid-template-columns:1fr}.sidebar{display:none}.chat-header{height:62px;padding:0 5%}.mobile-brand{display:flex;align-items:center;gap:6px;font-size:16px;font-weight:750;color:#183b3c;letter-spacing:-.7px}.mobile-brand .brand-mark{width:26px;height:26px;padding:5px;border-radius:8px}.header-title{display:none}.message-area{padding:35px 6% 20px;justify-content:center}.composer-wrap{padding:10px 5% 20px}.suggestions{grid-template-columns:1fr}.welcome{padding-bottom:20px}.welcome h1{font-size:30px}.disclaimer{font-size:8px}}
+      `}</style>
+    </main>
+  )
+}
