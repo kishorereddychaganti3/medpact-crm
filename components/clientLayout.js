@@ -14,6 +14,8 @@ export default function ClientLayout({ children }) {
     const host = window.location.hostname.toLowerCase()
 
     const isMedicalSite = host === "care.medpact.in"
+  const isAskSite = host === "ask.medpact.in"
+    const isAskSite = host === "ask.medpact.in"
 
     const isRecruitmentSite =
       host === "www.medpact.in" ||
@@ -21,7 +23,7 @@ export default function ClientLayout({ children }) {
       pathname === "/recruitment" ||
       pathname.startsWith("/recruitment/")
 
-    if (isMedicalSite || isRecruitmentSite || pathname === "/login") {
+    if (isMedicalSite || isAskSite || isRecruitmentSite || pathname === "/login") {
       setChecked(true)
       return
     }
@@ -64,6 +66,7 @@ export default function ClientLayout({ children }) {
   if (
     pathname === "/login" ||
     isMedicalSite ||
+    isAskSite ||
     isRecruitmentSite
   ) {
     return children
