@@ -9,10 +9,10 @@ export default function AskHomePage() {
         <Link
           href="/"
           aria-label="Medpact Ask home"
-          style={{ display: "flex", alignItems: "center", gap: 12, color: "#f5fbf8", textDecoration: "none", fontSize: 22, fontWeight: 750, letterSpacing: "-1px" }}
+          style={{ display: "flex", alignItems: "center", gap: 10, color: "#f5fbf8", textDecoration: "none", fontSize: 19, fontWeight: 750, letterSpacing: "-.7px", whiteSpace: "nowrap", flexShrink: 0 }}
         >
-          <img src="/favicon.ico" alt="Medpact logo" width="44" height="44" style={{ objectFit: "contain", display: "block" }} />
-          <span>medpact<span style={{ color: "#8be1ce", fontWeight: 400 }}>ask</span><small style={{ display: "block", fontSize: 7, letterSpacing: 2, color: "#78999a", marginTop: 6 }}>HEALTHCARE DISCOVERY</small></span>
+          <img src="/favicon.ico" alt="Medpact logo" width="40" height="40" style={{ objectFit: "contain", display: "block", flexShrink: 0 }} />
+          <span style={{ display: "block", lineHeight: 1.1, color: "#f5fbf8", textDecoration: "none" }}>medpact<span style={{ color: "#8be1ce", fontWeight: 400 }}>ask</span><small style={{ display: "block", fontSize: 7, letterSpacing: 1.7, color: "#9ab8b2", marginTop: 5, whiteSpace: "nowrap" }}>HEALTHCARE DISCOVERY</small></span>
         </Link>
         <span className="nav-note">A clearer way to navigate healthcare</span>
       </header>
