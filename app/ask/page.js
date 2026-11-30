@@ -11,7 +11,7 @@ export default function AskHomePage() {
           aria-label="Medpact Ask home"
           style={{ display: "flex", alignItems: "center", gap: 10, color: "#f5fbf8", textDecoration: "none", fontSize: 19, fontWeight: 750, letterSpacing: "-.7px", whiteSpace: "nowrap", flexShrink: 0 }}
         >
-          <img src="/favicon.ico" alt="Medpact logo" width="40" height="40" style={{ objectFit: "contain", display: "block", flexShrink: 0 }} />
+          <img src="/medpact-recruitment-logo.png" alt="Medpact Healthcare Private Limited" width="190" height="76" style={{ objectFit: "contain", display: "block", width: "clamp(150px, 17vw, 190px)", height: "auto", maxHeight: 66, flexShrink: 0 }} />
           <span style={{ display: "block", lineHeight: 1.1, color: "#f5fbf8", textDecoration: "none" }}>medpact<span style={{ color: "#8be1ce", fontWeight: 400 }}>ask</span><small style={{ display: "block", fontSize: 7, letterSpacing: 1.7, color: "#9ab8b2", marginTop: 5, whiteSpace: "nowrap" }}>HEALTHCARE DISCOVERY</small></span>
         </Link>
         <span className="nav-note">A clearer way to navigate healthcare</span>
