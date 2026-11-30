@@ -107,11 +107,24 @@ export async function POST(request) {
     const data = await upstream.json()
 
     if (!upstream.ok) {
-      console.error("Medpact Ask AI request failed:", upstream.status, data?.error?.code || data?.error?.type || "unknown")
-      return Response.json(
-        { error: "I couldn't process that just now. Please try again in a moment." },
-        { status: 502 }
-      )
+      const upstreamCode = data?.error?.code || data?.error?.type || "unknown"
+      console.error("Medpact Ask AI request failed:", upstream.status, upstreamCode)
+
+      let error = "The AI service could not process your request. Please try again."
+      let code = "AI_REQUEST_FAILED"
+
+      if (upstream.status === 401 || upstream.status === 403) {
+        error = "The AI service rejected its API key. Please ask the site administrator to check the OPENAI_API_KEY setting in Vercel."
+        code = "AI_KEY_REJECTED"
+      } else if (upstream.status === 429) {
+        error = "The AI service has reached its usage limit or needs billing attention. Please try again later."
+        code = "AI_QUOTA_OR_RATE_LIMIT"
+      } else if (upstream.status === 404) {
+        error = "The configured AI model was not found. Please ask the site administrator to check the Medpact Ask model setting."
+        code = "AI_MODEL_NOT_FOUND"
+      }
+
+      return Response.json({ error, code }, { status: 502 })
     }
 
     const reply = extractText(data)
