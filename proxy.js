@@ -8,20 +8,30 @@ export function proxy(request) {
 
   const pathname = request.nextUrl.pathname
 
-  // Allow static files and assets through unchanged
-  if (pathname.includes(".")) {
-    return NextResponse.next()
-  }
-
-  // Medpact Ask — independent patient discovery experience
+  // Medpact Ask — independent patient discovery experience.
+  // Route its SEO endpoints to the Ask-specific metadata routes before the
+  // generic static-file bypass, while leaving normal public assets untouched.
   if (host === "ask.medpact.in") {
+    if (pathname === "/robots.txt" || pathname === "/sitemap.xml") {
+      return NextResponse.rewrite(new URL(`/ask${pathname}`, request.url))
+    }
+
     if (pathname === "/ask" || pathname.startsWith("/ask/")) {
+      return NextResponse.next()
+    }
+
+    if (pathname.includes(".")) {
       return NextResponse.next()
     }
 
     return NextResponse.rewrite(
       new URL(`/ask${pathname === "/" ? "" : pathname}`, request.url)
     )
+  }
+
+  // Allow static files and assets through unchanged for other domains.
+  if (pathname.includes(".")) {
+    return NextResponse.next()
   }
 
   // Medical tourism website
