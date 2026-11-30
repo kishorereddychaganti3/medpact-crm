@@ -15,7 +15,7 @@ export async function POST(request) {
     if (!user) return jsonError("Invalid username or password",401)
     const token = createSessionToken(username)
     const response = Response.json({ success:true, username, role:user.role || "user" })
-    response.headers.append("Set-Cookie", `medpact_session=${encodeURIComponent(token)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${10*60*60}${process.env.NODE_ENV === "production" ? "; Secure" : ""}`)
+    response.headers.append("Set-Cookie", `medpact_session=${encodeURIComponent(token)}; Path=/; Domain=.medpact.in; HttpOnly; SameSite=Lax; Max-Age=${10*60*60}${process.env.NODE_ENV === "production" ? "; Secure" : ""}`)
     return response
   } catch (error) {
     console.error("Outreach login error:",error)
