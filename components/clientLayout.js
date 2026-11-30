@@ -14,7 +14,6 @@ export default function ClientLayout({ children }) {
     const host = window.location.hostname.toLowerCase()
 
     const isMedicalSite = host === "care.medpact.in"
-  const isAskSite = host === "ask.medpact.in"
     const isAskSite = host === "ask.medpact.in"
 
     const isRecruitmentSite =
