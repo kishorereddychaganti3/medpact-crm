@@ -32,14 +32,37 @@ export default function AskChatPage() {
   const [question, setQuestion] = useState("")
   const [messages, setMessages] = useState([])
   const [showNotice, setShowNotice] = useState(false)
+  const [isLoading, setIsLoading] = useState(false)
+  const [sendError, setSendError] = useState("")
   const t = copy[language]
 
-  function startNewConversation() {\n    setMessages([])\n    setQuestion("")\n    setShowNotice(false)\n  }\n\n  function sendMessage(value = question) {
+  function startNewConversation() {\n    setMessages([])\n    setQuestion("")\n    setShowNotice(false)\n  }\n\n  async function sendMessage(value = question) {
     const clean = value.trim()
-    if (!clean) return
+    if (!clean || isLoading) return
+    const previousMessages = messages
     setMessages((current) => [...current, { role: "user", text: clean }])
     setQuestion("")
-    setShowNotice(true)
+    setSendError("")
+    setIsLoading(true)
+    try {
+      const response = await fetch("/api/ask/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          message: clean,
+          language,
+          history: previousMessages.map((item) => ({ role: item.role, content: item.text }))
+        })
+      })
+      const data = await response.json()
+      if (!response.ok) throw new Error(data.error || "Unable to send your message.")
+      setMessages((current) => [...current, { role: "assistant", text: data.reply }])
+      setShowNotice(false)
+    } catch (error) {
+      setSendError(error.message || "Something went wrong. Please try again.")
+    } finally {
+      setIsLoading(false)
+    }
   }
 
   return (
@@ -71,8 +94,8 @@ export default function AskChatPage() {
           ) : (
             <div className="thread">
               <div className="thread-greeting"><span className="assistant-avatar">✧</span><div><b>Medpact Ask</b><p>{t.greeting}</p></div></div>
-              {messages.map((message, index) => <div className="user-message" key={index}>{message.text}</div>)}
-              {showNotice && <div className="preview-response"><span className="assistant-avatar">✧</span><div><b>Medpact Ask — preview</b><p>Your message has been added to this local preview. The live AI and doctor/hospital discovery service are not connected yet, so I haven’t searched for providers or generated medical guidance. Your message has not been sent to a server.</p></div></div>}
+              {messages.map((message, index) => {message.role === "user" ? <div className="user-message" key={index}>{message.text}</div> : <div className="preview-response" key={index}><span className="assistant-avatar">✧</span><div><b>Medpact Ask</b><p>{message.text}</p></div></div>})}
+              {isLoading && <div className="preview-response"><span className="assistant-avatar">✧</span><div><b>Medpact Ask</b><p>Thinking through your healthcare question…</p></div></div>}{sendError && <div className="send-error" role="alert">{sendError}</div>}{showNotice && <div className="preview-response"><span className="assistant-avatar">✧</span><div><b>Medpact Ask — preview</b><p>The AI service is not configured yet. Please try again later.</p></div></div>}
             </div>
           )}
         </div>
@@ -80,7 +103,7 @@ export default function AskChatPage() {
         <div className="composer-wrap">
           <form className="composer" onSubmit={(e) => { e.preventDefault(); sendMessage() }}>
             <textarea value={question} onChange={(e) => setQuestion(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendMessage() } }} placeholder={t.placeholder} rows={2} aria-label={t.placeholder} />
-            <div className="composer-bottom"><span>↵ Enter to send · Shift + Enter for a new line</span><button type="submit" disabled={!question.trim()} aria-label="Send message">↑</button></div>
+            <div className="composer-bottom"><span>↵ Enter to send · Shift + Enter for a new line</span><button type="submit" disabled={!question.trim() || isLoading} aria-label="Send message">{isLoading ? "…" : "↑"}</button></div>
           </form>
           <p className="disclaimer">{t.note}</p><p className="emergency-note">Medical emergency? Call <b>112</b> in India or visit the nearest emergency department. Do not wait for an online response.</p>
         </div>
@@ -104,7 +127,7 @@ export default function AskChatPage() {
         .welcome-kicker{font-size:8px;letter-spacing:2px;color:#459789;font-weight:800;margin-bottom:14px}.welcome h1{font-size:clamp(27px,3.5vw,39px);font-weight:500;letter-spacing:-1.5px;line-height:1.2;color:#17363a;margin:0;max-width:600px}.welcome>p{font-size:13px;line-height:1.85;color:#82928e;max-width:570px;margin:17px 0 27px}
         .suggestions{display:grid;grid-template-columns:1fr 1fr;gap:9px}.suggestions button{border:1px solid #e0e9e4;border-radius:8px;background:#fff;padding:14px;text-align:left;color:#55716c;font-size:11px;line-height:1.5;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px;transition:border-color .2s,transform .2s}.suggestions button:hover{border-color:#9acdbd;transform:translateY(-2px)}.suggestions button span{color:#469889;flex-shrink:0}
         .composer-wrap{width:100%;max-width:900px;margin:0 auto;padding:10px 7% 25px}.composer{border:1px solid #dce7e1;background:#fff;border-radius:12px;padding:15px 16px 11px;box-shadow:0 10px 35px rgba(24,64,53,.05)}.composer textarea{width:100%;resize:none;border:0;outline:0;background:transparent;color:#183a3d;font:13px/1.7 Arial,sans-serif;min-height:56px}.composer textarea::placeholder{color:#a3b1ac}.composer-bottom{display:flex;align-items:center;justify-content:space-between;color:#a0afaa;font-size:9px}.composer-bottom button{width:34px;height:34px;border:0;border-radius:7px;background:#123a3c;color:#fff;font-size:21px;cursor:pointer}.composer-bottom button:disabled{opacity:.3;cursor:not-allowed}.disclaimer{font-size:9px;line-height:1.6;text-align:center;color:#9aa8a3;margin:12px 8px 0}.emergency-note{font-size:9px;line-height:1.6;text-align:center;color:#9b7770;margin:5px 8px 0}.emergency-note b{color:#a64e43}
-        .thread{width:100%;max-width:650px;margin:0 auto;display:flex;flex-direction:column;gap:22px;padding:15px 0}.thread-greeting,.preview-response{display:flex;gap:12px;align-items:flex-start}.assistant-avatar{width:29px;height:29px;flex-shrink:0;border-radius:9px;background:#d9f2e9;color:#398d7d;display:grid;place-items:center}.thread-greeting b,.preview-response b{font-size:11px;color:#315e59}.thread-greeting p,.preview-response p{font-size:12px;line-height:1.8;color:#748680;margin:7px 0 0}.user-message{align-self:flex-end;max-width:82%;background:#e4f2ec;color:#315d53;border-radius:12px 12px 3px 12px;padding:13px 16px;font-size:12px;line-height:1.7}.preview-response{background:#fff;border:1px solid #e4ece7;border-radius:10px;padding:15px}
+        .thread{width:100%;max-width:650px;margin:0 auto;display:flex;flex-direction:column;gap:22px;padding:15px 0}.send-error{align-self:flex-start;max-width:90%;border:1px solid #f0d5cf;background:#fff6f3;color:#9a5147;border-radius:8px;padding:11px 13px;font-size:11px;line-height:1.6}.thread-greeting,.preview-response{display:flex;gap:12px;align-items:flex-start}.assistant-avatar{width:29px;height:29px;flex-shrink:0;border-radius:9px;background:#d9f2e9;color:#398d7d;display:grid;place-items:center}.thread-greeting b,.preview-response b{font-size:11px;color:#315e59}.thread-greeting p,.preview-response p{font-size:12px;line-height:1.8;color:#748680;margin:7px 0 0}.user-message{align-self:flex-end;max-width:82%;background:#e4f2ec;color:#315d53;border-radius:12px 12px 3px 12px;padding:13px 16px;font-size:12px;line-height:1.7}.preview-response{background:#fff;border:1px solid #e4ece7;border-radius:10px;padding:15px}
         .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
         @media(max-width:760px){.chat-app{grid-template-columns:1fr}.sidebar{display:none}.chat-header{height:62px;padding:0 5%}.mobile-brand{display:flex;align-items:center;gap:6px;font-size:16px;font-weight:750;color:#183b3c;letter-spacing:-.7px}.mobile-brand .brand-mark{width:26px;height:26px;padding:5px;border-radius:8px}.header-title{display:none}.message-area{padding:35px 6% 20px;justify-content:center}.composer-wrap{padding:10px 5% 20px}.suggestions{grid-template-columns:1fr}.welcome{padding-bottom:20px}.welcome h1{font-size:30px}.disclaimer{font-size:8px}}
       `}</style>
