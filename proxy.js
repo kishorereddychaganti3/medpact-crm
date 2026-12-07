@@ -90,7 +90,13 @@ export function proxy(request) {
   }
 
   // Public doctor recruitment website
-  if (host === "www.medpact.in" || host === "medpact.in") {
+  if (host === "medpact.in") {
+    const canonicalUrl = new URL(request.url)
+    canonicalUrl.hostname = "www.medpact.in"
+    return NextResponse.redirect(canonicalUrl, 308)
+  }
+
+  if (host === "www.medpact.in") {
 
     // New SEO pages: use their actual App Router paths
     if (
