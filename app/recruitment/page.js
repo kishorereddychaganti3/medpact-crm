@@ -2,6 +2,7 @@
 "use client"
 
 import Link from "next/link"
+import { trackMedpactEvent } from "../../lib/medpact-tracking"
 import { useEffect, useState } from "react"
 
 const styles = {
@@ -515,6 +516,10 @@ export default function RecruitmentHomePage() {
                     <div style={{ marginTop: 18 }}>
                       <a
                         href={getWhatsAppEnquiryLink(vacancy)}
+                        onClick={() => trackMedpactEvent("doctor_vacancy_whatsapp_click", {
+                          vacancy_specialty: vacancy.title || "unspecified",
+                          vacancy_city: vacancy.city || "unspecified",
+                        })}
                         target="_blank"
                         rel="noopener noreferrer"
                         style={{

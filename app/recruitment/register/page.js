@@ -4,6 +4,7 @@
 import { useEffect, useState } from "react"
 import Link from "next/link"
 import { supabase } from "../../../lib/supabase"
+import { trackMedpactEvent } from "../../../lib/medpact-tracking"
 
 const C = {
   navy: "#102b46",
@@ -239,6 +240,9 @@ export default function DoctorRegistrationPage() {
         )
       }
 
+      trackMedpactEvent("doctor_registration_success", {
+        form_type: "doctor_registration",
+      })
       setForm(initialForm)
       setErrors({})
       setMessage({

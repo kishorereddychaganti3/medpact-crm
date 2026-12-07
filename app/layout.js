@@ -1,5 +1,6 @@
 
 import ClientLayout from "../components/clientLayout"
+import GoogleTagManager from "../components/GoogleTagManager"
 
 export const metadata = {
   metadataBase: new URL("https://www.medpact.in"),
@@ -49,6 +50,7 @@ export default function RootLayout({ children }) {
   return (
     <html lang="en">
       <body style={{ margin: 0 }}>
+        <GoogleTagManager />
         <ClientLayout>
           {children}
         </ClientLayout>
