@@ -7,12 +7,14 @@ import { useEffect, useState } from "react"
 export default function Sidebar() {
   const pathname = usePathname()
   const [user, setUser] = useState(null)
+  const [userLoaded, setUserLoaded] = useState(false)
 
   useEffect(() => {
     const storedUser = localStorage.getItem("medpact_user")
     if (storedUser) {
       try { setUser(JSON.parse(storedUser)) } catch { setUser(null) }
     }
+    setUserLoaded(true)
   }, [])
 
   function logout() {
@@ -35,6 +37,12 @@ export default function Sidebar() {
     { label: "Follow-ups", href: "/followups", icon: "🔔" },
   ]
 
+  const visibleMenu = menu.filter((item) => {
+    if (item.href !== "/monthly-incentives") return true
+    if (!userLoaded) return false
+    return String(user?.username || "").trim().toLowerCase() !== "rani"
+  })
+
   const masters = [
     { label: "Cities", href: "/master/cities" },
     { label: "Specialties", href: "/master/specialities" },
@@ -53,7 +61,7 @@ export default function Sidebar() {
         <h2 style={{ marginBottom: 10, fontWeight: 600 }}>Medpact CRM</h2>
         {user && <p style={{ fontSize: 12, marginBottom: 20, opacity: 0.7 }}>Logged in: {user.username}</p>}
         <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-          {menu.map(item => {
+          {visibleMenu.map(item => {
             const active = item.href === "/" ? pathname === "/" : pathname === item.href || pathname.startsWith(item.href + "/")
             return <Link key={item.href} href={item.href} style={linkStyle(active)}><span>{item.icon}</span><span>{item.label}</span></Link>
           })}

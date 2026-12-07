@@ -1,5 +1,6 @@
 
 import { NextResponse } from "next/server"
+import { getRequestSession } from "./lib/outreach-server"
 
 export function proxy(request) {
   const host = (request.headers.get("host") || "")
@@ -7,6 +8,23 @@ export function proxy(request) {
     .toLowerCase()
 
   const pathname = request.nextUrl.pathname
+
+  // Monthly placement incentives contain internal fee and incentive details.
+  // Require a valid Medpact server session and deny this page to Rani.
+  if (
+    host === "dashboard.medpact.in" &&
+    pathname === "/monthly-incentives"
+  ) {
+    const session = getRequestSession(request)
+
+    if (!session) {
+      return NextResponse.redirect(new URL("/login", request.url))
+    }
+
+    if (session.username === "rani") {
+      return NextResponse.redirect(new URL("/", request.url))
+    }
+  }
 
   // Medpact Ask — independent patient discovery experience.
   // Route its SEO endpoints to the Ask-specific metadata routes before the
