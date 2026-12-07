@@ -63,11 +63,7 @@ export async function GET(request) {
       query = query.eq("specialty_id", specialty)
     }
 
-    if (city) {
-      query = query.ilike("city", `%${city}%`)
-    }
-
-    // Fetch all matching open requirements first.
+        // Fetch all matching open requirements first.
     // State filtering is applied after resolving the hospital state.
     const { data, error } = await query
 
@@ -92,13 +88,14 @@ export async function GET(request) {
       ),
     ]
 
-    const hospitalStateMap = {}
+    const hospitalLocationMap = {}
 
     if (hospitalIds.length > 0) {
       const { data: hospitals, error: hospitalError } = await supabase
         .from("hospitals")
         .select(`
           id,
+          cities(name),
           states!fk_hospital_state(name)
         `)
         .in("id", hospitalIds)
@@ -116,16 +113,18 @@ export async function GET(request) {
       }
 
       ;(hospitals || []).forEach((hospital) => {
-        hospitalStateMap[String(hospital.id)] =
-          hospital.states?.name || ""
+        hospitalLocationMap[String(hospital.id)] = {
+          city: hospital.cities?.name || "",
+          state: hospital.states?.name || "",
+        }
       })
     }
 
     let vacancies = requirements.map((item) => {
       const requirementState = String(item.state || "").trim()
-      const hospitalState = String(
-        hospitalStateMap[String(item.hospital_id)] || ""
-      ).trim()
+      const hospitalLocation = hospitalLocationMap[String(item.hospital_id)] || {}
+      const hospitalState = String(hospitalLocation.state || "").trim()
+      const hospitalCity = String(hospitalLocation.city || "").trim()
 
       // Prefer the explicit requirement state when available.
       // Otherwise use the hospital's linked state.
@@ -135,13 +134,18 @@ export async function GET(request) {
         id: item.id,
         title: item.specialties?.name || "Medical Professional",
         specialty: item.specialties?.name || "Not specified",
-        city: item.city || item.location || "",
+        city: item.city || hospitalCity || item.location || "",
         state: resolvedState,
         positions: item.positions ?? null,
         experienceRequired: item.experience_required ?? null,
         date: item.entry_date || item.created_at || null,
       }
     })
+
+    if (city) {
+      const term = city.toLowerCase()
+      vacancies = vacancies.filter((item) => item.city.toLowerCase().includes(term))
+    }
 
     if (state) {
       const term = state.toLowerCase()
