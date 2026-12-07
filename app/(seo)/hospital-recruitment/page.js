@@ -5,9 +5,9 @@ import { organizationSchema, websiteSchema } from "../../../seo/schema"
 import { getHospitalEnquiryLink } from "../../../lib/seo/hospitalEnquiry"
 
 export const metadata = buildPageMetadata({
-  title: "Medpact for Hospitals | Doctor Vacancy Platform in India",
+  title: "Doctor Recruitment Platform for Hospitals | Medpact",
   description:
-    "Discover Medpact, an India-focused platform where doctors explore job vacancies. Hospitals interested in the platform can contact Medpact to discuss sharing doctor vacancy information.",
+    "Medpact helps doctors explore vacancies. Hospitals can contact us to discuss sharing doctor vacancy information across India.",
   path: "/hospital-recruitment",
   keywords: HOSPITAL_RECRUITMENT_KEYWORDS,
 })
