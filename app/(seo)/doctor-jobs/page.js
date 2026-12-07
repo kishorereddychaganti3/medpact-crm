@@ -1,41 +1,86 @@
 import Link from "next/link"
+import { getPublicVacancies } from "../../../lib/seo/getPublicVacancies"
+import { toSeoSlug } from "../../../lib/seo/slug"
 import { buildPageMetadata } from "../../../seo/metadata"
 import { DOCTOR_JOB_KEYWORDS } from "../../../seo/keywords"
 import { organizationSchema, websiteSchema } from "../../../seo/schema"
 
+export const dynamic = "force-dynamic"
+
 export const metadata = buildPageMetadata({
   title: "Doctor Jobs in India | Current Doctor Vacancies | Medpact",
   description:
-    "Explore doctor jobs and medical vacancies across India on Medpact. Discover opportunities by specialty and location, review vacancy details and register your interest.",
+    "Find current doctor jobs and medical vacancies in India. Explore open roles by specialty and city, review experience and position details, and register your doctor profile with Medpact.",
   path: "/doctor-jobs",
   keywords: DOCTOR_JOB_KEYWORDS,
 })
 
 const faqs = [
   {
-    question: "What can doctors find on Medpact?",
+    question: "How can I find doctor jobs on Medpact?",
     answer:
-      "Doctors can explore available medical vacancies published on Medpact, including the specialty, location and other role details provided for each opening.",
+      "Browse the current vacancy information on this page or open the vacancies directory. Listings can include the specialty, location, number of positions and experience requirements when those details are available.",
   },
   {
-    question: "Can I search for doctor jobs by location or specialty?",
+    question: "Can I explore doctor vacancies by city and specialty?",
     answer:
-      "Yes. You can browse the current vacancy listings and use the available filters to explore opportunities by specialty and location.",
+      "Yes. Where current open requirements are available, Medpact provides location and specialty pages so doctors can explore relevant opportunities.",
   },
   {
-    question: "How do I express interest in a vacancy?",
+    question: "How do I register my interest in a doctor vacancy?",
     answer:
-      "Review the vacancy information and use the Medpact registration process to register your interest in suitable opportunities.",
+      "Use the doctor registration page to submit your profile and register your interest in suitable opportunities.",
   },
   {
-    question: "Are hospital names displayed in public vacancy listings?",
+    question: "Are hospital names shown in public vacancy listings?",
     answer:
-      "No. Medpact's public vacancy listings do not display hospital identities.",
+      "No. Hospital identities are not displayed in Medpact's public vacancy listings.",
   },
 ]
 
-export default function DoctorJobsPage() {
-  const schemas = [organizationSchema(), websiteSchema()]
+function uniqueVacancyLocations(vacancies) {
+  const locations = new Map()
+
+  for (const vacancy of vacancies) {
+    const city = String(vacancy.city || "").trim()
+    const slug = toSeoSlug(city)
+    if (!city || !slug || locations.has(slug)) continue
+
+    locations.set(slug, {
+      slug,
+      city,
+      count: 1,
+    })
+  }
+
+  return [...locations.values()].sort((a, b) => a.city.localeCompare(b.city))
+}
+
+export default async function DoctorJobsPage() {
+  const result = await getPublicVacancies()
+  const vacancies = result.error ? [] : result.vacancies || []
+  const locations = uniqueVacancyLocations(vacancies)
+  const schemas = [
+    organizationSchema(),
+    websiteSchema(),
+    {
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      mainEntity: faqs.map((item) => ({
+        "@type": "Question",
+        name: item.question,
+        acceptedAnswer: { "@type": "Answer", text: item.answer },
+      })),
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      itemListElement: [
+        { "@type": "ListItem", position: 1, name: "Home", item: "https://www.medpact.in/" },
+        { "@type": "ListItem", position: 2, name: "Doctor Jobs in India", item: "https://www.medpact.in/doctor-jobs" },
+      ],
+    },
+  ]
 
   return (
     <main style={styles.page}>
@@ -56,10 +101,10 @@ export default function DoctorJobsPage() {
         <p style={styles.eyebrow}>MEDICAL CAREERS · INDIA</p>
         <h1 style={styles.heading}>Doctor Jobs and Medical Vacancies in India</h1>
         <p style={styles.lead}>
-          Explore doctor job opportunities listed on Medpact. Browse available
-          medical vacancies by specialty and location, review the details shared
-          for each opening, and register your interest in roles that match your
-          career plans.
+          Explore current doctor job opportunities listed on Medpact. Browse
+          available medical vacancies by specialty and location, review the
+          role details available for each opening, and register your interest
+          in opportunities that match your experience and career plans.
         </p>
         <div style={styles.actions}>
           <Link href="/vacancies" style={styles.primary}>View Current Doctor Vacancies</Link>
@@ -68,28 +113,109 @@ export default function DoctorJobsPage() {
       </section>
 
       <section style={styles.section}>
-        <h2 style={styles.h2}>Explore doctor vacancies across India</h2>
+        <h2 style={styles.h2}>Current doctor vacancies in India</h2>
+        {result.error ? (
+          <p style={styles.p}>
+            Current vacancy information is temporarily unavailable. Please
+            visit the vacancies directory or try again later.
+          </p>
+        ) : vacancies.length === 0 ? (
+          <p style={styles.p}>
+            There are no current vacancy details to display here. Please check
+            the vacancies directory again for updated opportunities.
+          </p>
+        ) : (
+          <>
+            <p style={styles.p}>
+              The opportunities below are based on open requirements currently
+              available on Medpact. Vacancy details can change as requirements
+              are updated. Hospital identities are not displayed in public listings.
+            </p>
+            <p style={styles.count}>
+              {vacancies.length} current {vacancies.length === 1 ? "vacancy" : "vacancies"} listed
+            </p>
+            <div style={styles.cards}>
+              {vacancies.slice(0, 12).map((vacancy) => {
+                const citySlug = toSeoSlug(vacancy.city)
+                const specialtySlug = toSeoSlug(vacancy.specialty)
+                const locationPath = citySlug && specialtySlug
+                  ? `/doctor-jobs/${citySlug}/${specialtySlug}`
+                  : citySlug
+                    ? `/doctor-jobs/${citySlug}`
+                    : "/vacancies"
+
+                return (
+                  <article key={vacancy.id} style={styles.card}>
+                    <h3 style={styles.cardTitle}>
+                      {vacancy.specialty || vacancy.title || "Medical Professional"}
+                    </h3>
+                    <p style={styles.location}>
+                      {[vacancy.city, vacancy.state].filter(Boolean).join(", ") || "Location to be confirmed"}
+                    </p>
+                    <div style={styles.details}>
+                      {vacancy.positions != null && <span>Positions: {vacancy.positions}</span>}
+                      {vacancy.experienceRequired != null && (
+                        <span>Experience: {String(vacancy.experienceRequired)}</span>
+                      )}
+                    </div>
+                    <div style={styles.cardActions}>
+                      <Link href={locationPath} style={styles.inlineLink}>View location details →</Link>
+                      <Link href="/register" style={styles.applyLink}>Register interest</Link>
+                    </div>
+                  </article>
+                )
+              })}
+            </div>
+            <div style={styles.actionsLeft}>
+              <Link href="/vacancies" style={styles.inlineLink}>Browse all current vacancies →</Link>
+            </div>
+          </>
+        )}
+      </section>
+
+      {locations.length > 0 && (
+        <section style={styles.panel}>
+          <h2 style={styles.h2}>Explore doctor jobs by location</h2>
+          <p style={styles.p}>
+            Select a location to explore doctor vacancy information currently
+            available for that city.
+          </p>
+          <div style={styles.links}>
+            {locations.map((location) => (
+              <Link
+                key={location.slug}
+                href={`/doctor-jobs/${location.slug}`}
+                style={styles.locationLink}
+              >
+                Doctor jobs in {location.city}
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
+
+      <section style={styles.section}>
+        <h2 style={styles.h2}>Explore doctor vacancies by specialty and location</h2>
         <p style={styles.p}>
-          Medical job opportunities can vary by clinical specialty, experience,
-          position and work location. Medpact provides a place for doctors to
-          discover the vacancy information currently available on the platform.
-          Openings may change as recruitment requirements are updated.
+          Medical job opportunities vary by clinical specialty, experience,
+          position and work location. Review the details shown for each current
+          opening and use the location pages to explore relevant vacancies.
+          Availability can change as healthcare employers update their
+          recruitment requirements.
         </p>
         <p style={styles.p}>
-          Start with the current vacancy list to see the details available for
-          each opportunity. Public listings do not disclose hospital identities.
+          Public vacancy listings may include specialty, city, state, number of
+          positions and experience requirements when those details are provided.
+          Hospital identities are kept private in public listings.
         </p>
-        <div style={styles.actionsLeft}>
-          <Link href="/vacancies" style={styles.inlineLink}>Browse all available vacancies →</Link>
-        </div>
       </section>
 
       <section style={styles.panel}>
-        <h2 style={styles.h2}>How to use Medpact</h2>
+        <h2 style={styles.h2}>How to apply for doctor vacancies</h2>
         <ol style={styles.list}>
-          <li>Browse the current doctor vacancies on Medpact.</li>
-          <li>Review the specialty, location, experience and position details shown.</li>
-          <li>Register your interest through the Medpact registration page.</li>
+          <li>Browse current doctor vacancies and select opportunities relevant to your specialty.</li>
+          <li>Review the location, positions and experience details shown for each opening.</li>
+          <li>Register your doctor profile and express interest in suitable opportunities.</li>
         </ol>
         <Link href="/register" style={styles.inlineLink}>Register as a doctor →</Link>
       </section>
@@ -109,7 +235,6 @@ export default function DoctorJobsPage() {
       <footer style={styles.footer}>
         <Link href="/vacancies">Current doctor vacancies</Link>
         <Link href="/register">Doctor registration</Link>
-        <Link href="/hospital-recruitment">For hospitals</Link>
         <Link href="/">Medpact home</Link>
       </footer>
     </main>
@@ -128,15 +253,25 @@ const styles = {
   heading: { maxWidth: 900, margin: "16px auto", fontSize: "clamp(34px, 5vw, 54px)", lineHeight: 1.12, color: "#123b68" },
   lead: { maxWidth: 820, margin: "0 auto", fontSize: 18, lineHeight: 1.8, color: "#475569" },
   actions: { display: "flex", justifyContent: "center", flexWrap: "wrap", gap: 12, marginTop: 30 },
-  actionsLeft: { marginTop: 20 },
+  actionsLeft: { marginTop: 22 },
   primary: { background: "#123b68", color: "#fff", padding: "14px 22px", borderRadius: 8, textDecoration: "none", fontWeight: 700 },
   secondary: { background: "#fff", color: "#123b68", padding: "14px 22px", border: "1px solid #b8cce0", borderRadius: 8, textDecoration: "none", fontWeight: 700 },
-  section: { maxWidth: 940, margin: "0 auto", padding: "54px 24px 28px" },
+  section: { maxWidth: 1000, margin: "0 auto", padding: "54px 24px 28px" },
   h2: { color: "#123b68", fontSize: 27, margin: "0 0 16px" },
   p: { color: "#475569", fontSize: 16, lineHeight: 1.85 },
-  panel: { maxWidth: 890, margin: "20px auto 30px", padding: 30, background: "#fff", border: "1px solid #e2e8f0", borderRadius: 14 },
-  list: { color: "#475569", lineHeight: 2, paddingLeft: 22, marginBottom: 20 },
+  count: { color: "#123b68", fontWeight: 700, margin: "18px 0" },
+  cards: { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 280px), 1fr))", gap: 16, marginTop: 22 },
+  card: { background: "#fff", border: "1px solid #e2e8f0", borderRadius: 12, padding: 20 },
+  cardTitle: { color: "#123b68", fontSize: 19, margin: "0 0 8px" },
+  location: { color: "#475569", margin: "0 0 14px" },
+  details: { display: "flex", gap: 12, flexWrap: "wrap", color: "#475569", fontSize: 14, marginBottom: 16 },
+  cardActions: { display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap" },
+  applyLink: { color: "#123b68", fontWeight: 700, textDecoration: "none" },
   inlineLink: { color: "#1764a0", fontWeight: 700, textDecoration: "none" },
+  panel: { maxWidth: 940, margin: "24px auto 30px", padding: 30, background: "#fff", border: "1px solid #e2e8f0", borderRadius: 14 },
+  list: { color: "#475569", lineHeight: 2, paddingLeft: 22, marginBottom: 20 },
+  links: { display: "flex", flexWrap: "wrap", gap: 10, marginTop: 18 },
+  locationLink: { color: "#1764a0", background: "#eff6ff", borderRadius: 20, padding: "8px 13px", textDecoration: "none", fontSize: 14, fontWeight: 600 },
   faqList: { display: "grid", gap: 12 },
   faqItem: { background: "#fff", border: "1px solid #e2e8f0", borderRadius: 12, padding: "18px 20px" },
   faqQuestion: { color: "#123b68", fontSize: 18, margin: "0 0 8px" },
