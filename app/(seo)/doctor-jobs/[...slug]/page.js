@@ -132,9 +132,28 @@ export default async function DoctorLocationJobsPage({ params }) {
       : `Explore open medical vacancies listed for ${page.name}. Availability can change as hospitals update their recruitment requirements.`;
 
   const specialties = [...new Set(page.vacancies.map((v) => v.specialty).filter(Boolean))].sort();
+  const allVacanciesResult = await getPublicVacancies();
+  const relatedLocations = [...new Map(
+    (allVacanciesResult.vacancies || [])
+      .filter((vacancy) => vacancy.city && toSeoSlug(vacancy.city) !== toSeoSlug(page.city || page.name))
+      .map((vacancy) => [toSeoSlug(vacancy.city), vacancy.city])
+  ).entries()].sort((a, b) => a[1].localeCompare(b[1])).slice(0, 12);
+  const breadcrumbName = page.type === "city-specialty"
+    ? page.specialty + " Jobs in " + page.city
+    : "Doctor Jobs in " + page.name;
+  const breadcrumbSchema = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      { "@type": "ListItem", position: 1, name: "Home", item: "https://www.medpact.in/" },
+      { "@type": "ListItem", position: 2, name: "Doctor Jobs in India", item: "https://www.medpact.in/doctor-jobs" },
+      { "@type": "ListItem", position: 3, name: breadcrumbName, item: absoluteUrl(page.path) },
+    ],
+  };
 
   return (
     <main style={styles.page}>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }} />
       <header style={styles.header}>
         <Link href="/" style={styles.brand}>Medpact</Link>
         <nav style={styles.nav}>
@@ -188,7 +207,19 @@ export default async function DoctorLocationJobsPage({ params }) {
                 </article>
               ))}
             </div>
-            <p style={styles.privacy}>Hospital identities are not displayed in public vacancy listings. Vacancy details may change as requirements are updated.</p>
+            <p style={styles.privacy}>Hospital identities are not displayed in public vacancy listings. Vacancy details may change as requirements are updated. Check this page for the latest open requirements and register your interest in suitable opportunities.</p>
+            <section style={styles.panel}>
+              <h2 style={styles.h2}>Continue exploring doctor jobs</h2>
+              <p style={styles.notice}>Browse the national doctor-jobs directory or explore other locations with current vacancy information.</p>
+              <div style={styles.tags}>
+                <Link href="/doctor-jobs" style={styles.tag}>Doctor jobs across India</Link>
+                <Link href="/vacancies" style={styles.tag}>All current vacancies</Link>
+                <Link href="/register" style={styles.tag}>Register your doctor profile</Link>
+                {relatedLocations.map(([slug, cityName]) => (
+                  <Link key={slug} href={"/doctor-jobs/" + slug} style={styles.tag}>Doctor jobs in {cityName}</Link>
+                ))}
+              </div>
+            </section>
           </>
         )}
       </section>
