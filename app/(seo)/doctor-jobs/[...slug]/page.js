@@ -230,7 +230,47 @@ export default async function DoctorLocationJobsPage({ params }) {
       </section>
 
       <section style={styles.content}>
-        {(isAndhraPradeshState || isAndhraPradeshCity) && (
+        {page.type === "state" && (
+          <section style={styles.panel}>
+            <h2 style={styles.h2}>Doctor vacancies across {page.name}</h2>
+            <p style={styles.notice}>
+              Explore current doctor and medical professional opportunities listed across {page.name}.
+              The vacancy information below is drawn from Medpact's open requirements that are enabled
+              for public display. Review the specialty, city, positions and experience details available
+              for each listing. Availability changes as employers update or close requirements.
+            </p>
+            {(() => {
+              const stateCities = [...new Map(
+                page.vacancies
+                  .filter((vacancy) => vacancy.city)
+                  .map((vacancy) => [toSeoSlug(vacancy.city), vacancy.city])
+              ).entries()].filter(([citySlug]) => citySlug).sort((a, b) => a[1].localeCompare(b[1]));
+              return stateCities.length > 0 ? (
+                <>
+                  <h3 style={styles.subheading}>Cities with current listings</h3>
+                  <div style={styles.tags}>
+                    {stateCities.map(([citySlug, cityName]) => (
+                      <Link key={citySlug} href={"/doctor-jobs/" + citySlug} style={styles.tag}>
+                        Doctor jobs in {cityName}
+                      </Link>
+                    ))}
+                  </div>
+                </>
+              ) : null;
+            })()}
+            {specialties.length > 0 && (
+              <>
+                <h3 style={styles.subheading}>Specialties currently listed</h3>
+                <div style={styles.tags}>
+                  {specialties.map((specialty) => (
+                    <span key={specialty} style={styles.tag}>{specialty}</span>
+                  ))}
+                </div>
+              </>
+            )}
+          </section>
+        )}
+        {isAndhraPradeshCity && (
           <section style={styles.panel}>
             <h2 style={styles.h2}>
               {isAndhraPradeshState
