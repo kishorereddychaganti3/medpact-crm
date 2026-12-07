@@ -15,6 +15,25 @@ export const metadata = {
 
   applicationName: "Medpact",
 
+  // Use the existing Medpact brand icon for browser tabs and Apple devices.
+  icons: {
+    icon: [
+      {
+        url: "/medpact-app-icon-192.png",
+        type: "image/png",
+        sizes: "192x192",
+      },
+    ],
+    shortcut: "/medpact-app-icon-192.png",
+    apple: [
+      {
+        url: "/medpact-app-icon-192.png",
+        type: "image/png",
+        sizes: "192x192",
+      },
+    ],
+  },
+
   alternates: {
     canonical: "/",
   },
