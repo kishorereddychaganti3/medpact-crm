@@ -56,6 +56,32 @@ function uniqueVacancyLocations(vacancies) {
   return [...locations.values()].sort((a, b) => a.city.localeCompare(b.city))
 }
 
+function uniqueVacancyLocationGroups(vacancies) {
+  const groups = new Map();
+
+  for (const vacancy of vacancies) {
+    const city = String(vacancy.city || "").trim();
+    const state = String(vacancy.state || "").trim();
+    const citySlug = toSeoSlug(city);
+    if (!city || !citySlug) continue;
+
+    const groupKey = state || "Other locations";
+    if (!groups.has(groupKey)) groups.set(groupKey, new Map());
+    if (!groups.get(groupKey).has(citySlug)) {
+      groups.get(groupKey).set(citySlug, city);
+    }
+  }
+
+  return [...groups.entries()]
+    .sort((a, b) => a[0].localeCompare(b[0]))
+    .map(([state, cities]) => ({
+      state,
+      cities: [...cities.entries()]
+        .sort((a, b) => a[1].localeCompare(b[1]))
+        .map(([slug, city]) => ({ slug, city })),
+    }));
+}
+
 function uniqueVacancySpecialtyLinks(vacancies) {
   const links = new Map()
 
@@ -79,6 +105,7 @@ export default async function DoctorJobsPage() {
   const result = await getPublicVacancies()
   const vacancies = result.error ? [] : result.vacancies || []
   const locations = uniqueVacancyLocations(vacancies)
+  const locationGroups = uniqueVacancyLocationGroups(vacancies)
   const specialtyLinks = uniqueVacancySpecialtyLinks(vacancies)
   const schemas = [
     organizationSchema(),
@@ -193,22 +220,30 @@ export default async function DoctorJobsPage() {
         )}
       </section>
 
-      {locations.length > 0 && (
+      {locationGroups.length > 0 && (
         <section style={styles.panel}>
-          <h2 style={styles.h2}>Explore doctor jobs by location</h2>
+          <h2 style={styles.h2}>Explore doctor jobs by state and city</h2>
           <p style={styles.p}>
-            Select a location to explore doctor vacancy information currently
-            available for that city.
+            Browse locations with current open requirements. City links are
+            generated from active vacancy information and may change as roles
+            are filled or new requirements are added.
           </p>
-          <div style={styles.links}>
-            {locations.map((location) => (
-              <Link
-                key={location.slug}
-                href={`/doctor-jobs/${location.slug}`}
-                style={styles.locationLink}
-              >
-                Doctor jobs in {location.city}
-              </Link>
+          <div style={styles.locationGroups}>
+            {locationGroups.map((group) => (
+              <div key={group.state} style={styles.locationGroup}>
+                <h3 style={styles.locationGroupTitle}>{group.state}</h3>
+                <div style={styles.links}>
+                  {group.cities.map((location) => (
+                    <Link
+                      key={location.slug}
+                      href={"/doctor-jobs/" + location.slug}
+                      style={styles.locationLink}
+                    >
+                      Doctor jobs in {location.city}
+                    </Link>
+                  ))}
+                </div>
+              </div>
             ))}
           </div>
         </section>
@@ -325,6 +360,9 @@ const styles = {
   panel: { maxWidth: 940, margin: "24px auto 30px", padding: 30, background: "#fff", border: "1px solid #e2e8f0", borderRadius: 14 },
   list: { color: "#475569", lineHeight: 2, paddingLeft: 22, marginBottom: 20 },
   links: { display: "flex", flexWrap: "wrap", gap: 10, marginTop: 18 },
+  locationGroups: { display: "grid", gap: 22, marginTop: 20 },
+  locationGroup: { paddingTop: 18, borderTop: "1px solid #e2e8f0" },
+  locationGroupTitle: { color: "#123b68", fontSize: 18, margin: "0 0 12px" },
   locationLink: { color: "#1764a0", background: "#eff6ff", borderRadius: 20, padding: "8px 13px", textDecoration: "none", fontSize: 14, fontWeight: 600 },
   faqList: { display: "grid", gap: 12 },
   faqItem: { background: "#fff", border: "1px solid #e2e8f0", borderRadius: 12, padding: "18px 20px" },
