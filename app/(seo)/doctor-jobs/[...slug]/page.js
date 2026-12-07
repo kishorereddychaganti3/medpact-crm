@@ -75,22 +75,34 @@ export async function generateMetadata({ params }) {
   }
 
   const isHyderabadCity = page.type === "city" && page.name.toLowerCase() === "hyderabad";
+  const isAndhraPradeshState = page.type === "state" && page.name.toLowerCase() === "andhra pradesh";
+  const cityRecord = INDIA_CITIES.find(([citySlug]) => citySlug === slug[0]);
+  const isAndhraPradeshCity = page.type === "city" && cityRecord?.[2] === "Andhra Pradesh";
+  const cityTitle = isAndhraPradeshCity ? page.name : "";
 
   const title =
     isHyderabadCity
       ? "Doctor Jobs in Hyderabad | Current Doctor Vacancies | Medpact"
-      : page.type === "state"
-        ? `Doctor Jobs in ${page.name} | Medical Vacancies | Medpact`
-        : page.type === "city"
-          ? `Doctor Jobs in ${page.name} | Current Medical Vacancies | Medpact`
-          : `${page.specialty} Jobs in ${page.city} | Doctor Vacancies | Medpact`;
+      : isAndhraPradeshState
+        ? "Doctor Jobs in Andhra Pradesh | Current Medical Vacancies | Medpact"
+        : isAndhraPradeshCity
+          ? `Doctor Jobs in ${cityTitle}, Andhra Pradesh | Current Doctor Vacancies | Medpact`
+          : page.type === "state"
+            ? `Doctor Jobs in ${page.name} | Medical Vacancies | Medpact`
+            : page.type === "city"
+              ? `Doctor Jobs in ${page.name} | Current Medical Vacancies | Medpact`
+              : `${page.specialty} Jobs in ${page.city} | Doctor Vacancies | Medpact`;
 
   const description =
     isHyderabadCity
       ? "Find current doctor jobs and medical vacancies in Hyderabad. Explore open opportunities by medical specialty, review role details and register your doctor profile with Medpact."
-      : page.type === "city-specialty"
-        ? `Explore current ${page.specialty} doctor job opportunities in ${page.city}. Review available vacancy details and register your interest with Medpact.`
-        : `Explore current doctor job opportunities in ${page.name}. Review specialty, experience, position and location details, then register your interest with Medpact.`;
+      : isAndhraPradeshState
+        ? "Explore current doctor vacancies across Andhra Pradesh, including live opportunities by city and medical specialty. Review open requirements and register your doctor profile with Medpact."
+        : isAndhraPradeshCity
+          ? `Explore current doctor vacancies in ${cityTitle}, Andhra Pradesh. Review live medical job opportunities by specialty and register your doctor profile with Medpact.`
+          : page.type === "city-specialty"
+            ? `Explore current ${page.specialty} doctor job opportunities in ${page.city}. Review available vacancy details and register your interest with Medpact.`
+            : `Explore current doctor job opportunities in ${page.name}. Review specialty, experience, position and location details, then register your interest with Medpact.`;
 
   return {
     title,
@@ -126,6 +138,9 @@ export default async function DoctorLocationJobsPage({ params }) {
   }
 
   const isHyderabadCity = page.type === "city" && page.name.toLowerCase() === "hyderabad";
+  const isAndhraPradeshState = page.type === "state" && page.name.toLowerCase() === "andhra pradesh";
+  const cityRecord = INDIA_CITIES.find(([citySlug]) => citySlug === slug[0]);
+  const isAndhraPradeshCity = page.type === "city" && cityRecord?.[2] === "Andhra Pradesh";
 
   const heading =
     page.type === "state"
@@ -207,6 +222,29 @@ export default async function DoctorLocationJobsPage({ params }) {
       </section>
 
       <section style={styles.content}>
+        {(isAndhraPradeshState || isAndhraPradeshCity) && (
+          <section style={styles.panel}>
+            <h2 style={styles.h2}>
+              {isAndhraPradeshState
+                ? "Doctor vacancies across Andhra Pradesh"
+                : `Doctor vacancies in ${page.name}`}
+            </h2>
+            <p style={styles.notice}>
+              {isAndhraPradeshState
+                ? "Explore currently listed doctor and medical professional opportunities across Andhra Pradesh. Open requirements may be available in cities such as Vijayawada, Visakhapatnam, Guntur, Tenali, Tirupati, Nellore and other locations. The vacancy cards on this page are generated only from active requirements shared with Medpact; availability changes as employers update their needs."
+                : `Explore current doctor and medical professional opportunities listed for ${page.name}, Andhra Pradesh. Review the specialty, location, positions and experience details available for each active requirement. Listings are shown only when an open requirement is available for this location.`}
+            </p>
+            {isAndhraPradeshState && (
+              <div style={styles.tags}>
+                {INDIA_CITIES.filter(([, , stateName]) => stateName === "Andhra Pradesh").map(([citySlug, cityName]) => (
+                  <Link key={citySlug} href={"/doctor-jobs/" + citySlug} style={styles.tag}>
+                    Doctor jobs in {cityName}
+                  </Link>
+                ))}
+              </div>
+            )}
+          </section>
+        )}
         {isHyderabadCity && (
           <section style={styles.panel}>
             <h2 style={styles.h2}>Doctor vacancies in Hyderabad</h2>
