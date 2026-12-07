@@ -38,24 +38,6 @@ const faqs = [
   },
 ]
 
-function uniqueVacancyLocations(vacancies) {
-  const locations = new Map()
-
-  for (const vacancy of vacancies) {
-    const city = String(vacancy.city || "").trim()
-    const slug = toSeoSlug(city)
-    if (!city || !slug || locations.has(slug)) continue
-
-    locations.set(slug, {
-      slug,
-      city,
-      count: 1,
-    })
-  }
-
-  return [...locations.values()].sort((a, b) => a.city.localeCompare(b.city))
-}
-
 function uniqueVacancyLocationGroups(vacancies) {
   const groups = new Map();
 
@@ -104,7 +86,6 @@ function uniqueVacancySpecialtyLinks(vacancies) {
 export default async function DoctorJobsPage() {
   const result = await getPublicVacancies()
   const vacancies = result.error ? [] : result.vacancies || []
-  const locations = uniqueVacancyLocations(vacancies)
   const locationGroups = uniqueVacancyLocationGroups(vacancies)
   const specialtyLinks = uniqueVacancySpecialtyLinks(vacancies)
   const schemas = [
