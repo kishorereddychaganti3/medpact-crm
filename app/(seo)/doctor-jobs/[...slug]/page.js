@@ -60,7 +60,7 @@ function resolveDoctorPage(slugs, vacancies) {
 async function getPageData(slugs) {
   const result = await getPublicVacancies();
   if (result.error) return { error: result.error, page: null };
-  return { error: "", page: resolveDoctorPage(slugs, result.vacancies || []) };
+  return { error: "", page: resolveDoctorPage(slugs, result.vacancies || []), vacancies: result.vacancies || [] };
 }
 
 export async function generateMetadata({ params }) {
@@ -96,7 +96,7 @@ export async function generateMetadata({ params }) {
 
 export default async function DoctorLocationJobsPage({ params }) {
   const { slug } = await params;
-  const { error, page } = await getPageData(slug);
+  const { error, page, vacancies: allVacancies = [] } = await getPageData(slug);
 
   if (!error && (!page || page.vacancies.length === 0)) notFound();
 
@@ -132,9 +132,8 @@ export default async function DoctorLocationJobsPage({ params }) {
       : `Explore open medical vacancies listed for ${page.name}. Availability can change as hospitals update their recruitment requirements.`;
 
   const specialties = [...new Set(page.vacancies.map((v) => v.specialty).filter(Boolean))].sort();
-  const allVacanciesResult = await getPublicVacancies();
   const relatedLocations = [...new Map(
-    (allVacanciesResult.vacancies || [])
+    allVacancies
       .filter((vacancy) => vacancy.city && toSeoSlug(vacancy.city) !== toSeoSlug(page.city || page.name))
       .map((vacancy) => [toSeoSlug(vacancy.city), vacancy.city])
   ).entries()].sort((a, b) => a[1].localeCompare(b[1])).slice(0, 12);
