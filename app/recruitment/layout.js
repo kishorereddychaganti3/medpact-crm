@@ -5,7 +5,7 @@ const schemas = [organizationSchema(), websiteSchema()]
 export const metadata = {
   title: {
     default: "Doctor Recruitment & Medical Jobs Across India",
-    template: "%s | Medpact",
+    template: "%s",
   },
   description:
     "Explore doctor vacancies across India by specialty and location. Register your professional profile with Medpact and discover medical career opportunities.",
