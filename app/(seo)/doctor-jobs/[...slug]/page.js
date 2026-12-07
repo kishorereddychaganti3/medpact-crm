@@ -143,7 +143,6 @@ export default async function DoctorLocationJobsPage({ params }) {
       .filter((vacancy) => vacancy.city && toSeoSlug(vacancy.city) !== toSeoSlug(page.city || page.name))
       .map((vacancy) => [toSeoSlug(vacancy.city), vacancy.city])
   ).entries()].sort((a, b) => a[1].localeCompare(b[1])).slice(0, 12);
-  const isHyderabadCity = page.type === "city" && page.name.toLowerCase() === "hyderabad";
   const hyderabadFaqs = [
     {
       question: "How can I find doctor vacancies in Hyderabad?",
