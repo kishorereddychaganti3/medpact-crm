@@ -125,6 +125,8 @@ export default async function DoctorLocationJobsPage({ params }) {
     );
   }
 
+  const isHyderabadCity = page.type === "city" && page.name.toLowerCase() === "hyderabad";
+
   const heading =
     page.type === "state"
       ? `Doctor Jobs in ${page.name}`
