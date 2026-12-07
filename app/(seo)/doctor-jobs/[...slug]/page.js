@@ -74,17 +74,23 @@ export async function generateMetadata({ params }) {
     };
   }
 
+  const isHyderabadCity = page.type === "city" && page.name.toLowerCase() === "hyderabad";
+
   const title =
-    page.type === "state"
-      ? `Doctor Jobs in ${page.name} | Medical Vacancies | Medpact`
-      : page.type === "city"
-        ? `Doctor Jobs in ${page.name} | Current Medical Vacancies | Medpact`
-        : `${page.specialty} Jobs in ${page.city} | Doctor Vacancies | Medpact`;
+    isHyderabadCity
+      ? "Doctor Jobs in Hyderabad | Current Doctor Vacancies | Medpact"
+      : page.type === "state"
+        ? `Doctor Jobs in ${page.name} | Medical Vacancies | Medpact`
+        : page.type === "city"
+          ? `Doctor Jobs in ${page.name} | Current Medical Vacancies | Medpact`
+          : `${page.specialty} Jobs in ${page.city} | Doctor Vacancies | Medpact`;
 
   const description =
-    page.type === "city-specialty"
-      ? `Explore current ${page.specialty} doctor job opportunities in ${page.city}. Review available vacancy details and register your interest with Medpact.`
-      : `Explore current doctor job opportunities in ${page.name}. Review specialty, experience, position and location details, then register your interest with Medpact.`;
+    isHyderabadCity
+      ? "Find current doctor jobs and medical vacancies in Hyderabad. Explore open opportunities by medical specialty, review role details and register your doctor profile with Medpact."
+      : page.type === "city-specialty"
+        ? `Explore current ${page.specialty} doctor job opportunities in ${page.city}. Review available vacancy details and register your interest with Medpact.`
+        : `Explore current doctor job opportunities in ${page.name}. Review specialty, experience, position and location details, then register your interest with Medpact.`;
 
   return {
     title,
@@ -137,6 +143,22 @@ export default async function DoctorLocationJobsPage({ params }) {
       .filter((vacancy) => vacancy.city && toSeoSlug(vacancy.city) !== toSeoSlug(page.city || page.name))
       .map((vacancy) => [toSeoSlug(vacancy.city), vacancy.city])
   ).entries()].sort((a, b) => a[1].localeCompare(b[1])).slice(0, 12);
+  const hyderabadFaqs = [
+    {
+      question: "How can I find doctor vacancies in Hyderabad?",
+      answer: "Review the currently open vacancy listings on this page. Available details may include medical specialty, location, number of positions and experience requirements.",
+    },
+    {
+      question: "Which medical specialties have openings in Hyderabad?",
+      answer: specialties.length
+        ? "The current listings on this page include: " + specialties.join(", ") + ". Open requirements can change as employers update their vacancies."
+        : "Specialty availability changes as employers update their open requirements. Check the current vacancy listings on this page for available roles.",
+    },
+    {
+      question: "How can I apply for a doctor job through Medpact?",
+      answer: "Register your doctor profile with Medpact and express interest in suitable current opportunities. Vacancy details can be discussed with the Medpact team.",
+    },
+  ];
   const breadcrumbName = page.type === "city-specialty"
     ? page.specialty + " Jobs in " + page.city
     : "Doctor Jobs in " + page.name;
@@ -150,9 +172,21 @@ export default async function DoctorLocationJobsPage({ params }) {
     ],
   };
 
+  const structuredData = isHyderabadCity
+    ? [breadcrumbSchema, {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        mainEntity: hyderabadFaqs.map((item) => ({
+          "@type": "Question",
+          name: item.question,
+          acceptedAnswer: { "@type": "Answer", text: item.answer },
+        })),
+      }]
+    : breadcrumbSchema;
+
   return (
     <main style={styles.page}>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }} />
       <header style={styles.header}>
         <Link href="/" style={styles.brand}>Medpact</Link>
         <nav style={styles.nav}>
@@ -171,6 +205,35 @@ export default async function DoctorLocationJobsPage({ params }) {
       </section>
 
       <section style={styles.content}>
+        {isHyderabadCity && (
+          <section style={styles.panel}>
+            <h2 style={styles.h2}>Doctor vacancies in Hyderabad</h2>
+            <p style={styles.notice}>
+              Explore current medical job opportunities listed for Hyderabad, Telangana.
+              The openings shown below are drawn from Medpact's active requirements.
+              Review the specialty, location and experience information available for
+              each role, then register your doctor profile to express interest in a
+              suitable opportunity. Vacancy availability may change as requirements
+              are updated.
+            </p>
+            {specialties.length > 0 && (
+              <>
+                <h3 style={styles.subheading}>Specialties with current listings</h3>
+                <div style={styles.tags}>
+                  {specialties.map((specialty) => (
+                    <Link
+                      key={specialty}
+                      href={"/doctor-jobs/hyderabad/" + toSeoSlug(specialty)}
+                      style={styles.tag}
+                    >
+                      {specialty} jobs in Hyderabad
+                    </Link>
+                  ))}
+                </div>
+              </>
+            )}
+          </section>
+        )}
         {error ? (
           <p style={styles.notice}>{error}</p>
         ) : (
@@ -206,6 +269,17 @@ export default async function DoctorLocationJobsPage({ params }) {
                 </article>
               ))}
             </div>
+            {isHyderabadCity && (
+              <section style={styles.panel}>
+                <h2 style={styles.h2}>Frequently asked questions about doctor jobs in Hyderabad</h2>
+                {hyderabadFaqs.map((item) => (
+                  <div key={item.question} style={styles.faqItem}>
+                    <h3 style={styles.faqQuestion}>{item.question}</h3>
+                    <p style={styles.notice}>{item.answer}</p>
+                  </div>
+                ))}
+              </section>
+            )}
             <p style={styles.privacy}>Hospital identities are not displayed in public vacancy listings. Vacancy details may change as requirements are updated. Check this page for the latest open requirements and register your interest in suitable opportunities.</p>
             <section style={styles.panel}>
               <h2 style={styles.h2}>Continue exploring doctor jobs</h2>
@@ -247,6 +321,9 @@ const styles = {
   primary: { display: "inline-block", background: "#123b68", color: "#fff", padding: "14px 22px", borderRadius: 8, textDecoration: "none", fontWeight: 700 },
   content: { maxWidth: 1050, margin: "0 auto", padding: "48px 24px 65px" },
   h2: { color: "#123b68", fontSize: 26, margin: "0 0 20px" },
+  subheading: { color: "#123b68", fontSize: 18, margin: "22px 0 12px" },
+  faqItem: { padding: "14px 0", borderTop: "1px solid #e2e8f0" },
+  faqQuestion: { color: "#123b68", fontSize: 17, margin: "0 0 8px" },
   cards: { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 280px), 1fr))", gap: 18 },
   card: { background: "#fff", border: "1px solid #e2e8f0", borderRadius: 12, padding: 22 },
   cardTitle: { color: "#123b68", fontSize: 19, margin: "0 0 8px" },
