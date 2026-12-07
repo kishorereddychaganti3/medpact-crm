@@ -33,6 +33,7 @@ export async function GET() {
         )
       `)
       .eq("status", "open")
+      .or("is_active.is.null,is_active.eq.true")
       .order("created_at", {
         ascending: false
       })
