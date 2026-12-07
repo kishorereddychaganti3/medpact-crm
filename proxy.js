@@ -64,6 +64,23 @@ export function proxy(request) {
     return NextResponse.rewrite(new URL(`/blog${pathname === "/" ? "" : pathname}`, request.url))
   }
 
+  // Retired legacy PHP URLs on the public recruitment site.
+  // These pages have no one-to-one replacement in the current application.
+  // Return 410 Gone instead of redirecting them to an unrelated page.
+  if (
+    (host === "medpact.in" || host === "www.medpact.in") &&
+    (pathname === "/doctor.php" || pathname === "/job-details.php")
+  ) {
+    return new Response("This legacy page is no longer available.", {
+      status: 410,
+      headers: {
+        "Content-Type": "text/plain; charset=utf-8",
+        "X-Robots-Tag": "noindex, nofollow",
+        "Cache-Control": "public, max-age=3600",
+      },
+    })
+  }
+
   // Allow static files and assets through unchanged for other domains.
   if (pathname.includes(".")) {
     return NextResponse.next()
