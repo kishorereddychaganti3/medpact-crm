@@ -34,10 +34,6 @@ export const metadata = {
     ],
   },
 
-  alternates: {
-    canonical: "/",
-  },
-
   openGraph: {
     type: "website",
     locale: "en_IN",
