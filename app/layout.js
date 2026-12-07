@@ -7,7 +7,7 @@ export const metadata = {
 
   title: {
     default: "Medpact | Doctor Jobs & Hospital Recruitment in India",
-    template: "%s | Medpact",
+    template: "%s",
   },
 
   description:
