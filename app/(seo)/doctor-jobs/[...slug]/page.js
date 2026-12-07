@@ -236,11 +236,16 @@ export default async function DoctorLocationJobsPage({ params }) {
             </p>
             {isAndhraPradeshState && (
               <div style={styles.tags}>
-                {INDIA_CITIES.filter(([, , stateName]) => stateName === "Andhra Pradesh").map(([citySlug, cityName]) => (
-                  <Link key={citySlug} href={"/doctor-jobs/" + citySlug} style={styles.tag}>
-                    Doctor jobs in {cityName}
-                  </Link>
-                ))}
+                {[...new Map(page.vacancies
+                  .filter((vacancy) => vacancy.city)
+                  .map((vacancy) => [toSeoSlug(vacancy.city), vacancy.city]))
+                  .entries()]
+                  .filter(([citySlug]) => citySlug)
+                  .map(([citySlug, cityName]) => (
+                    <Link key={citySlug} href={"/doctor-jobs/" + citySlug} style={styles.tag}>
+                      Doctor jobs in {cityName}
+                    </Link>
+                  ))}
               </div>
             )}
           </section>
