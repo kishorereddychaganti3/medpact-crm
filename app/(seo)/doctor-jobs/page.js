@@ -8,9 +8,9 @@ import { organizationSchema, websiteSchema } from "../../../seo/schema"
 export const dynamic = "force-dynamic"
 
 export const metadata = buildPageMetadata({
-  title: "Doctor Jobs in India | Current Doctor Vacancies | Medpact",
+  title: "Doctor Jobs in India – Current Doctor Vacancies | Medpact",
   description:
-    "Find current doctor jobs and medical vacancies in India. Explore open roles by specialty and city, review experience and position details, and register your doctor profile with Medpact.",
+    "Looking for doctor jobs in India? Explore current doctor vacancies by specialty and city, review available role details and register your profile with Medpact.",
   path: "/doctor-jobs",
   keywords: DOCTOR_JOB_KEYWORDS,
 })
@@ -56,10 +56,30 @@ function uniqueVacancyLocations(vacancies) {
   return [...locations.values()].sort((a, b) => a.city.localeCompare(b.city))
 }
 
+function uniqueVacancySpecialtyLinks(vacancies) {
+  const links = new Map()
+
+  for (const vacancy of vacancies) {
+    const city = String(vacancy.city || "").trim()
+    const specialty = String(vacancy.specialty || vacancy.title || "").trim()
+    const citySlug = toSeoSlug(city)
+    const specialtySlug = toSeoSlug(specialty)
+    if (!citySlug || !specialtySlug) continue
+
+    const href = `/doctor-jobs/${citySlug}/${specialtySlug}`
+    if (!links.has(href)) {
+      links.set(href, { href, label: `${specialty} jobs in ${city}` })
+    }
+  }
+
+  return [...links.values()].sort((a, b) => a.label.localeCompare(b.label))
+}
+
 export default async function DoctorJobsPage() {
   const result = await getPublicVacancies()
   const vacancies = result.error ? [] : result.vacancies || []
   const locations = uniqueVacancyLocations(vacancies)
+  const specialtyLinks = uniqueVacancySpecialtyLinks(vacancies)
   const schemas = [
     organizationSchema(),
     websiteSchema(),
@@ -193,6 +213,40 @@ export default async function DoctorJobsPage() {
           </div>
         </section>
       )}
+
+      {specialtyLinks.length > 0 && (
+        <section style={styles.panel}>
+          <h2 style={styles.h2}>Explore current doctor jobs by specialty and city</h2>
+          <p style={styles.p}>
+            These links are generated from Medpact's currently open requirements.
+            Choose a specialty and city to review matching vacancy information.
+            Availability can change as employers update their requirements.
+          </p>
+          <div style={styles.links}>
+            {specialtyLinks.map((item) => (
+              <Link key={item.href} href={item.href} style={styles.locationLink}>
+                {item.label}
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
+
+      <section style={styles.section}>
+        <h2 style={styles.h2}>Doctor vacancies across medical specialties</h2>
+        <p style={styles.p}>
+          Medpact lists doctor and medical professional opportunities shared
+          through its recruitment network. Current openings can vary by
+          specialty, city, experience and number of positions. Review each
+          listing for the details available at the time you enquire.
+        </p>
+        <p style={styles.p}>
+          If you are looking for consultant, specialist or other doctor
+          vacancies, browse the live listings and register your profile so
+          Medpact can understand your qualifications, specialty and preferred
+          work location.
+        </p>
+      </section>
 
       <section style={styles.section}>
         <h2 style={styles.h2}>Explore doctor vacancies by specialty and location</h2>
