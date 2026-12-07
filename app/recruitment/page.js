@@ -1,5 +1,6 @@
 import RecruitmentHomeClient from "./HomeClient"
 import { getPublicVacancies } from "../../lib/seo/getPublicVacancies"
+import ServerVacanciesSection from "./ServerVacanciesSection"
 
 export const dynamic = "force-dynamic"
 
@@ -23,10 +24,12 @@ export const metadata = {
 export default async function RecruitmentHomePage() {
   const result = await getPublicVacancies()
 
-  return (
-    <RecruitmentHomeClient
-      initialVacancies={(result.vacancies || []).slice(0, 9)}
-      initialError={result.error || ""}
+  const vacancySection = (
+    <ServerVacanciesSection
+      vacancies={(result.vacancies || []).slice(0, 9)}
+      error={result.error || ""}
     />
   )
+
+  return <RecruitmentHomeClient vacancySection={vacancySection} />
 }
