@@ -52,6 +52,7 @@ export async function GET(request) {
         specialties(name)
       `)
       .ilike("status", "open")
+      .or("is_active.is.null,is_active.eq.true")
       .order("entry_date", {
         ascending: false,
         nullsFirst: false,
