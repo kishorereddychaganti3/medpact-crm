@@ -101,6 +101,7 @@ export default function TreatmentGuidesPage() {
           <div className="cat">{g.category}</div><h3>{g.title}</h3><p>{g.description}</p>
           <h4>Questions to discuss with your clinician</h4><ul>{g.questions.map((q) => <li key={q}>{q}</li>)}</ul>
           <h4>Records that may help with an initial review</h4><ul>{g.records.map((r) => <li key={r}>{r}</li>)}</ul>
+          <Link className="source" href={`/treatment-guides/${g.slug}`}>Read detailed guide →</Link>
           <a className="source" href={g.source} target="_blank" rel="noreferrer">{g.sourceLabel} ↗</a>
         </article>)}</div>
       </div></section>
