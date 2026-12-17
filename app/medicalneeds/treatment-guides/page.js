@@ -81,6 +81,58 @@ const guides = [
     sourceLabel: "MedlinePlus — Spinal Fusion",
     slug: "spinal-fusion",
   },
+  {
+    title: "Brain tumour surgery and craniotomy",
+    category: "Neurosurgery",
+    description:
+      "Brain tumour care is not one single operation. A specialist team may consider biopsy, partial removal, maximal safe resection, radiotherapy, medicines or a combination depending on tumour type, location and the patient's condition.",
+    questions: ["What is the suspected or confirmed tumour type and grade?", "Is the goal biopsy, removal, pressure relief or another form of treatment?", "Which specialists should be involved, and what are the risks to speech, movement, memory or vision?"],
+    records: ["MRI brain images in DICOM format and radiology report", "Biopsy and pathology reports, if already performed", "Neurology or neurosurgery notes, medication list and relevant discharge summaries"],
+    source: "https://www.cancer.org/cancer/types/brain-spinal-cord-tumors-adults/treating/surgery.html",
+    sourceLabel: "American Cancer Society — Surgery for Brain Tumors",
+    slug: "brain-tumour-surgery",
+  },
+  {
+    title: "Sleeve gastrectomy",
+    category: "Bariatric care",
+    description:
+      "Sleeve gastrectomy is a weight-loss operation that reduces stomach size. Assessment is multidisciplinary and includes medical, nutritional and long-term lifestyle considerations; it is not suitable for everyone.",
+    questions: ["What are the expected benefits, limitations and alternatives?", "What medical, nutritional and psychological assessments are required?", "What long-term diet, supplements and follow-up will be needed?"],
+    records: ["Relevant weight and medical history", "Diabetes, blood pressure, sleep and other relevant reports", "Medication list and any previous weight-management or bariatric treatment records"],
+    source: "https://medlineplus.gov/ency/article/007435.htm",
+    sourceLabel: "MedlinePlus — Vertical Sleeve Gastrectomy",
+    slug: "sleeve-gastrectomy",
+  },
+  {
+    title: "Heart valve repair or replacement",
+    category: "Cardiac care",
+    description:
+      "Valve treatment may involve repair or replacement, using different surgical or catheter-based approaches. The choice depends on which valve is affected, the severity of disease and the patient's overall clinical assessment.",
+    questions: ["Which valve is affected and how severe is the problem?", "Could repair be possible, or is replacement being considered?", "What are the implications of valve type, blood-thinning medicines and long-term monitoring?"],
+    records: ["Echocardiogram images and report", "ECG and other cardiac test reports", "Medication list, prior cardiac procedures and relevant discharge summaries"],
+    source: "https://medlineplus.gov/ency/article/002954.htm",
+    sourceLabel: "MedlinePlus — Heart Valve Surgery",
+    slug: "heart-valve-treatment",
+  },
+]
+
+const guideFaqs = [
+  {
+    question: "Can Medpact diagnose my condition or decide which surgery I need?",
+    answer: "No. Medpact helps organise enquiries and care coordination. Diagnosis, treatment recommendations, procedure selection and clinical risk assessment must come from qualified treating clinicians.",
+  },
+  {
+    question: "Do I need to send my original medical records?",
+    answer: "For an initial enquiry, clear copies of relevant reports and scans may help the clinical team understand what information is available. Follow the receiving hospital's instructions about secure transfer, image formats and any original documents needed.",
+  },
+  {
+    question: "Can I book flights before the treatment plan is confirmed?",
+    answer: "It is safer to wait until the treating team has reviewed the case and discussed the proposed plan, likely stay and travel considerations. A clinician must decide when a patient is fit to fly after treatment.",
+  },
+  {
+    question: "Are the treatment guides a promise that a procedure is available through Medpact?",
+    answer: "No. The guides are general educational resources. Availability, clinician and hospital options, costs and appointment timing must be confirmed for each individual enquiry.",
+  },
 ]
 
 const travelChecklist = [
@@ -95,6 +147,10 @@ const travelChecklist = [
 export default function TreatmentGuidesPage() {
   return (
     <main className="guides-page">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
+      />
       <style>{`
         * { box-sizing: border-box; }
         body { margin: 0; background: #f6f8f6; color: #17211f; font-family: Arial, sans-serif; }
@@ -120,6 +176,10 @@ export default function TreatmentGuidesPage() {
         .guide ul { padding-left: 18px; margin: 7px 0; }
         .source { display: inline-block; margin-top: 15px; color: #164d42; font-size: 12px; font-weight: 800; text-decoration: underline; text-underline-offset: 3px; }
         .checklist { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; margin-top: 24px; }
+        .faqList { margin-top: 24px; border-top: 1px solid #dce4df; }
+        .faqItem { padding: 18px 2px; border-bottom: 1px solid #dce4df; }
+        .faqItem summary { cursor: pointer; color: #164d42; font-weight: 700; line-height: 1.5; }
+        .faqItem p { max-width: 820px; color: #64716b; font-size: 13px; line-height: 1.75; }
         .check { background: white; border: 1px solid #dce4df; border-radius: 12px; padding: 16px; color: #59665f; font-size: 13px; line-height: 1.65; }
         .cta { background: #164d42; color: white; border-radius: 22px; padding: 35px; margin: 30px 0 70px; }
         .cta h2 { margin: 0 0 10px; font-size: 34px; }
@@ -149,6 +209,12 @@ export default function TreatmentGuidesPage() {
         <div className="eyebrow">Before travelling for care</div><h2>A practical preparation checklist</h2>
         <p className="sub">International treatment planning involves more than the procedure itself. Use this list as a discussion prompt with your treating team.</p>
         <div className="checklist">{travelChecklist.map((item,i)=><div className="check" key={i}><strong>{String(i+1).padStart(2,"0")}</strong> &nbsp;{item}</div>)}</div>
+      </div></section>
+      <section className="section"><div className="wrap">
+        <div className="eyebrow">Common questions</div><h2>Planning treatment abroad</h2>
+        <div className="faqList">{guideFaqs.map((item) => <details className="faqItem" key={item.question}>
+          <summary>{item.question}</summary><p>{item.answer}</p>
+        </details>)}</div>
       </div></section>
       <section className="wrap"><div className="cta">
         <h2>Need help organising the next step?</h2>
