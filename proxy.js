@@ -86,8 +86,13 @@ export function proxy(request) {
     return NextResponse.next()
   }
 
-  // Medical tourism website
+  // Medical tourism website. Route its crawl endpoints before the
+  // generic static-file bypass so this host gets its own robots and sitemap.
   if (host === "care.medpact.in") {
+    if (pathname === "/robots.txt" || pathname === "/sitemap.xml") {
+      return NextResponse.rewrite(new URL(`/medicalneeds${pathname}`, request.url))
+    }
+
     if (
       pathname === "/medicalneeds" ||
       pathname.startsWith("/medicalneeds/")
