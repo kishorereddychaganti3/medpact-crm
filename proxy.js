@@ -81,17 +81,22 @@ export function proxy(request) {
     })
   }
 
+  // Medical tourism crawl endpoints must be handled before the generic
+  // static-file bypass because robots.txt and sitemap.xml contain dots.
+  if (
+    host === "care.medpact.in" &&
+    (pathname === "/robots.txt" || pathname === "/sitemap.xml")
+  ) {
+    return NextResponse.rewrite(new URL(`/medicalneeds${pathname}`, request.url))
+  }
+
   // Allow static files and assets through unchanged for other domains.
   if (pathname.includes(".")) {
     return NextResponse.next()
   }
 
-  // Medical tourism website. Route its crawl endpoints before the
-  // generic static-file bypass so this host gets its own robots and sitemap.
+  // Medical tourism website.
   if (host === "care.medpact.in") {
-    if (pathname === "/robots.txt" || pathname === "/sitemap.xml") {
-      return NextResponse.rewrite(new URL(`/medicalneeds${pathname}`, request.url))
-    }
 
     if (
       pathname === "/medicalneeds" ||
