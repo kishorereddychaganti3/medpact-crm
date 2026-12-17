@@ -29,16 +29,15 @@ export default async function sitemap() {
   if (!supabase) return entries
 
   const [treatments, doctors, hospitals] = await Promise.all([
-    supabase.from("medical_treatments").select("slug,updated_at").eq("is_published", true),
-    supabase.from("medical_doctors").select("slug,updated_at").eq("is_published", true),
-    supabase.from("medical_hospitals").select("slug,updated_at").eq("is_published", true),
+    supabase.from("medical_treatments").select("slug").eq("is_published", true),
+    supabase.from("medical_doctors").select("slug").eq("is_published", true),
+    supabase.from("medical_hospitals").select("slug").eq("is_published", true),
   ])
 
   for (const row of treatments.data || []) {
     if (!row.slug) continue
     entries.push({
       ...entry(`/treatments/${row.slug}`, 0.85, "monthly"),
-      ...(row.updated_at ? { lastModified: new Date(row.updated_at) } : {}),
     })
   }
 
