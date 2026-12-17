@@ -1,6 +1,9 @@
 import { createClient } from "@supabase/supabase-js"
 import { medicalTreatmentGuides } from "../../../data/medical-treatment-guides"
 
+export const dynamic = "force-dynamic"
+export const revalidate = 0
+
 const SITE_URL = "https://care.medpact.in"
 
 function xmlEscape(value) {
@@ -51,9 +54,12 @@ export async function GET() {
     "\n</urlset>"
 
   return new Response(body, {
+    status: 200,
     headers: {
       "Content-Type": "application/xml; charset=utf-8",
-      "Cache-Control": "public, max-age=3600",
+      "Cache-Control": "no-store, no-cache, must-revalidate, max-age=0",
+      "Pragma": "no-cache",
+      "Expires": "0",
     },
   })
 }
