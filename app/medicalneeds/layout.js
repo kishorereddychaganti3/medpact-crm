@@ -11,7 +11,6 @@ export const metadata = {
   description:
     "Explore medical treatments, specialists, hospitals and indicative treatment costs in India. Medpact helps international patients review care options and coordinate their treatment journey.",
   applicationName: "Medpact Care",
-  alternates: { canonical: "/" },
   openGraph: {
     type: "website",
     url: SITE_URL,
