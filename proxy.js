@@ -83,11 +83,12 @@ export function proxy(request) {
 
   // Medical tourism crawl endpoints must be handled before the generic
   // static-file bypass because robots.txt and sitemap.xml contain dots.
-  if (
-    host === "care.medpact.in" &&
-    (pathname === "/robots.txt" || pathname === "/sitemap.xml")
-  ) {
-    return NextResponse.rewrite(new URL(`/medicalneeds${pathname}`, request.url))
+  if (host === "care.medpact.in" && pathname === "/robots.txt") {
+    return NextResponse.rewrite(new URL("/medicalneeds/robots", request.url))
+  }
+
+  if (host === "care.medpact.in" && pathname === "/sitemap.xml") {
+    return NextResponse.rewrite(new URL("/medicalneeds/sitemap", request.url))
   }
 
   // Allow static files and assets through unchanged for other domains.
