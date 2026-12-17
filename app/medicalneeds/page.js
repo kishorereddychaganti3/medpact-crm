@@ -181,7 +181,7 @@ export default function MedicalNeedsPage() {
             <a href="/medicalneeds/doctors" onClick={() => setMobileMenu(false)}>Doctors</a>
             <a href="/medicalneeds/hospitals" onClick={() => setMobileMenu(false)}>Hospitals</a>
             <a href="#cost-guide" onClick={() => setMobileMenu(false)}>Cost Guide</a>
-            <a href="#journey" onClick={() => setMobileMenu(false)}>How It Works</a>
+            <a href="/international-patient-journey" onClick={() => setMobileMenu(false)}>Patient Journey</a>
             <a href="#partners" onClick={() => setMobileMenu(false)}>For Partners</a>
           </nav>
 
