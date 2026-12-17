@@ -24,6 +24,7 @@ export default async function sitemap() {
     entry("/hospitals", 0.8, "weekly"),
     entry("/treatments", 0.9, "weekly"),
     entry("/international-patient-journey", 0.9, "monthly"),
+    entry("/treatment-guides", 0.9, "monthly"),
   ]
 
   const supabase = getSupabase()
