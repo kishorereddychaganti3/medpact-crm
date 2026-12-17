@@ -891,7 +891,7 @@ export default async function TreatmentDetailPage({ params }) {
               </p>
 
               <a
-                href={`https://wa.me/919000000000?text=${encodeURIComponent(
+                href={`https://wa.me/919505417890?text=${encodeURIComponent(
                   `Hello Medpact, I am interested in ${treatment.name} and would like to understand treatment options in India.`
                 )}`}
                 target="_blank"
