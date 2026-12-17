@@ -616,6 +616,7 @@ export default function MedicalNeedsPage() {
           <div>
             <span className="footer-heading">Explore</span>
             <a href="#treatments">Treatments</a>
+            <a href="/treatment-guides">Treatment Guides</a>
             <a href="/medicalneeds/doctors">Doctors</a>
             <a href="/medicalneeds/hospitals">Hospitals</a>
             <a href="#cost-guide">Cost Guide</a>
