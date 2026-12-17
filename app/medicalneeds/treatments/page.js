@@ -862,6 +862,28 @@ export default function TreatmentsDirectoryPage() {
             <>
               <div className="td-grid">
                 {paginatedTreatments.length === 0 ? (
+                  treatments.length === 0 ? (
+                    <div className="td-empty">
+                      <h2 style={{ color: "#17211f", marginTop: 0 }}>Treatment directory is being curated.</h2>
+                      <p style={{ maxWidth: 620, margin: "0 auto 18px", lineHeight: 1.7 }}>
+                        While verified treatment listings are being added, explore our patient education guides to understand common procedures, prepare medical records and plan questions for your treating specialist.
+                      </p>
+                      <Link
+                        href="/treatment-guides"
+                        style={{
+                          display: "inline-block",
+                          borderRadius: 999,
+                          padding: "12px 18px",
+                          background: "#164d42",
+                          color: "white",
+                          fontWeight: 800,
+                          fontSize: 12,
+                        }}
+                      >
+                        Explore treatment guides →
+                      </Link>
+                    </div>
+                  ) : (
                   <div className="td-empty">
                     No treatments matched your search.
                     <br />
@@ -883,6 +905,7 @@ export default function TreatmentsDirectoryPage() {
                       Reset filters
                     </button>
                   </div>
+                  )
                 ) : (
                   paginatedTreatments.map((treatment) => (
                     <Link
