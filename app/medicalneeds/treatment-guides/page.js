@@ -34,6 +34,20 @@ const guideFaqs = [
   },
 ]
 
+
+const structuredData = {
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  mainEntity: guideFaqs.map((item) => ({
+    "@type": "Question",
+    name: item.question,
+    acceptedAnswer: {
+      "@type": "Answer",
+      text: item.answer,
+    },
+  })),
+}
+
 const travelChecklist = [
   "Ask the treating clinician which original scans, reports and test results are needed for review.",
   "Share a complete medicine list, allergies and relevant medical history.",
