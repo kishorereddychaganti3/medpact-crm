@@ -52,7 +52,7 @@ export async function POST(request) {
     }))) : "No recurring characters selected; use scene-appropriate generic characters."
     if (!process.env.OPENAI_API_KEY) return Response.json({ success: false, error: "OPENAI_API_KEY is not configured." }, { status: 503 })
 
-    const prompt = `Create a patient-education ${format} script for Medpact.
+    const prompt = `You are Medpact’s senior short-form healthcare writer, comedy writer and medical-safety editor. Create a production-ready patient-education ${format} script for an Indian audience. The result must feel like an entertaining mini-sitcom, not a lecture or hospital advertisement.
 Title: ${title}
 Topic brief: ${topic}
 Category: ${category}
@@ -62,8 +62,8 @@ Target duration: ${duration} seconds
 Selected recurring Medpact characters (preserve their identities, faces, hair, signature wardrobe and voice; do not swap traits): ${castContext}
 Source material supplied by editor: ${sourceNotes || "None supplied. Do not invent citations or evidence."}\nSaved topic research context: ${savedTopicContext || "No saved research topic linked."}
 
-Return JSON only:
-{"title":"...","hook":"...","narration":"...","scenes":[{"scene_number":1,"visual_direction":"...","narration":"...","on_screen_text":"...","estimated_seconds":8}],"call_to_action":"...","medical_review_notes":"...","source_links":[]}
+Return JSON only, with this exact overall structure (you may add speaker and character_name fields to each scene):
+{"title":"...","hook":"...","narration":"...","scenes":[{"scene_number":1,"character_name":"...","speaker":"...","visual_direction":"...","narration":"...","on_screen_text":"...","estimated_seconds":5}],"call_to_action":"...","medical_review_notes":"...","source_links":[]}
 
 Clinical safety rules:
 - This is general health education and healthcare navigation, not diagnosis or individualized medical advice.
@@ -74,10 +74,17 @@ Clinical safety rules:
 - Use plain, culturally sensitive language suitable for an Indian audience. Avoid fear, guarantees, cure claims and sensationalism.
 - The narration, hook, visual directions and on-screen text must all be in ${language}. JSON keys remain English.
 - Do not include identifiable patient information or depict a real patient.
-- Match the requested duration reasonably. Scenes should be concise and visually actionable.
-- Include a gentle call to action to consult a qualified healthcare professional when personal advice is needed.
-- For Reels, use a funny, relatable opening and light character-driven humour throughout, then land one clear, responsible health takeaway. Humour must never mock patients, symptoms, disability, age, or medical conditions; never make a symptom or warning sign seem harmless.
-- If recurring characters are selected, assign their names to the relevant scenes and keep their fixed appearance, wardrobe and speaking styles consistent. Include a short visual identity reminder in each scene where they appear.`
+- Treat the duration as a real production constraint. For a spoken Reel, target approximately 2.0–2.4 spoken words per second, leaving room for pauses and reactions. Keep the total estimated scene seconds within 10% of the requested duration; do not pad with empty scenes.
+- Build a clear mini-story: (1) a funny visual hook in the first 1–3 seconds, (2) a relatable misunderstanding or problem, (3) a simple visual explanation of the health concept, (4) a character-led clarification, and (5) a memorable punchline followed by one responsible takeaway. For very short formats, combine beats rather than omit the takeaway.
+- Use specific, natural dialogue that sounds like real Indian people speaking. Give each selected character a distinct voice and comic role; avoid generic filler, repeated reassurance, forced slang, and jokes that depend only on someone shouting or panicking.
+- Include at least two genuinely visual comedy beats where the format and topic allow it (for example, a comic reaction, prop, misunderstanding or visual reveal). Keep humour affectionate and never mock patients, symptoms, disability, age, body size, or medical conditions. Never make warning signs seem harmless.
+- Make every scene production-ready: identify which named character is visible, what they do, their expression/gesture, camera framing or movement, relevant props, and readable on-screen text. Keep each scene visually achievable; avoid multiple simultaneous locations or complicated action unless essential.
+- Medical teaching must answer the topic brief, not merely repeat a disclaimer. Explain the key concept in plain language, distinguish what is known from what needs clinician interpretation, and do not invent causes, thresholds, statistics, test results or universal rules. Avoid vague claims such as “stress or diet can cause odd results” unless the supplied sources specifically support the claim and it is accurately qualified.
+- For laboratory-result topics, when relevant explain that the result should be interpreted using the reference interval and units printed by that laboratory; ranges and units can differ between laboratories and methods; an out-of-range result alone is not a diagnosis; and interpretation may require symptoms, medical history, medicines, previous results and clinician assessment. Do not use fabricated patient values, diagnostic cut-offs or imply normal results rule out illness.
+- Include one concise, natural call to action. Do not repeat the call to action in every scene.
+- If recurring characters are selected, use only those selected names. Keep their fixed faces, hair, signature wardrobe, role and speaking style consistent. Add a concise identity reminder in visual_direction whenever they appear. Doctors must retain their white medical coats; the nurse retains her approved nursing uniform.
+- If no recurring characters are selected, do not invent names or pretend a character is part of the Medpact cast.
+- Before returning JSON, silently check: topic coverage, factual restraint, character consistency, humour quality, scene timing, readable text and no contradictory dialogue.`
 
     const upstream = await fetch("https://api.openai.com/v1/responses", {
       method: "POST",
