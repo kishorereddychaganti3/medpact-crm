@@ -13,8 +13,13 @@ function validateGeneratedScript(script, { title, topic, category }) {
   if (isLabTopic) {
     const requirements = [
       { key: "fictional_report", label: "Clearly label the report as a fictional example", test: /fictional|not a real report|illustrative example|sample report|for demonstration only/ },
-      { key: "lab_reference_interval", label: "Explain the lab-specific reference interval/range", test: /reference (range|interval)|lab(oratory)?'s range|range printed|range shown/ },
-      { key: "units_and_lab_variation", label: "Explain that labs/methods may use different ranges AND measurement units", test: /(different|vary|varies|varies between|not the same).{0,100}(unit|measurement)|unit(s)?.{0,100}(different|vary|varies)|different labs?.{0,100}(range|unit)|laborator(y|ies).{0,100}(range|unit)/ },
+      { key: "lab_reference_interval", label: "Explain the lab-specific reference interval/range", test: /(reference interval|reference range).{0,100}(this lab|the lab|printed|shown|on the report|for this test)|(this lab|the lab).{0,100}(reference interval|reference range)|(range|interval).{0,60}(printed|shown).{0,60}(lab|report)/ },
+      { key: "units_and_lab_variation", label: "Explain that labs/methods may use different ranges AND measurement units", test: (() => {
+        const labOrMethodDifference = /different laborator(y|ies)|different labs?|different testing methods|methods? (can )?(differ|vary)|laborator(y|ies) (can )?(differ|vary)|vary between labs?|vary between laborator(y|ies)/.test(content);
+        const rangeDifference = /(different|vary|varies|not the same).{0,80}(reference )?(range|interval)|(range|interval).{0,80}(different|vary|varies|not the same)/.test(content);
+        const unitDifference = /(different|vary|varies|not the same).{0,80}(measurement )?units?|units?.{0,80}(different|vary|varies|not the same)|measurement units?.{0,80}(differ|vary)/.test(content);
+        return labOrMethodDifference && (rangeDifference || /reference (range|interval)/.test(content)) && unitDifference;
+      })() },
       { key: "not_a_diagnosis", label: "State that an out-of-range result alone is not a diagnosis", test: /(out of range|outside the range|abnormal result|red flag).{0,100}(not|doesn't|does not|cannot|can't).{0,60}(diagnos|disease)|not (a )?diagnos/ },
       { key: "clinical_context", label: "Mention symptoms, medical history, medicines and previous reports/results", test: /symptom/ },
       { key: "history", label: "Mention medical/personal history", test: /(medical|health|personal) histor/ },
@@ -153,6 +158,8 @@ Clinical safety rules:
         + "Mandatory corrections:\n"
         + "- Visibly label the prop report: FICTIONAL SAMPLE REPORT — NOT A REAL PATIENT.\n"
         + "- Clearly state: An out-of-range result by itself is not a diagnosis.\n"
+        + "- Explain the lab-specific interval: The reference interval printed on this report is the comparison range used by this laboratory for this test. Do not merely say reference ranges matter.\\n"
+        + "- Explain BOTH differences explicitly: Different laboratories and testing methods may use different reference intervals and measurement units. Tell viewers to compare the units and interval printed on their own report, not numbers alone. Do not invent any actual range, value or unit.\\n"
         + "- Explicitly mention symptoms, medical history, current medicines/medications, and previous reports/results or trends.\n"
         + "- EVERY scene visual_direction must begin with a camera framing label (Wide shot:, Medium shot:, Close-up:, Over-the-shoulder shot:) and describe a named character action plus facial expression/gesture.\n"
         + "- Preserve selected characters, humour, clinical safety, duration and required teaching points. Do not invent medical facts, values, units or reference intervals.\n"
