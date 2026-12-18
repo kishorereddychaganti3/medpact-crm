@@ -36,6 +36,7 @@ export async function PATCH(request) {
       call_to_action: typeof body.call_to_action === "string" ? body.call_to_action.slice(0, 1200) : current.call_to_action,
       medical_review_notes: typeof body.medical_review_notes === "string" ? body.medical_review_notes.slice(0, 5000) : current.medical_review_notes,
       character_id: body.character_id === null || typeof body.character_id === "string" ? body.character_id : current.character_id,
+      character_ids: Array.isArray(body.character_ids) ? [...new Set(body.character_ids.filter(id => typeof id === "string" && /^[0-9a-f-]{36}$/i.test(id)))].slice(0, 5) : (current.character_ids || []),
       status: nextStatus,
       version: current.version + 1,
       updated_by: auth.session.username,
