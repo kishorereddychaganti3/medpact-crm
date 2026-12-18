@@ -1,0 +1,107 @@
+import { getStudioSupabase, requireStudioAuth, sameOriginRequest } from "../../../../../lib/ask-content-studio-auth"
+export const runtime = "nodejs"
+export const dynamic = "force-dynamic"
+
+function extractText(data) {
+  if (typeof data.output_text === "string" && data.output_text.trim()) return data.output_text.trim()
+  for (const item of data.output || []) {
+    if (item.type !== "message") continue
+    for (const part of item.content || []) if (part.type === "output_text" && part.text) return part.text.trim()
+  }
+  return ""
+}
+
+export async function POST(request) {
+  const auth = requireStudioAuth(request)
+  if (auth.error) return auth.error
+  if (!sameOriginRequest(request)) return Response.json({ success: false, error: "Request origin could not be verified." }, { status: 403 })
+  try {
+    const body = await request.json()
+    const title = String(body.title || "").trim().slice(0, 220)
+    const topic = String(body.topic || "").trim().slice(0, 3000)
+    const language = ["English", "Telugu", "Hindi"].includes(body.language) ? body.language : "English"
+    const format = ["Reel", "Short video", "Carousel", "FAQ"].includes(body.format) ? body.format : "Reel"
+    const duration = Math.min(600, Math.max(15, Number(body.duration) || 60))
+    const audience = String(body.audience || "General public in India").trim().slice(0, 180)
+    const category = String(body.category || "General health").trim().slice(0, 100)
+    const sourceNotes = String(body.sourceNotes || "").trim().slice(0, 5000)
+    if (!title || !topic) return Response.json({ success: false, error: "Enter a script title and topic brief." }, { status: 400 })
+    if (!process.env.OPENAI_API_KEY) return Response.json({ success: false, error: "OPENAI_API_KEY is not configured." }, { status: 503 })
+
+    const prompt = `Create a patient-education ${format} script for Medpact.
+Title: ${title}
+Topic brief: ${topic}
+Category: ${category}
+Audience: ${audience}
+Language: ${language}
+Target duration: ${duration} seconds
+Source material supplied by editor: ${sourceNotes || "None supplied. Do not invent citations or evidence."}
+
+Return JSON only:
+{"title":"...","hook":"...","narration":"...","scenes":[{"scene_number":1,"visual_direction":"...","narration":"...","on_screen_text":"...","estimated_seconds":8}],"call_to_action":"...","medical_review_notes":"...","source_links":[]}
+
+Clinical safety rules:
+- This is general health education and healthcare navigation, not diagnosis or individualized medical advice.
+- Never prescribe, recommend, dose, start, stop or change medication.
+- Never tell viewers to delay urgent care. Where relevant, include appropriate emergency guidance.
+- Do not invent statistics, clinical recommendations, named studies, source titles or URLs.
+- If source material is absent or insufficient, keep clinical claims high-level and explicitly list facts that require verification by a qualified clinician in medical_review_notes.
+- Use plain, culturally sensitive language suitable for an Indian audience. Avoid fear, guarantees, cure claims and sensationalism.
+- The narration, hook, visual directions and on-screen text must all be in ${language}. JSON keys remain English.
+- Do not include identifiable patient information or depict a real patient.
+- Match the requested duration reasonably. Scenes should be concise and visually actionable.
+- Include a gentle call to action to consult a qualified healthcare professional when personal advice is needed.`
+
+    const upstream = await fetch("https://api.openai.com/v1/responses", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${process.env.OPENAI_API_KEY}` },
+      body: JSON.stringify({
+        model: process.env.MEDPACT_CONTENT_MODEL || process.env.MEDPACT_ASK_MODEL || "gpt-4o-mini",
+        instructions: "Return valid JSON only. Do not invent medical citations or claims.",
+        input: prompt,
+        text: { format: { type: "json_object" } },
+        max_output_tokens: 3500,
+        store: false
+      }),
+      signal: AbortSignal.timeout(60000)
+    })
+    const data = await upstream.json()
+    if (!upstream.ok) {
+      console.error("Content script AI error:", upstream.status, data?.error?.code || "unknown")
+      return Response.json({ success: false, error: "AI script generation failed. Please try again." }, { status: 502 })
+    }
+    let script
+    try { script = JSON.parse(extractText(data)) } catch { throw new Error("The AI returned an unreadable script.") }
+    if (!script.narration || !Array.isArray(script.scenes)) throw new Error("The generated script is incomplete.")
+
+    const db = getStudioSupabase()
+    const row = {
+      title: String(script.title || title).slice(0, 220),
+      category,
+      language,
+      format,
+      target_duration_seconds: duration,
+      audience,
+      hook: String(script.hook || "").slice(0, 1200),
+      narration: String(script.narration).slice(0, 20000),
+      scenes: script.scenes.slice(0, 40),
+      call_to_action: String(script.call_to_action || "").slice(0, 1200),
+      medical_review_notes: String(script.medical_review_notes || "Clinical review required before publication.").slice(0, 5000),
+      source_links: Array.isArray(script.source_links) ? script.source_links : [],
+      status: "draft",
+      version: 1,
+      created_by: auth.session.username,
+      updated_by: auth.session.username
+    }
+    const { data: saved, error } = await db.from("ask_content_scripts").insert(row).select("*").single()
+    if (error) throw error
+    const { error: versionError } = await db.from("ask_content_script_versions").insert({
+      script_id: saved.id, version: 1, snapshot: saved, changed_by: auth.session.username, change_note: "AI-generated first draft"
+    })
+    if (versionError) console.error("Content script version snapshot failed:", versionError.message)
+    return Response.json({ success: true, script: saved }, { status: 201 })
+  } catch (error) {
+    console.error("Content script generation:", error?.message || "unknown")
+    return Response.json({ success: false, error: error?.message || "Unable to generate script." }, { status: 500 })
+  }
+}
