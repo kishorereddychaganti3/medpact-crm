@@ -8,6 +8,8 @@ import Sidebar from "./sidebar"
 export default function ClientLayout({ children }) {
   const router = useRouter()
   const pathname = usePathname()
+  // Content Studio owns its authentication; keep it outside the legacy CRM guard.
+  const isContentStudio = pathname === "/studio" || pathname.startsWith("/studio/")
   const [checked, setChecked] = useState(false)
 
   useEffect(() => {
@@ -16,10 +18,6 @@ export default function ClientLayout({ children }) {
     const isMedicalSite = host === "care.medpact.in"
     const isAskSite = host === "ask.medpact.in"
     const isBlogSite = host === "blog.medpact.in"
-    // Content Studio has its own authentication and must not be intercepted
-    // by the legacy CRM dashboard login guard.
-    const isContentStudio = pathname === "/studio" || pathname.startsWith("/studio/")
-
     const isRecruitmentSite =
       host === "www.medpact.in" ||
       host === "medpact.in" ||
