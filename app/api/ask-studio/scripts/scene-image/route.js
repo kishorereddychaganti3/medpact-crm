@@ -74,7 +74,7 @@ export async function POST(request) {
     ).slice(0, MAX_REFERENCE_IMAGES)
 
     const form = new FormData()
-    form.append("model", process.env.MEDPACT_IMAGE_MODEL || "gpt-image-1")
+    form.append("model", process.env.MEDPACT_IMAGE_MODEL || "gpt-image-2")
     form.append("prompt", scenePrompt(script, scene, relevantCast))
     form.append("size", "1024x1536")
     form.append("quality", "medium")
