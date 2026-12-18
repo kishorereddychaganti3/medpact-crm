@@ -39,7 +39,12 @@ export default function StudioSectionPage() {
   async function api(url, options = {}) {
     const response = await fetch(url, { cache: "no-store", ...options })
     const data = await response.json()
-    if (!response.ok) throw new Error(data.error || "Request failed.")
+    if (!response.ok) {
+      const details = Array.isArray(data.validation_issues) && data.validation_issues.length
+        ? `\n\nWhat needs fixing:\n• ${data.validation_issues.join("\n• ")}`
+        : ""
+      throw new Error((data.error || "Request failed.") + details)
+    }
     return data
   }
 
