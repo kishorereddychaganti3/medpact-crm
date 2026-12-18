@@ -35,7 +35,7 @@ function validateGeneratedScript(script, { title, topic, category, sourceNotes =
     const clinicalText = (Array.isArray(script.scenes) ? script.scenes.flatMap(scene => [
       scene.narration, scene.on_screen_text, scene.visual_direction
     ]) : []).filter(Boolean).join(" ");
-    const numericClinicalExpressions = clinicalText.match(/\\b\\d+(?:[.,]\\d+)?\\s*(?:g\\s*\\/\\s*d[lL]|mg\\s*\\/\\s*d[lL]|mmol\\s*\\/\\s*[lL]|µ?mol\\s*\\/\\s*[lL]|mEq\\s*\\/\\s*[lL]|IU\\s*\\/\\s*[lL]|U\\s*\\/\\s*[lL]|%|\\b(?:ng|pg|mcg|µg|mmol|mg|g|ml|mL)\\b)/gi) || [];
+    const numericClinicalExpressions = clinicalText.match(/\b\d+(?:[.,]\d+)?\s*(?:g\s*\/\s*d[lL]|mg\s*\/\s*d[lL]|mmol\s*\/\s*[lL]|µ?mol\s*\/\s*[lL]|mEq\s*\/\s*[lL]|IU\s*\/\s*[lL]|U\s*\/\s*[lL]|%|\b(?:ng|pg|mcg|µg|mmol|mg|g|ml|mL)\b)/gi) || [];
     const unsupportedMeasurements = numericClinicalExpressions.filter(value => !String(sourceNotes || "").toLowerCase().includes(value.toLowerCase()));
     if (unsupportedMeasurements.length) checks.push({
       key: "unsupported_clinical_values",
