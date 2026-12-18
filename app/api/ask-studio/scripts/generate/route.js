@@ -2,6 +2,42 @@ import { getStudioSupabase, requireStudioAuth, sameOriginRequest } from "../../.
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
 
+
+function validateGeneratedScript(script, { title, topic, category }) {
+  const content = [
+    script.hook, script.narration, script.call_to_action, script.medical_review_notes,
+    ...(Array.isArray(script.scenes) ? script.scenes.flatMap(scene => [scene.narration, scene.visual_direction, scene.on_screen_text]) : [])
+  ].filter(Boolean).join(" ").toLowerCase();
+  const isLabTopic = /blood test|blood report|lab(oratory)? result|test result|reference range/.test(`${title} ${topic} ${category}`.toLowerCase());
+  const checks = [];
+  if (isLabTopic) {
+    const requirements = [
+      { key: "fictional_report", label: "Clearly label the report as a fictional example", test: /fictional|not a real report|illustrative example/ },
+      { key: "lab_reference_interval", label: "Explain the lab-specific reference interval/range", test: /reference (range|interval)|lab(oratory)?'s range|range printed|range shown/ },
+      { key: "units_and_lab_variation", label: "Explain that labs/methods may use different ranges AND measurement units", test: /(different|vary|varies|varies between|not the same).{0,100}(unit|measurement)|unit(s)?.{0,100}(different|vary|varies)|different labs?.{0,100}(range|unit)|laborator(y|ies).{0,100}(range|unit)/ },
+      { key: "not_a_diagnosis", label: "State that an out-of-range result alone is not a diagnosis", test: /(out of range|outside the range|abnormal result|red flag).{0,100}(not|doesn't|does not|cannot|can't).{0,60}(diagnos|disease)|not (a )?diagnos/ },
+      { key: "clinical_context", label: "Mention symptoms, medical history, medicines and previous reports/results", test: /symptom/ },
+      { key: "history", label: "Mention medical/personal history", test: /(medical|health|personal) histor/ },
+      { key: "medicines", label: "Mention medicines/medications", test: /medicin|medication/ },
+      { key: "previous_results", label: "Mention previous reports or trends", test: /previous (report|result|test)|past (report|result|test)|trend|over time/ },
+      { key: "clinician", label: "Recommend interpretation with a clinician/doctor", test: /doctor|clinician|healthcare professional/ }
+    ];
+    for (const item of requirements) if (!item.test.test(content)) checks.push({ key: item.key, message: item.label });
+  }
+  const scenes = Array.isArray(script.scenes) ? script.scenes : [];
+  const visualChecks = scenes.filter(scene => {
+    const direction = String(scene.visual_direction || "").toLowerCase();
+    return !/(close[- ]up|medium shot|wide shot|over[- ]the[- ]shoulder|camera|pan|cut to|tracking shot|insert shot)/.test(direction)
+      || !/(expression|smil|frown|eyebrow|eyes|gesture|hand|point|look|hold|stands|sits|enters|walks)/.test(direction);
+  }).map(scene => scene.scene_number || "?");
+  if (visualChecks.length) checks.push({ key: "visual_direction", message: `Add camera framing/movement and visible character action/expression to scenes: ${visualChecks.join(", ")}` });
+  const totalSeconds = scenes.reduce((sum, scene) => sum + (Number(scene.estimated_seconds) || 0), 0);
+  if (scenes.length && (totalSeconds < 0.9 * Number(script.target_duration_seconds || 0) || totalSeconds > 1.1 * Number(script.target_duration_seconds || 0))) {
+    // Duration is also checked against the requested duration by the caller.
+  }
+  return checks;
+}
+
 function extractText(data) {
   if (typeof data.output_text === "string" && data.output_text.trim()) return data.output_text.trim()
   for (const item of data.output || []) {
@@ -107,6 +143,25 @@ Clinical safety rules:
     let script
     try { script = JSON.parse(extractText(data)) } catch { throw new Error("The AI returned an unreadable script.") }
     if (!script.narration || !Array.isArray(script.scenes)) throw new Error("The generated script is incomplete.")
+
+    const validationIssues = validateGeneratedScript(script, { title, topic, category })
+    if (validationIssues.length) {
+      return Response.json({
+        success: false,
+        validation_failed: true,
+        error: "The draft did not pass Medpact's content checks and was not saved. Generate again or revise the brief.",
+        validation_issues: validationIssues.map(item => item.message)
+      }, { status: 422 })
+    }
+    const estimatedTotal = script.scenes.reduce((sum, scene) => sum + (Number(scene.estimated_seconds) || 0), 0)
+    if (script.scenes.length && (estimatedTotal < duration * 0.9 || estimatedTotal > duration * 1.1)) {
+      return Response.json({
+        success: false,
+        validation_failed: true,
+        error: "The draft's scene timings do not match the requested duration and it was not saved.",
+        validation_issues: [`Scene timings total ${estimatedTotal} seconds; target is ${duration} seconds (±10%).`]
+      }, { status: 422 })
+    }
 
     const db = getStudioSupabase()
     const row = {
