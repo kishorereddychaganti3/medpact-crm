@@ -59,6 +59,48 @@ function validateGeneratedScript(script, { title, topic, category, sourceNotes =
   return checks;
 }
 
+function ensureLabSafetyStatements(script, { title, topic, category, language }) {
+  const isLabTopic = /blood test|blood report|lab(oratory)? result|test result|reference range/.test(`${title} ${topic} ${category}`.toLowerCase());
+  if (!isLabTopic || !Array.isArray(script.scenes) || !script.scenes.length) return script;
+
+  const allText = [
+    script.hook, script.narration, script.call_to_action,
+    ...script.scenes.flatMap(scene => [scene.narration, scene.on_screen_text, scene.visual_direction])
+  ].filter(Boolean).join(" ").toLowerCase();
+
+  let diagnosisLine = "";
+  let previousLine = "";
+  if (language === "Telugu") {
+    diagnosisLine = "రిపోర్టులో ఫలితం సాధారణ పరిధికి బయట ఉందని మాత్రమే చూసి వ్యాధి నిర్ధారణ చేయలేం.";
+    previousLine = "డాక్టర్ మీ లక్షణాలు, వైద్య చరిత్ర, ప్రస్తుతం వాడుతున్న మందులు, గత రిపోర్టులు మరియు కాలక్రమంలో వచ్చిన మార్పులను కూడా పరిశీలిస్తారు.";
+  } else if (language === "Hindi") {
+    diagnosisLine = "सिर्फ़ रिपोर्ट में परिणाम सामान्य सीमा से बाहर होने का मतलब यह नहीं कि बीमारी का निदान हो गया है।";
+    previousLine = "डॉक्टर आपके लक्षणों, मेडिकल इतिहास, मौजूदा दवाओं और पिछली रिपोर्टों या समय के साथ आए बदलावों को भी देखते हैं।";
+  } else {
+    diagnosisLine = "An out-of-range result by itself is not a diagnosis.";
+    previousLine = "Your doctor also considers your symptoms, medical history, current medicines, and previous reports or trends over time.";
+  }
+
+  const missingDiagnosis = language === "English"
+    ? !/(out of range|outside the range|out.of.range).{0,120}(not|doesn't|does not|cannot|can't).{0,80}(diagnos|disease)|not (a )?diagnos/.test(allText)
+    : !allText.includes(diagnosisLine.toLowerCase());
+  const missingPrevious = language === "English"
+    ? !/(previous|past|earlier|prior).{0,50}(reports?|results?|tests?)|trends?|over time/.test(allText)
+    : !allText.includes(previousLine.toLowerCase());
+
+  if (missingDiagnosis || missingPrevious) {
+    const targetScene = [...script.scenes].reverse().find(scene =>
+      /doctor|dr\.?|clinician/i.test(`${scene.character_name || ""} ${scene.speaker || ""}`)
+    ) || script.scenes[script.scenes.length - 1];
+    const additions = [];
+    if (missingDiagnosis) additions.push(diagnosisLine);
+    if (missingPrevious) additions.push(previousLine);
+    targetScene.narration = [String(targetScene.narration || "").trim(), ...additions].filter(Boolean).join(" ");
+    script.scenes = script.scenes;
+  }
+  return script;
+}
+
 function extractText(data) {
   if (typeof data.output_text === "string" && data.output_text.trim()) return data.output_text.trim()
   for (const item of data.output || []) {
@@ -210,6 +252,11 @@ Clinical safety rules:
         console.error("Content script repair failed:", repairResponse.status, repairData?.error?.code || "unknown")
       }
     }
+    // Deterministically add the two essential lab-safety statements if the model omits them.
+    // This avoids rejecting an otherwise usable script for a wording omission.
+    script = ensureLabSafetyStatements(script, { title, topic, category, language });
+    validationIssues = validateGeneratedScript(script, { title, topic, category, sourceNotes, targetDuration: duration });
+
     if (validationIssues.length) {
       return Response.json({
         success: false,
