@@ -75,7 +75,9 @@ Clinical safety rules:
     if (!script.narration || !Array.isArray(script.scenes)) throw new Error("The generated script is incomplete.")
 
     const db = getStudioSupabase()
+    const topicId = typeof body.topicId === "string" && /^[0-9a-f-]{36}$/i.test(body.topicId) ? body.topicId : null
     const row = {
+      topic_id: topicId,
       title: String(script.title || title).slice(0, 220),
       category,
       language,
