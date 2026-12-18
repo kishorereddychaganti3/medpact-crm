@@ -210,7 +210,7 @@ export default function StudioSectionPage({ params }) {
             <div className="form-action"><button disabled={busy}>{busy ? "Generating…" : "Generate script with OpenAI"}</button></div>
           </form>
         </section>
-        {editingScript && <ScriptEditor script={editingScript} setScript={setEditingScript} characters={characters} onSave={saveScript} busy={busy} />}
+        {editingScript && <ScriptEditor script={editingScript} setScript={setEditingScript} characters={characters} onSave={saveScript} busy={busy} reviewNotes={reviewNotes} setReviewNotes={setReviewNotes} history={history} />}
         <div className="list-heading"><h2>Recent scripts</h2><span>{scripts.length} scripts</span></div>
         <div className="card-list">{scripts.map(script => <article className="item-card compact" key={script.id}>
           <div className="item-meta">{script.category} · {script.language} · {script.format} <span className={`status ${script.status}`}>{script.status}</span></div>
@@ -261,14 +261,24 @@ export default function StudioSectionPage({ params }) {
 }
 
 function ScriptEditor({ script, setScript, characters, onSave, busy, reviewNotes, setReviewNotes, history }) {
+  const [scenesText, setScenesText] = useState(JSON.stringify(script.scenes || [], null, 2))
+  const [sceneError, setSceneError] = useState("")
+  useEffect(() => { setScenesText(JSON.stringify(script.scenes || [], null, 2)); setSceneError("") }, [script.id, script.version])
   const update = (key, value) => setScript(current => ({ ...current, [key]: value }))
-  const scenesText = JSON.stringify(script.scenes || [], null, 2)
+  function commitScenes() {
+    try {
+      const parsed = JSON.parse(scenesText)
+      if (!Array.isArray(parsed)) throw new Error("Scenes must be a JSON array.")
+      update("scenes", parsed.slice(0, 40))
+      setSceneError("")
+    } catch (err) { setSceneError(err.message || "Invalid scenes JSON.") }
+  }
   return <section className="panel editor">
     <div className="list-heading"><div><h2>Edit: {script.title}</h2><p className="muted">Version {script.version} · {script.language} · {script.status}</p></div><button className="outline" onClick={() => setScript(null)}>Close editor</button></div>
     <label>Title<input value={script.title || ""} onChange={e => update("title", e.target.value)} /></label>
     <label>Opening hook<textarea rows="2" value={script.hook || ""} onChange={e => update("hook", e.target.value)} /></label>
     <label>Full narration<textarea rows="8" value={script.narration || ""} onChange={e => update("narration", e.target.value)} /></label>
-    <label>Scenes (JSON)<textarea rows="8" value={scenesText} onChange={e => { try { update("scenes", JSON.parse(e.target.value)) } catch { /* retain the last valid scene structure while editing */ } }} /></label>
+    <label>Scenes (JSON)<textarea rows="8" value={scenesText} onChange={e => setScenesText(e.target.value)} onBlur={commitScenes} />{sceneError && <span className="scene-error">{sceneError}</span>}</label>
     <label>Call to action<textarea rows="2" value={script.call_to_action || ""} onChange={e => update("call_to_action", e.target.value)} /></label>
     <label>Medical review notes<textarea rows="3" value={script.medical_review_notes || ""} onChange={e => update("medical_review_notes", e.target.value)} /></label>
     <label>Assign recurring character<select value={script.character_id || ""} onChange={e => update("character_id", e.target.value)}><option value="">No character assigned</option>{characters.map(character => <option key={character.id} value={character.id}>{character.name} · {character.status}</option>)}</select></label>
@@ -329,6 +339,6 @@ button.danger{background:transparent;color:#ffb4aa;border-color:rgba(255,180,170
 .editor .list-heading{margin:0 0 6px}
 .history{border-top:1px solid rgba(176,224,209,.12);padding-top:15px;margin-top:12px}
 .history h3{font-size:12px;color:#9bdcc9}
-.history p{font-size:10px;color:#8fa9a3;line-height:1.6}
+.history p{font-size:10px;color:#8fa9a3;line-height:1.6}.scene-error{color:#ffb4aa;font-size:10px}
 @media(max-width:700px){.studio-section{padding:22px 15px 40px}.section-top{align-items:flex-start;flex-direction:column}h1{font-size:29px}.form-grid{grid-template-columns:1fr}.wide{grid-column:auto}.panel{padding:17px}.list-heading{align-items:flex-start}}
 `
