@@ -115,3 +115,22 @@ grant all on table
   public.ask_content_script_versions,
   public.ask_content_approvals
 to service_role;
+
+
+-- Private character reference-image storage. Only server-side service-role
+-- endpoints upload files and issue short-lived signed preview URLs.
+alter table public.ask_content_characters
+  add column if not exists reference_image_path text;
+
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values (
+  'ask-content-characters',
+  'ask-content-characters',
+  false,
+  8388608,
+  array['image/png','image/jpeg','image/webp']
+)
+on conflict (id) do update set
+  public = false,
+  file_size_limit = 8388608,
+  allowed_mime_types = array['image/png','image/jpeg','image/webp'];
