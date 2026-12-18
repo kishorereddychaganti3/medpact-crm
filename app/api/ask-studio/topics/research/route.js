@@ -51,8 +51,9 @@ Rules:
         max_tool_calls: 4,
         instructions: "Return a valid JSON object only. Never invent medical evidence or citations.",
         input: prompt,
-        text: { format: { type: "json_object" } },
-        max_output_tokens: 1800,
+        // Responses web_search is incompatible with JSON mode. Require JSON in
+        // the prompt and parse/validate the returned text below instead.
+        max_output_tokens: 2200,
         store: false
       }),
       signal: AbortSignal.timeout(45000)
