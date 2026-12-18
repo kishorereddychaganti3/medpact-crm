@@ -326,7 +326,7 @@ function ScriptEditor({ script, setScript, characters, onSave, busy, reviewNotes
       <div className="scene-grid">
         {(script.scenes || []).map((scene, index) => <article className="scene-visual-card" key={scene.scene_number || index}>
           <div className="scene-visual-head"><b>Scene {scene.scene_number || index + 1}</b><span>{scene.character_name || scene.speaker || "Scene"}</span></div>
-          {scene.generated_image_url ? <img className="scene-generated-image" src={scene.generated_image_url} alt={`Generated visual for scene ${scene.scene_number || index + 1}`} /> : <div className="scene-image-placeholder">No visual generated yet</div>}
+          {scene.generated_image_url ? <img className="scene-generated-image" style={{ display: "block", width: "100%", maxWidth: "420px", height: "auto", aspectRatio: "2 / 3", objectFit: "contain", objectPosition: "center", margin: "0 auto", background: "#06151b" }} src={scene.generated_image_url} alt={`Generated visual for scene ${scene.scene_number || index + 1}`} /> : <div className="scene-image-placeholder">No visual generated yet</div>}
           <p>{scene.visual_direction || scene.narration || "No scene description."}</p>
           <button type="button" className="outline" disabled={sceneBusy === (scene.scene_number || index + 1) || busy} onClick={async () => {
             const number = Number(scene.scene_number || index + 1)
