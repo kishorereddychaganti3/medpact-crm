@@ -25,12 +25,14 @@ export async function POST(request) {
     const audience = String(body.audience || "General public in India").trim().slice(0, 180)
     const category = String(body.category || "General health").trim().slice(0, 100)
     const sourceNotes = String(body.sourceNotes || "").trim().slice(0, 5000)
-    const topicId = typeof body.topicId === "string" && /^[0-9a-f-]{36}$/i.test(body.topicId) ? body.topicId : null
+    const requestedTopicId = typeof body.topicId === "string" && /^[0-9a-f-]{36}$/i.test(body.topicId) ? body.topicId : null
+    let topicId = null
     let inheritedSourceLinks = []
     let savedTopicContext = ""
-    if (topicId) {
-      const { data: savedTopic } = await getStudioSupabase().from("ask_content_topics").select("title,brief,research_notes,source_links").eq("id", topicId).maybeSingle()
+    if (requestedTopicId) {
+      const { data: savedTopic } = await getStudioSupabase().from("ask_content_topics").select("id,title,brief,research_notes,source_links").eq("id", requestedTopicId).maybeSingle()
       if (savedTopic) {
+        topicId = savedTopic.id
         savedTopicContext = JSON.stringify({ title: savedTopic.title, brief: savedTopic.brief, research_notes: savedTopic.research_notes })
         inheritedSourceLinks = Array.isArray(savedTopic.source_links) ? savedTopic.source_links : []
       }
