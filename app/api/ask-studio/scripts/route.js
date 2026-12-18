@@ -40,7 +40,11 @@ export async function PATCH(request) {
       title: typeof body.title === "string" ? body.title.trim().slice(0, 220) : current.title,
       hook: typeof body.hook === "string" ? body.hook.slice(0, 1200) : current.hook,
       narration: typeof body.narration === "string" ? body.narration.slice(0, 20000) : current.narration,
-      scenes: Array.isArray(body.scenes) ? body.scenes.slice(0, 40) : current.scenes,
+      scenes: Array.isArray(body.scenes) ? body.scenes.slice(0, 40).map((scene) => {
+        if (!scene || typeof scene !== "object" || Array.isArray(scene)) return scene
+        const { generated_image_url, ...storedScene } = scene
+        return storedScene
+      }) : current.scenes,
       call_to_action: typeof body.call_to_action === "string" ? body.call_to_action.slice(0, 1200) : current.call_to_action,
       medical_review_notes: typeof body.medical_review_notes === "string" ? body.medical_review_notes.slice(0, 5000) : current.medical_review_notes,
       character_id: body.character_id === null || typeof body.character_id === "string" ? body.character_id : current.character_id,
