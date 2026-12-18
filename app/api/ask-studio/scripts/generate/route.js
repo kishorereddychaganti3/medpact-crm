@@ -25,6 +25,16 @@ export async function POST(request) {
     const audience = String(body.audience || "General public in India").trim().slice(0, 180)
     const category = String(body.category || "General health").trim().slice(0, 100)
     const sourceNotes = String(body.sourceNotes || "").trim().slice(0, 5000)
+    const topicId = typeof body.topicId === "string" && /^[0-9a-f-]{36}$/i.test(body.topicId) ? body.topicId : null
+    let inheritedSourceLinks = []
+    let savedTopicContext = ""
+    if (topicId) {
+      const { data: savedTopic } = await getStudioSupabase().from("ask_content_topics").select("title,brief,research_notes,source_links").eq("id", topicId).maybeSingle()
+      if (savedTopic) {
+        savedTopicContext = JSON.stringify({ title: savedTopic.title, brief: savedTopic.brief, research_notes: savedTopic.research_notes })
+        inheritedSourceLinks = Array.isArray(savedTopic.source_links) ? savedTopic.source_links : []
+      }
+    }
     if (!title || !topic) return Response.json({ success: false, error: "Enter a script title and topic brief." }, { status: 400 })
     if (!process.env.OPENAI_API_KEY) return Response.json({ success: false, error: "OPENAI_API_KEY is not configured." }, { status: 503 })
 
@@ -35,7 +45,7 @@ Category: ${category}
 Audience: ${audience}
 Language: ${language}
 Target duration: ${duration} seconds
-Source material supplied by editor: ${sourceNotes || "None supplied. Do not invent citations or evidence."}
+Source material supplied by editor: ${sourceNotes || "None supplied. Do not invent citations or evidence."}\nSaved topic research context: ${savedTopicContext || "No saved research topic linked."}
 
 Return JSON only:
 {"title":"...","hook":"...","narration":"...","scenes":[{"scene_number":1,"visual_direction":"...","narration":"...","on_screen_text":"...","estimated_seconds":8}],"call_to_action":"...","medical_review_notes":"...","source_links":[]}
@@ -75,7 +85,6 @@ Clinical safety rules:
     if (!script.narration || !Array.isArray(script.scenes)) throw new Error("The generated script is incomplete.")
 
     const db = getStudioSupabase()
-    const topicId = typeof body.topicId === "string" && /^[0-9a-f-]{36}$/i.test(body.topicId) ? body.topicId : null
     const row = {
       topic_id: topicId,
       title: String(script.title || title).slice(0, 220),
@@ -89,7 +98,7 @@ Clinical safety rules:
       scenes: script.scenes.slice(0, 40),
       call_to_action: String(script.call_to_action || "").slice(0, 1200),
       medical_review_notes: String(script.medical_review_notes || "Clinical review required before publication.").slice(0, 5000),
-      source_links: Array.isArray(script.source_links) ? script.source_links : [],
+      source_links: [...inheritedSourceLinks, ...(Array.isArray(script.source_links) ? script.source_links : [])].filter((item, index, all) => item?.url && all.findIndex(other => other?.url === item.url) === index),
       status: "draft",
       version: 1,
       created_by: auth.session.username,
