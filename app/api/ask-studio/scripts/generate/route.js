@@ -104,6 +104,8 @@ Clinical safety rules:
     const db = getStudioSupabase()
     const row = {
       topic_id: topicId,
+      character_id: cast[0]?.id || null,
+      character_ids: cast.map(character => character.id),
       title: String(script.title || title).slice(0, 220),
       category,
       language,
