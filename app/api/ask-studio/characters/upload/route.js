@@ -3,7 +3,7 @@ import { getStudioSupabase, requireStudioAuth, sameOriginRequest } from "../../.
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
 
-const MAX_BYTES = 8 * 1024 * 1024
+const MAX_BYTES = 4 * 1024 * 1024
 const TYPES = new Set(["image/png", "image/jpeg", "image/webp"])
 
 export async function POST(request) {
@@ -15,7 +15,7 @@ export async function POST(request) {
     const file = form.get("file")
     if (!file || typeof file.arrayBuffer !== "function") return Response.json({ success: false, error: "Choose a PNG, JPG or WebP image." }, { status: 400 })
     if (!TYPES.has(file.type)) return Response.json({ success: false, error: "Only PNG, JPG and WebP images are supported." }, { status: 415 })
-    if (file.size < 1 || file.size > MAX_BYTES) return Response.json({ success: false, error: "The image must be smaller than 8 MB." }, { status: 413 })
+    if (file.size < 1 || file.size > MAX_BYTES) return Response.json({ success: false, error: "The image must be smaller than 4 MB." }, { status: 413 })
 
     const extension = file.type === "image/jpeg" ? "jpg" : file.type.split("/")[1]
     const path = `${auth.session.username}/${crypto.randomUUID()}.${extension}`
