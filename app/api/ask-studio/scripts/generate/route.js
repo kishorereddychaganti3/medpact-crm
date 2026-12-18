@@ -27,7 +27,10 @@ function validateGeneratedScript(script, { title, topic, category }) {
       { key: "previous_results", label: "Mention previous reports or trends", test: /previous (report|result|test)|past (report|result|test)|trend|over time/ },
       { key: "clinician", label: "Recommend interpretation with a clinician/doctor", test: /doctor|clinician|healthcare professional/ }
     ];
-    for (const item of requirements) if (!item.test.test(content)) checks.push({ key: item.key, message: item.label });
+    for (const item of requirements) {
+      const passed = item.test instanceof RegExp ? item.test.test(content) : Boolean(item.test);
+      if (!passed) checks.push({ key: item.key, message: item.label });
+    }
   }
   const scenes = Array.isArray(script.scenes) ? script.scenes : [];
   const visualChecks = scenes.filter(scene => {
