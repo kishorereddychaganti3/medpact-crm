@@ -12,7 +12,7 @@ function validateGeneratedScript(script, { title, topic, category }) {
   const checks = [];
   if (isLabTopic) {
     const requirements = [
-      { key: "fictional_report", label: "Clearly label the report as a fictional example", test: /fictional|not a real report|illustrative example/ },
+      { key: "fictional_report", label: "Clearly label the report as a fictional example", test: /fictional|not a real report|illustrative example|sample report|for demonstration only/ },
       { key: "lab_reference_interval", label: "Explain the lab-specific reference interval/range", test: /reference (range|interval)|lab(oratory)?'s range|range printed|range shown/ },
       { key: "units_and_lab_variation", label: "Explain that labs/methods may use different ranges AND measurement units", test: /(different|vary|varies|varies between|not the same).{0,100}(unit|measurement)|unit(s)?.{0,100}(different|vary|varies)|different labs?.{0,100}(range|unit)|laborator(y|ies).{0,100}(range|unit)/ },
       { key: "not_a_diagnosis", label: "State that an out-of-range result alone is not a diagnosis", test: /(out of range|outside the range|abnormal result|red flag).{0,100}(not|doesn't|does not|cannot|can't).{0,60}(diagnos|disease)|not (a )?diagnos/ },
@@ -115,6 +115,8 @@ Clinical safety rules:
 - Use specific, natural dialogue that sounds like real Indian people speaking. Give each selected character a distinct voice and comic role; avoid generic filler, repeated reassurance, forced slang, and jokes that depend only on someone shouting or panicking.
 - Include at least two genuinely visual comedy beats where the format and topic allow it (for example, a comic reaction, prop, misunderstanding or visual reveal). Keep humour affectionate and never mock patients, symptoms, disability, age, body size, or medical conditions. Never make warning signs seem harmless.
 - Make every scene production-ready: identify which named character is visible, what they do, their expression/gesture, camera framing or movement, relevant props, and readable on-screen text. Keep each scene visually achievable; avoid multiple simultaneous locations or complicated action unless essential.
+- STRICT SCENE FORMAT: Every scene visual_direction must start with an explicit camera framing label (for example "Wide shot:", "Medium shot:", "Close-up:", or "Over-the-shoulder shot:") and then describe a named character visible action AND facial expression/gesture.
+- For lab-result topics, visibly write "FICTIONAL SAMPLE REPORT — NOT A REAL PATIENT" on the report or as on-screen text. Say in dialogue or narration: "An out-of-range result by itself is not a diagnosis." Explicitly name medical history, current medicines/medications, and previous reports/results or trends; do not rely on the vague word "context".
 - Medical teaching must answer the topic brief, not merely repeat a disclaimer. Explain the key concept in plain language, distinguish what is known from what needs clinician interpretation, and do not invent causes, thresholds, statistics, test results or universal rules. Avoid vague claims such as “stress or diet can cause odd results” unless the supplied sources specifically support the claim and it is accurately qualified.
 - For laboratory-result topics, explicitly cover ALL relevant points rather than compressing them into a vague reassurance: (1) show a fictional report and point to the result, unit and that laboratory’s own reference interval; (2) explain that laboratories and testing methods can use different reference intervals and measurement units, so viewers should not compare numbers without checking units and lab context; (3) explain that an out-of-range result alone does not establish a diagnosis; (4) explain that interpretation may require symptoms, medical history, medicines, previous reports/trends and clinician assessment. Do not fabricate patient values, diagnostic cut-offs, units, reference intervals or claim a particular cause. Do not suggest ignoring abnormal results or imply normal results rule out illness. If the requested duration is too short, simplify dialogue but preserve all four points through concise narration and visual labels.
 - Include one concise, natural call to action. Do not repeat the call to action in every scene.
@@ -144,12 +146,51 @@ Clinical safety rules:
     try { script = JSON.parse(extractText(data)) } catch { throw new Error("The AI returned an unreadable script.") }
     if (!script.narration || !Array.isArray(script.scenes)) throw new Error("The generated script is incomplete.")
 
-    const validationIssues = validateGeneratedScript(script, { title, topic, category })
+    let validationIssues = validateGeneratedScript(script, { title, topic, category })
+    if (validationIssues.length) {
+      const repairPrompt = "Revise the following Medpact healthcare video script. Return the COMPLETE corrected JSON object in the same schema, with no commentary.\n"
+        + "The previous draft failed these mandatory checks:\n" + validationIssues.map((item, index) => (index + 1) + ". " + item.message).join("\n") + "\n\n"
+        + "Mandatory corrections:\n"
+        + "- Visibly label the prop report: FICTIONAL SAMPLE REPORT — NOT A REAL PATIENT.\n"
+        + "- Clearly state: An out-of-range result by itself is not a diagnosis.\n"
+        + "- Explicitly mention symptoms, medical history, current medicines/medications, and previous reports/results or trends.\n"
+        + "- EVERY scene visual_direction must begin with a camera framing label (Wide shot:, Medium shot:, Close-up:, Over-the-shoulder shot:) and describe a named character action plus facial expression/gesture.\n"
+        + "- Preserve selected characters, humour, clinical safety, duration and required teaching points. Do not invent medical facts, values, units or reference intervals.\n"
+        + "- Never equate normal range with not dangerous. Keep scene timing within 10% of " + duration + " seconds.\n"
+        + "Original script JSON:\n" + JSON.stringify(script)
+      const repairResponse = await fetch("https://api.openai.com/v1/responses", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${process.env.OPENAI_API_KEY}` },
+        body: JSON.stringify({
+          model: process.env.MEDPACT_CONTENT_MODEL || process.env.MEDPACT_ASK_MODEL || "gpt-4o-mini",
+          instructions: "Return valid JSON only. Correct every listed validation failure. Do not invent medical citations or claims.",
+          input: repairPrompt,
+          text: { format: { type: "json_object" } },
+          max_output_tokens: 3500,
+          store: false
+        }),
+        signal: AbortSignal.timeout(60000)
+      })
+      const repairData = await repairResponse.json()
+      if (repairResponse.ok) {
+        try {
+          const repairedScript = JSON.parse(extractText(repairData))
+          if (repairedScript?.narration && Array.isArray(repairedScript.scenes)) {
+            script = repairedScript
+            validationIssues = validateGeneratedScript(script, { title, topic, category })
+          }
+        } catch (repairError) {
+          console.error("Content script repair parse failed:", repairError?.message || "unknown")
+        }
+      } else {
+        console.error("Content script repair failed:", repairResponse.status, repairData?.error?.code || "unknown")
+      }
+    }
     if (validationIssues.length) {
       return Response.json({
         success: false,
         validation_failed: true,
-        error: "The draft did not pass Medpact's content checks and was not saved. Generate again or revise the brief.",
+        error: "The draft did not pass Medpact content checks after an automatic correction attempt. It was not saved.",
         validation_issues: validationIssues.map(item => item.message)
       }, { status: 422 })
     }
