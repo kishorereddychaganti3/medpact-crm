@@ -3,7 +3,7 @@ export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
 
 
-function validateGeneratedScript(script, { title, topic, category, sourceNotes = "" }) {
+function validateGeneratedScript(script, { title, topic, category, sourceNotes = "", targetDuration = 0 }) {
   const content = [
     script.hook, script.narration, script.call_to_action, script.medical_review_notes,
     ...(Array.isArray(script.scenes) ? script.scenes.flatMap(scene => [scene.narration, scene.visual_direction, scene.on_screen_text]) : [])
@@ -50,8 +50,11 @@ function validateGeneratedScript(script, { title, topic, category, sourceNotes =
   }).map(scene => scene.scene_number || "?");
   if (visualChecks.length) checks.push({ key: "visual_direction", message: `Add camera framing/movement and visible character action/expression to scenes: ${visualChecks.join(", ")}` });
   const totalSeconds = scenes.reduce((sum, scene) => sum + (Number(scene.estimated_seconds) || 0), 0);
-  if (scenes.length && (totalSeconds < 0.9 * Number(script.target_duration_seconds || 0) || totalSeconds > 1.1 * Number(script.target_duration_seconds || 0))) {
-    // Duration is also checked against the requested duration by the caller.
+  if (scenes.length && targetDuration > 0 && (totalSeconds < targetDuration * 0.9 || totalSeconds > targetDuration * 1.1)) {
+    checks.push({
+      key: "scene_timing",
+      message: `Scene timings total ${totalSeconds} seconds; target is ${targetDuration} seconds (±10%). Adjust the scene estimated_seconds values so their sum is between ${Math.ceil(targetDuration * 0.9)} and ${Math.floor(targetDuration * 1.1)} seconds.`
+    });
   }
   return checks;
 }
@@ -164,7 +167,7 @@ Clinical safety rules:
     try { script = JSON.parse(extractText(data)) } catch { throw new Error("The AI returned an unreadable script.") }
     if (!script.narration || !Array.isArray(script.scenes)) throw new Error("The generated script is incomplete.")
 
-    let validationIssues = validateGeneratedScript(script, { title, topic, category, sourceNotes })
+    let validationIssues = validateGeneratedScript(script, { title, topic, category, sourceNotes, targetDuration: duration })
     if (validationIssues.length) {
       const repairPrompt = "Revise the following Medpact healthcare video script. Return the COMPLETE corrected JSON object in the same schema, with no commentary.\n"
         + "The previous draft failed these mandatory checks:\n" + validationIssues.map((item, index) => (index + 1) + ". " + item.message).join("\n") + "\n\n"
@@ -198,7 +201,7 @@ Clinical safety rules:
           const repairedScript = JSON.parse(extractText(repairData))
           if (repairedScript?.narration && Array.isArray(repairedScript.scenes)) {
             script = repairedScript
-            validationIssues = validateGeneratedScript(script, { title, topic, category, sourceNotes })
+            validationIssues = validateGeneratedScript(script, { title, topic, category, sourceNotes, targetDuration: duration })
           }
         } catch (repairError) {
           console.error("Content script repair parse failed:", repairError?.message || "unknown")
