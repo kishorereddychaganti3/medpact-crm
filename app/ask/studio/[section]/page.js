@@ -304,6 +304,7 @@ export default function StudioSectionPage() {
 function ScriptEditor({ script, setScript, characters, onSave, busy, reviewNotes, setReviewNotes, history }) {
   const [scenesText, setScenesText] = useState(JSON.stringify(script.scenes || [], null, 2))
   const [sceneError, setSceneError] = useState("")
+  const [sceneBusy, setSceneBusy] = useState(null)
   useEffect(() => { setScenesText(JSON.stringify(script.scenes || [], null, 2)); setSceneError("") }, [script.id, script.version])
   const update = (key, value) => setScript(current => ({ ...current, [key]: value }))
   function commitScenes() {
@@ -320,6 +321,30 @@ function ScriptEditor({ script, setScript, characters, onSave, busy, reviewNotes
     <label>Opening hook<textarea rows="2" value={script.hook || ""} onChange={e => update("hook", e.target.value)} /></label>
     <label>Full narration<textarea rows="8" value={script.narration || ""} onChange={e => update("narration", e.target.value)} /></label>
     <label>Scenes (JSON)<textarea rows="8" value={scenesText} onChange={e => setScenesText(e.target.value)} onBlur={commitScenes} />{sceneError && <span className="scene-error">{sceneError}</span>}</label>
+    <section className="scene-production">
+      <div className="list-heading"><div><h3>Scene visuals</h3><p className="muted">Generate one vertical image per scene. Approved character references are used to keep faces and wardrobe consistent.</p></div><span>{(script.scenes || []).filter(scene => scene.generated_image_path).length}/{(script.scenes || []).length} ready</span></div>
+      <div className="scene-grid">
+        {(script.scenes || []).map((scene, index) => <article className="scene-visual-card" key={scene.scene_number || index}>
+          <div className="scene-visual-head"><b>Scene {scene.scene_number || index + 1}</b><span>{scene.character_name || scene.speaker || "Scene"}</span></div>
+          {scene.generated_image_url ? <img className="scene-generated-image" src={scene.generated_image_url} alt={`Generated visual for scene ${scene.scene_number || index + 1}`} /> : <div className="scene-image-placeholder">No visual generated yet</div>}
+          <p>{scene.visual_direction || scene.narration || "No scene description."}</p>
+          <button type="button" className="outline" disabled={sceneBusy === (scene.scene_number || index + 1) || busy} onClick={async () => {
+            const number = Number(scene.scene_number || index + 1)
+            setSceneBusy(number); setSceneError("")
+            try {
+              const response = await fetch("/api/ask-studio/scripts/scene-image", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ scriptId: script.id, sceneNumber: number }) })
+              const result = await response.json()
+              if (!response.ok) throw new Error(result.error || "Unable to generate scene image.")
+              const nextScenes = (script.scenes || []).map((item, i) => (Number(item.scene_number || i + 1) === number ? result.scene : item))
+              setScript(current => ({ ...current, scenes: nextScenes }))
+              setScenesText(JSON.stringify(nextScenes, null, 2))
+            } catch (err) { setSceneError(err.message || "Scene image generation failed.") }
+            finally { setSceneBusy(null) }
+          }}>{sceneBusy === (scene.scene_number || index + 1) ? "Generating image…" : scene.generated_image_path ? "Regenerate image" : "Generate scene image"}</button>
+        </article>)}
+      </div>
+      {sceneError && <span className="scene-error">{sceneError}</span>}
+    </section>
     <label>Call to action<textarea rows="2" value={script.call_to_action || ""} onChange={e => update("call_to_action", e.target.value)} /></label>
     <label>Medical review notes<textarea rows="3" value={script.medical_review_notes || ""} onChange={e => update("medical_review_notes", e.target.value)} /></label>
     <label>Assign recurring characters (up to 5)<select multiple value={script.character_ids?.length ? script.character_ids : (script.character_id ? [script.character_id] : [])} onChange={e => { const ids = Array.from(e.target.selectedOptions).map(option => option.value).slice(0, 5); update("character_ids", ids); update("character_id", ids[0] || null) }}>{characters.filter(character => character.status !== "archived").map(character => <option key={character.id} value={character.id}>{character.name} · {character.status}</option>)}</select></label>
