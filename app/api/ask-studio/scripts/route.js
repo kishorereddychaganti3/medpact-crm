@@ -8,7 +8,15 @@ export async function GET(request) {
   try {
     const { data, error } = await getStudioSupabase().from("ask_content_scripts").select("*,ask_content_characters(id,name,role,status)").order("updated_at", { ascending: false }).limit(100)
     if (error) throw error
-    return Response.json({ success: true, scripts: data || [] })
+    const scripts = await Promise.all((data || []).map(async (script) => {
+      const scenes = Array.isArray(script.scenes) ? await Promise.all(script.scenes.map(async (scene) => {
+        if (!scene?.generated_image_path) return scene
+        const { data: signed } = await getStudioSupabase().storage.from("ask-content-scenes").createSignedUrl(scene.generated_image_path, 60 * 60)
+        return { ...scene, generated_image_url: signed?.signedUrl || null }
+      })) : []
+      return { ...script, scenes }
+    }))
+    return Response.json({ success: true, scripts })
   } catch (error) {
     console.error("Content scripts GET:", error?.message || "unknown")
     return Response.json({ success: false, error: "Unable to load scripts. Check that the Content Studio migration is applied." }, { status: 503 })
