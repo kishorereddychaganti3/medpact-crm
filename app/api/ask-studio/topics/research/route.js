@@ -59,11 +59,22 @@ Rules:
     })
     const data = await upstream.json()
     if (!upstream.ok) {
-      console.error("Content topic research AI error:", upstream.status, data?.error?.code || "unknown")
-      const detail = upstream.status === 400 || upstream.status === 404
-        ? "The configured research model may not support OpenAI web search. Set MEDPACT_CONTENT_RESEARCH_MODEL to a Responses API model with web_search access."
-        : "AI topic research failed. Please try again."
-      return Response.json({ success: false, error: detail }, { status: 502 })
+      const apiError = data?.error || {}
+      // Keep the diagnostic useful without ever logging API keys or request content.
+      console.error("Content topic research OpenAI rejection:", JSON.stringify({
+        status: upstream.status,
+        code: apiError.code || null,
+        type: apiError.type || null,
+        param: apiError.param || null,
+        message: typeof apiError.message === "string" ? apiError.message.slice(0, 700) : null,
+        model: researchModel
+      }))
+      const diagnostic = typeof apiError.message === "string" ? apiError.message.slice(0, 500) : ""
+      return Response.json({
+        success: false,
+        error: diagnostic || "OpenAI rejected the topic research request. Check the server logs for the API error code.",
+        code: apiError.code || "openai_request_rejected"
+      }, { status: 502 })
     }
     let parsed
     try { parsed = JSON.parse(extractText(data)) } catch { throw new Error("The AI returned an unreadable topic list.") }
