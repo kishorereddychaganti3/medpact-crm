@@ -5,7 +5,7 @@ import { useEffect, useState } from "react"
 const languages = ["English", "Telugu", "Hindi"]
 const formats = ["Reel", "Short video", "Carousel", "FAQ"]
 
-export default function StudioSectionPage({ params }) {
+export default function StudioSectionPage() {
   const [section, setSection] = useState("topics")
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
@@ -17,6 +17,7 @@ export default function StudioSectionPage({ params }) {
   const [topicForm, setTopicForm] = useState({ category: "General health", audience: "General public in India", language: "English", format: "Reel", count: "5" })
   const [scriptForm, setScriptForm] = useState({ title: "", topic: "", category: "General health", language: "English", format: "Reel", duration: "60", audience: "General public in India", sourceNotes: "", topicId: "" })
   const [characterForm, setCharacterForm] = useState({ name: "", role: "Health educator", description: "", personality: "", ageAppearance: "", face: "", hair: "", skinTone: "", wardrobe: "", colours: "", speakingStyle: "", referenceImage: "" })
+  const [editingCharacterId, setEditingCharacterId] = useState(null)
   const [editingScript, setEditingScript] = useState(null)
   const [reviewNotes, setReviewNotes] = useState("")
   const [history, setHistory] = useState({ versions: [], approvals: [] })
@@ -107,11 +108,26 @@ export default function StudioSectionPage({ params }) {
         voice_identity: { status: "to_be_assigned_in_milestone_2" },
         approved_variations: []
       }
-      const data = await api("/api/ask-studio/characters", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) })
-      setCharacters(current => [data.character, ...current])
+      const editing = Boolean(editingCharacterId)
+      if (editing) payload.id = editingCharacterId
+      const data = await api("/api/ask-studio/characters", { method: editing ? "PATCH" : "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) })
+      setCharacters(current => editing ? current.map(item => item.id === data.character.id ? data.character : item) : [data.character, ...current])
+      setEditingCharacterId(null)
       setCharacterForm({ name: "", role: "Health educator", description: "", personality: "", ageAppearance: "", face: "", hair: "", skinTone: "", wardrobe: "", colours: "", speakingStyle: "", referenceImage: "" })
-      setNotice("Character profile saved. Approve it after confirming the reference appearance.")
+      setNotice(editing ? "Character profile updated." : "Character profile saved. Approve it after confirming the reference appearance.")
     } catch (err) { setError(err.message) } finally { setBusy(false) }
+  }
+
+  function editCharacter(character) {
+    setEditingCharacterId(character.id)
+    setCharacterForm({
+      name: character.name || "", role: character.role || "Health educator", description: character.description || "",
+      personality: character.personality || "", ageAppearance: character.appearance?.age_appearance || "",
+      face: character.appearance?.face || "", hair: character.appearance?.hair || "", skinTone: character.appearance?.skin_tone || "",
+      wardrobe: character.wardrobe?.clothing || "", colours: character.wardrobe?.colours || "",
+      speakingStyle: character.speaking_style || "", referenceImage: character.reference_image_url || ""
+    })
+    window.scrollTo({ top: 0, behavior: "smooth" })
   }
 
   async function setCharacterStatus(character, status) {
@@ -236,7 +252,7 @@ export default function StudioSectionPage({ params }) {
             <label>Signature colours<input value={characterForm.colours} onChange={e => setCharacterForm({ ...characterForm, colours: e.target.value })} /></label>
             <label>Speaking style<input value={characterForm.speakingStyle} onChange={e => setCharacterForm({ ...characterForm, speakingStyle: e.target.value })} /></label>
             <label className="wide">Reference image URL (HTTPS)<input type="url" value={characterForm.referenceImage} onChange={e => setCharacterForm({ ...characterForm, referenceImage: e.target.value })} placeholder="https://…" /></label>
-            <div className="form-action"><button disabled={busy}>{busy ? "Saving…" : "Save character profile"}</button></div>
+            <div className="form-action"><button disabled={busy}>{busy ? "Saving…" : editingCharacterId ? "Update character profile" : "Save character profile"}</button>{editingCharacterId && <button type="button" className="outline" onClick={() => { setEditingCharacterId(null); setCharacterForm({ name: "", role: "Health educator", description: "", personality: "", ageAppearance: "", face: "", hair: "", skinTone: "", wardrobe: "", colours: "", speakingStyle: "", referenceImage: "" }) }}>Cancel edit</button>}</div>
           </form>
         </section>
         <div className="list-heading"><h2>Character library</h2><span>{characters.length} characters</span></div>
@@ -244,7 +260,7 @@ export default function StudioSectionPage({ params }) {
           <div className="item-meta">{character.role} <span className={`status ${character.status}`}>{character.status}</span></div>
           <div className="character-row">{character.reference_image_url ? <img src={character.reference_image_url} alt={`${character.name} reference`} /> : <div className="avatar-placeholder">{character.name.slice(0,1).toUpperCase()}</div>}<div><h3>{character.name}</h3><p>{character.description || character.personality}</p></div></div>
           <div className="review-hint"><b>Identity:</b> {character.appearance?.age_appearance || "Age not set"} · {character.appearance?.face || "Facial details not set"} · {character.appearance?.hair || "Hair not set"}<br/><b>Wardrobe:</b> {character.wardrobe?.clothing || "Not set"} · {character.wardrobe?.colours || "Colours not set"}<br/><b>Voice:</b> To be assigned in Milestone 2.</div>
-          <div className="actions"><button disabled={busy || character.status === "approved"} onClick={() => setCharacterStatus(character, "approved")}>Approve identity</button><button className="outline" disabled={busy} onClick={() => setCharacterStatus(character, "draft")}>Return to draft</button><button className="quiet" disabled={busy} onClick={() => setCharacterStatus(character, "archived")}>Archive</button></div>
+          <div className="actions"><button className="outline" onClick={() => editCharacter(character)}>Edit identity</button><button disabled={busy || character.status === "approved"} onClick={() => setCharacterStatus(character, "approved")}>Approve identity</button><button className="outline" disabled={busy} onClick={() => setCharacterStatus(character, "draft")}>Return to draft</button><button className="quiet" disabled={busy} onClick={() => setCharacterStatus(character, "archived")}>Archive</button></div>
         </article>)}</div>
       </>}
 
