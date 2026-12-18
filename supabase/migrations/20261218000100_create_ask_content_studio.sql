@@ -96,3 +96,22 @@ alter table public.ask_content_approvals enable row level security;
 
 -- No anon/authenticated policies are created. The application accesses these
 -- tables only from server routes using SUPABASE_SERVICE_ROLE_KEY.
+
+
+-- Restrict direct Data API access. Only the trusted server-side service role
+-- should access these workspace tables.
+revoke all on table
+  public.ask_content_topics,
+  public.ask_content_characters,
+  public.ask_content_scripts,
+  public.ask_content_script_versions,
+  public.ask_content_approvals
+from anon, authenticated;
+
+grant all on table
+  public.ask_content_topics,
+  public.ask_content_characters,
+  public.ask_content_scripts,
+  public.ask_content_script_versions,
+  public.ask_content_approvals
+to service_role;
