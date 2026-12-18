@@ -1,11 +1,13 @@
 "use client"
 
 import { useEffect, useState } from "react"
+import { useParams } from "next/navigation"
 
 const languages = ["English", "Telugu", "Hindi"]
 const formats = ["Reel", "Short video", "Carousel", "FAQ"]
 
 export default function StudioSectionPage() {
+  const routeParams = useParams()
   const [section, setSection] = useState("topics")
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
@@ -23,14 +25,16 @@ export default function StudioSectionPage() {
   const [history, setHistory] = useState({ versions: [], approvals: [] })
 
   useEffect(() => {
-    const value = window.location.pathname.split("/").filter(Boolean).pop()
-    setSection(["topics", "scripts", "characters", "library"].includes(value) ? value : "topics")
+    const value = routeParams?.section
+    const nextSection = ["topics", "scripts", "characters", "library"].includes(value) ? value : "topics"
+    setSection(nextSection)
+    setEditingScript(null)
     const query = new URLSearchParams(window.location.search)
     const topic = query.get("topic") || ""
     const title = query.get("title") || ""
     const topicId = query.get("topicId") || ""
-    if (topic || title) setScriptForm(current => ({ ...current, topic, title, topicId }))
-  }, [])
+    if (nextSection === "scripts" && (topic || title)) setScriptForm(current => ({ ...current, topic, title, topicId }))
+  }, [routeParams?.section])
 
   async function api(url, options = {}) {
     const response = await fetch(url, { cache: "no-store", ...options })
