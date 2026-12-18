@@ -180,7 +180,7 @@ Clinical safety rules:
         + "- EVERY scene visual_direction must begin with a camera framing label (Wide shot:, Medium shot:, Close-up:, Over-the-shoulder shot:) and describe a named character action plus facial expression/gesture.\n"
         + "- Preserve selected characters, humour, clinical safety, duration and required teaching points. Do not invent medical facts, values, units or reference intervals.\n"        + "- Remove every unsupported numeric clinical value, test measurement, unit and numeric reference interval. If source notes do not explicitly supply the exact value and unit, use a non-numeric illustrative report instead.\\n"
 
-        + "- Never equate normal range with not dangerous. Keep scene timing within 10% of " + duration + " seconds.\n"
+        + "- Never equate normal range with not dangerous. Set scene estimated_seconds so their sum is between " + Math.ceil(duration * 0.9) + " and " + Math.floor(duration * 1.1) + " seconds (target " + duration + "). Adjust the scene timings, not by adding empty scenes.\n"
         + "Original script JSON:\n" + JSON.stringify(script)
       const repairResponse = await fetch("https://api.openai.com/v1/responses", {
         method: "POST",
