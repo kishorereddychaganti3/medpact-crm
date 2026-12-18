@@ -26,6 +26,7 @@ export async function POST(request) {
     const category = String(body.category || "General health").trim().slice(0, 100)
     const sourceNotes = String(body.sourceNotes || "").trim().slice(0, 5000)
     const requestedTopicId = typeof body.topicId === "string" && /^[0-9a-f-]{36}$/i.test(body.topicId) ? body.topicId : null
+    const requestedCharacterIds = Array.isArray(body.characterIds) ? [...new Set(body.characterIds.filter(id => typeof id === "string" && /^[0-9a-f-]{36}$/i.test(id)))].slice(0, 5) : []
     let topicId = null
     let inheritedSourceLinks = []
     let savedTopicContext = ""
@@ -38,6 +39,17 @@ export async function POST(request) {
       }
     }
     if (!title || !topic) return Response.json({ success: false, error: "Enter a script title and topic brief." }, { status: 400 })
+    let cast = []
+    if (requestedCharacterIds.length) {
+      const { data: selectedCast, error: castError } = await getStudioSupabase().from("ask_content_characters").select("id,name,role,description,personality,appearance,wardrobe,speaking_style,voice_identity,status,approved_variations").in("id", requestedCharacterIds).neq("status", "archived")
+      if (castError) throw castError
+      cast = selectedCast || []
+    }
+    const castContext = cast.length ? JSON.stringify(cast.map(character => ({
+      name: character.name, role: character.role, personality: character.personality, description: character.description,
+      fixed_appearance: character.appearance, fixed_wardrobe: character.wardrobe, speaking_style: character.speaking_style,
+      voice_identity: character.voice_identity, approved_variations: character.approved_variations
+    }))) : "No recurring characters selected; use scene-appropriate generic characters."
     if (!process.env.OPENAI_API_KEY) return Response.json({ success: false, error: "OPENAI_API_KEY is not configured." }, { status: 503 })
 
     const prompt = `Create a patient-education ${format} script for Medpact.
@@ -47,6 +59,7 @@ Category: ${category}
 Audience: ${audience}
 Language: ${language}
 Target duration: ${duration} seconds
+Selected recurring Medpact characters (preserve their identities, faces, hair, signature wardrobe and voice; do not swap traits): ${castContext}
 Source material supplied by editor: ${sourceNotes || "None supplied. Do not invent citations or evidence."}\nSaved topic research context: ${savedTopicContext || "No saved research topic linked."}
 
 Return JSON only:
@@ -62,7 +75,9 @@ Clinical safety rules:
 - The narration, hook, visual directions and on-screen text must all be in ${language}. JSON keys remain English.
 - Do not include identifiable patient information or depict a real patient.
 - Match the requested duration reasonably. Scenes should be concise and visually actionable.
-- Include a gentle call to action to consult a qualified healthcare professional when personal advice is needed.`
+- Include a gentle call to action to consult a qualified healthcare professional when personal advice is needed.
+- For Reels, use a funny, relatable opening and light character-driven humour throughout, then land one clear, responsible health takeaway. Humour must never mock patients, symptoms, disability, age, or medical conditions; never make a symptom or warning sign seem harmless.
+- If recurring characters are selected, assign their names to the relevant scenes and keep their fixed appearance, wardrobe and speaking styles consistent. Include a short visual identity reminder in each scene where they appear.`
 
     const upstream = await fetch("https://api.openai.com/v1/responses", {
       method: "POST",
