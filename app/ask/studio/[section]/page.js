@@ -17,7 +17,7 @@ export default function StudioSectionPage() {
   const [scripts, setScripts] = useState([])
   const [characters, setCharacters] = useState([])
   const [topicForm, setTopicForm] = useState({ category: "General health", audience: "General public in India", language: "English", format: "Reel", count: "5" })
-  const [scriptForm, setScriptForm] = useState({ title: "", topic: "", category: "General health", language: "English", format: "Reel", duration: "60", audience: "General public in India", sourceNotes: "", topicId: "" })
+  const [scriptForm, setScriptForm] = useState({ title: "", topic: "", category: "General health", language: "English", format: "Reel", duration: "60", audience: "General public in India", sourceNotes: "", topicId: "", characterIds: [] })
   const [characterForm, setCharacterForm] = useState({ name: "", role: "Health educator", description: "", personality: "", ageAppearance: "", face: "", hair: "", skinTone: "", wardrobe: "", colours: "", speakingStyle: "", referenceImage: "", referenceImagePath: "" })
   const [editingCharacterId, setEditingCharacterId] = useState(null)
   const [editingScript, setEditingScript] = useState(null)
@@ -91,7 +91,7 @@ export default function StudioSectionPage() {
     event.preventDefault()
     setBusy(true); setError(""); setNotice("")
     try {
-      const data = await api("/api/ask-studio/scripts/generate", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(scriptForm) })
+      const data = await api("/api/ask-studio/scripts/generate", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...scriptForm, characterIds: scriptForm.characterIds || [] }) })
       setScripts(current => [data.script, ...current])
       setEditingScript(data.script)
       setNotice("Script generated and saved as a draft. A qualified clinician must review medical claims before publication.")
@@ -177,7 +177,7 @@ export default function StudioSectionPage() {
         id: editingScript.id, title: editingScript.title, hook: editingScript.hook,
         narration: editingScript.narration, scenes: editingScript.scenes,
         call_to_action: editingScript.call_to_action, medical_review_notes: editingScript.medical_review_notes,
-        character_id: editingScript.character_id || null, status: status || editingScript.status,
+        character_id: editingScript.character_id || (editingScript.character_ids || [])[0] || null, character_ids: editingScript.character_ids || [], status: status || editingScript.status,
         reviewNotes, changeNote: status ? `Status changed to ${status}` : "Manual content edit"
       }) })
       setEditingScript(data.script)
@@ -241,6 +241,7 @@ export default function StudioSectionPage() {
             <label>Format<select value={scriptForm.format} onChange={e => setScriptForm({ ...scriptForm, format: e.target.value })}>{formats.map(x => <option key={x}>{x}</option>)}</select></label>
             <label>Duration (seconds)<input type="number" min="15" max="600" value={scriptForm.duration} onChange={e => setScriptForm({ ...scriptForm, duration: e.target.value })} /></label>
             <label>Audience<input value={scriptForm.audience} onChange={e => setScriptForm({ ...scriptForm, audience: e.target.value })} /></label>
+            <label className="wide">Recurring characters (select up to 5)<select multiple value={scriptForm.characterIds || []} onChange={e => setScriptForm({ ...scriptForm, characterIds: Array.from(e.target.selectedOptions).map(option => option.value).slice(0, 5) })}>{characters.filter(character => character.status !== "archived").map(character => <option key={character.id} value={character.id}>{character.name} · {character.role}</option>)}</select><span className="muted">Hold Ctrl (Windows) or Command (Mac) to select more than one. Reels use these characters with consistent appearance and light, respectful humour.</span></label>
             <label className="wide">Verified source notes (optional)<textarea rows="3" value={scriptForm.sourceNotes} onChange={e => setScriptForm({ ...scriptForm, sourceNotes: e.target.value })} placeholder="Paste relevant verified facts or source excerpts. Do not include patient identifiers." /></label>
             <div className="form-action"><button disabled={busy}>{busy ? "Generating…" : "Generate script with OpenAI"}</button></div>
           </form>
@@ -277,7 +278,7 @@ export default function StudioSectionPage() {
         <div className="card-list">{characters.map(character => <article className="item-card" key={character.id}>
           <div className="item-meta">{character.role} <span className={`status ${character.status}`}>{character.status}</span></div>
           <div className="character-row">{character.reference_image_url ? <img src={character.reference_image_url} alt={`${character.name} reference`} /> : <div className="avatar-placeholder">{character.name.slice(0,1).toUpperCase()}</div>}<div><h3>{character.name}</h3><p>{character.description || character.personality}</p></div></div>
-          <div className="review-hint"><b>Identity:</b> {character.appearance?.age_appearance || "Age not set"} · {character.appearance?.face || "Facial details not set"} · {character.appearance?.hair || "Hair not set"}<br/><b>Wardrobe:</b> {character.wardrobe?.clothing || "Not set"} · {character.wardrobe?.colours || "Colours not set"}<br/><b>Voice:</b> To be assigned in Milestone 2.</div>
+          <div className="review-hint"><b>Identity:</b> {character.appearance?.age_appearance || "Age not set"} · {character.appearance?.face || "Facial details not set"} · {character.appearance?.hair || "Hair not set"}<br/><b>Wardrobe:</b> {character.wardrobe?.clothing || "Not set"} · {character.wardrobe?.colours || "Colours not set"}<br/><b>Voice direction:</b> {character.voice_identity?.tone || character.speaking_style || "Not set"}<br/><b>Voice recording:</b> {character.voice_identity?.voice_status || "Not assigned"}<br/><b>Reference:</b> {character.reference_image_url ? "Private reference image attached" : "Reference image still needs uploading"}</div>
           <div className="actions"><button className="outline" onClick={() => editCharacter(character)}>Edit identity</button><button disabled={busy || character.status === "approved"} onClick={() => setCharacterStatus(character, "approved")}>Approve identity</button><button className="outline" disabled={busy} onClick={() => setCharacterStatus(character, "draft")}>Return to draft</button><button className="quiet" disabled={busy} onClick={() => setCharacterStatus(character, "archived")}>Archive</button></div>
         </article>)}</div>
       </>}
@@ -316,7 +317,7 @@ function ScriptEditor({ script, setScript, characters, onSave, busy, reviewNotes
     <label>Scenes (JSON)<textarea rows="8" value={scenesText} onChange={e => setScenesText(e.target.value)} onBlur={commitScenes} />{sceneError && <span className="scene-error">{sceneError}</span>}</label>
     <label>Call to action<textarea rows="2" value={script.call_to_action || ""} onChange={e => update("call_to_action", e.target.value)} /></label>
     <label>Medical review notes<textarea rows="3" value={script.medical_review_notes || ""} onChange={e => update("medical_review_notes", e.target.value)} /></label>
-    <label>Assign recurring character<select value={script.character_id || ""} onChange={e => update("character_id", e.target.value)}><option value="">No character assigned</option>{characters.map(character => <option key={character.id} value={character.id}>{character.name} · {character.status}</option>)}</select></label>
+    <label>Assign recurring characters (up to 5)<select multiple value={script.character_ids?.length ? script.character_ids : (script.character_id ? [script.character_id] : [])} onChange={e => { const ids = Array.from(e.target.selectedOptions).map(option => option.value).slice(0, 5); update("character_ids", ids); update("character_id", ids[0] || null) }}>{characters.filter(character => character.status !== "archived").map(character => <option key={character.id} value={character.id}>{character.name} · {character.status}</option>)}</select></label>
     <label>Reviewer notes<textarea rows="2" value={reviewNotes || ""} onChange={e => setReviewNotes?.(e.target.value)} placeholder="Optional approval or revision notes…" /></label>
     <div className="actions wrap"><button disabled={busy} onClick={() => onSave()}>Save draft changes</button><button className="outline" disabled={busy} onClick={() => onSave("in_review")}>Submit for review</button><button disabled={busy} onClick={() => onSave("approved")}>Approve script</button><button className="danger" disabled={busy} onClick={() => onSave("rejected")}>Return for revision</button></div>
     {history && <div className="history"><h3>Version history</h3>{(history.versions || []).map(version => <p key={version.id}>v{version.version} · {version.change_note || "Updated"} · {version.changed_by} · {new Date(version.created_at).toLocaleString()}</p>)}<h3>Review history</h3>{(history.approvals || []).map(item => <p key={item.id}>{item.action} · {item.actor} · {item.notes || "No notes"} · {new Date(item.created_at).toLocaleString()}</p>)}</div>}
@@ -375,5 +376,5 @@ button.danger{background:transparent;color:#ffb4aa;border-color:rgba(255,180,170
 .history{border-top:1px solid rgba(176,224,209,.12);padding-top:15px;margin-top:12px}
 .history h3{font-size:12px;color:#9bdcc9}
 .history p{font-size:10px;color:#8fa9a3;line-height:1.6}.scene-error{color:#ffb4aa;font-size:10px}
-@media(max-width:700px){.studio-section{padding:22px 15px 40px}.section-top{align-items:flex-start;flex-direction:column}h1{font-size:29px}.form-grid{grid-template-columns:1fr}.wide{grid-column:auto}.panel{padding:17px}.list-heading{align-items:flex-start}}
+select[multiple]{min-height:118px}select[multiple] option{padding:5px}.studio-section .muted{display:block;margin-top:5px}@media(max-width:700px){.studio-section{padding:22px 15px 40px}.section-top{align-items:flex-start;flex-direction:column}h1{font-size:29px}.form-grid{grid-template-columns:1fr}.wide{grid-column:auto}.panel{padding:17px}.list-heading{align-items:flex-start}}
 `
