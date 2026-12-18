@@ -190,6 +190,7 @@ export default function StudioSectionPage({ params }) {
           <h3>{topic.title}</h3><p>{topic.brief}</p>
           {topic.research_notes?.key_points?.length > 0 && <ul>{topic.research_notes.key_points.map((point, i) => <li key={i}>{point}</li>)}</ul>}
           <div className="review-hint"><b>Verify before use:</b> {(topic.research_notes?.source_types_to_verify || []).join(", ") || "Authoritative clinical sources"} · Medical review: {topic.research_notes?.risk_notes || "Required"}</div>
+          {(topic.source_links || []).length > 0 && <div className="source-links"><b>Research sources:</b> {(topic.source_links || []).map(source => <a key={source.url} href={source.url} target="_blank" rel="noreferrer">{source.title || source.url}</a>)}</div>}
           <div className="actions"><button onClick={() => createScriptFromTopic(topic)}>Create script from topic</button><button className="outline" onClick={() => updateTopic(topic.id, topic.status === "selected" ? "suggested" : "selected")}>{topic.status === "selected" ? "Unselect" : "Select topic"}</button><button className="quiet" onClick={() => updateTopic(topic.id, "archived")}>Archive</button></div>
         </article>)}</div>
       </>}
@@ -327,7 +328,7 @@ button.danger{background:transparent;color:#ffb4aa;border-color:rgba(255,180,170
 .status{border-radius:20px;padding:4px 8px;background:rgba(180,200,190,.1);color:#b7c9c2;text-transform:capitalize}
 .status.approved,.status.selected{background:rgba(74,170,130,.16);color:#9ee2c8}
 .status.rejected,.status.archived{background:rgba(180,100,90,.13);color:#e9aaa1}
-.review-hint{border-left:2px solid rgba(135,215,194,.45);padding:8px 11px;margin:14px 0;color:#91aaa2;font-size:10px;line-height:1.7;background:rgba(5,24,30,.4)}
+.review-hint{border-left:2px solid rgba(135,215,194,.45);padding:8px 11px;margin:14px 0;color:#91aaa2;font-size:10px;line-height:1.7;background:rgba(5,24,30,.4)}.source-links{display:flex;gap:9px;flex-wrap:wrap;align-items:center;color:#91aaa2;font-size:10px;margin:10px 0}.source-links a{color:#8bd9c8;text-decoration:underline;text-underline-offset:2px}
 .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:15px}
 .actions.wrap{margin-top:18px}
 .compact{padding:17px}
