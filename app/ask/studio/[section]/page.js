@@ -18,7 +18,7 @@ export default function StudioSectionPage() {
   const [characters, setCharacters] = useState([])
   const [topicForm, setTopicForm] = useState({ category: "General health", audience: "General public in India", language: "English", format: "Reel", count: "5" })
   const [scriptForm, setScriptForm] = useState({ title: "", topic: "", category: "General health", language: "English", format: "Reel", duration: "60", audience: "General public in India", sourceNotes: "", topicId: "" })
-  const [characterForm, setCharacterForm] = useState({ name: "", role: "Health educator", description: "", personality: "", ageAppearance: "", face: "", hair: "", skinTone: "", wardrobe: "", colours: "", speakingStyle: "", referenceImage: "" })
+  const [characterForm, setCharacterForm] = useState({ name: "", role: "Health educator", description: "", personality: "", ageAppearance: "", face: "", hair: "", skinTone: "", wardrobe: "", colours: "", speakingStyle: "", referenceImage: "", referenceImagePath: "" })
   const [editingCharacterId, setEditingCharacterId] = useState(null)
   const [editingScript, setEditingScript] = useState(null)
   const [reviewNotes, setReviewNotes] = useState("")
@@ -98,6 +98,19 @@ export default function StudioSectionPage() {
     } catch (err) { setError(err.message) } finally { setBusy(false) }
   }
 
+  async function uploadCharacterReference(event) {
+    const file = event.target.files?.[0]
+    if (!file) return
+    setBusy(true); setError(""); setNotice("")
+    try {
+      const form = new FormData()
+      form.append("file", file)
+      const data = await api("/api/ask-studio/characters/upload", { method: "POST", body: form })
+      setCharacterForm(current => ({ ...current, referenceImage: data.signedUrl, referenceImagePath: data.path }))
+      setNotice("Character reference uploaded to private storage. Save the character profile to attach it.")
+    } catch (err) { setError(err.message) } finally { setBusy(false); event.target.value = "" }
+  }
+
   async function saveCharacter(event) {
     event.preventDefault()
     setBusy(true); setError(""); setNotice("")
@@ -109,6 +122,7 @@ export default function StudioSectionPage() {
         wardrobe: { clothing: characterForm.wardrobe, colours: characterForm.colours },
         speaking_style: characterForm.speakingStyle,
         reference_image_url: characterForm.referenceImage || null,
+        reference_image_path: characterForm.referenceImagePath || null,
         voice_identity: { status: "to_be_assigned_in_milestone_2" },
         approved_variations: []
       }
@@ -117,7 +131,7 @@ export default function StudioSectionPage() {
       const data = await api("/api/ask-studio/characters", { method: editing ? "PATCH" : "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) })
       setCharacters(current => editing ? current.map(item => item.id === data.character.id ? data.character : item) : [data.character, ...current])
       setEditingCharacterId(null)
-      setCharacterForm({ name: "", role: "Health educator", description: "", personality: "", ageAppearance: "", face: "", hair: "", skinTone: "", wardrobe: "", colours: "", speakingStyle: "", referenceImage: "" })
+      setCharacterForm({ name: "", role: "Health educator", description: "", personality: "", ageAppearance: "", face: "", hair: "", skinTone: "", wardrobe: "", colours: "", speakingStyle: "", referenceImage: "", referenceImagePath: "" })
       setNotice(editing ? "Character profile updated." : "Character profile saved. Approve it after confirming the reference appearance.")
     } catch (err) { setError(err.message) } finally { setBusy(false) }
   }
@@ -129,7 +143,7 @@ export default function StudioSectionPage() {
       personality: character.personality || "", ageAppearance: character.appearance?.age_appearance || "",
       face: character.appearance?.face || "", hair: character.appearance?.hair || "", skinTone: character.appearance?.skin_tone || "",
       wardrobe: character.wardrobe?.clothing || "", colours: character.wardrobe?.colours || "",
-      speakingStyle: character.speaking_style || "", referenceImage: character.reference_image_url || ""
+      speakingStyle: character.speaking_style || "", referenceImage: character.reference_image_url || "", referenceImagePath: character.reference_image_path || ""
     })
     window.scrollTo({ top: 0, behavior: "smooth" })
   }
@@ -141,7 +155,7 @@ export default function StudioSectionPage() {
         id: character.id, name: character.name, role: character.role, description: character.description,
         personality: character.personality, appearance: character.appearance, wardrobe: character.wardrobe,
         speaking_style: character.speaking_style, voice_identity: character.voice_identity,
-        reference_image_url: character.reference_image_url, approved_variations: character.approved_variations, status
+        reference_image_url: character.reference_image_path ? null : character.reference_image_url, reference_image_path: character.reference_image_path || null, approved_variations: character.approved_variations, status
       }) })
       setCharacters(current => current.map(item => item.id === character.id ? data.character : item))
       setNotice(`Character marked ${status}.`)
@@ -255,8 +269,8 @@ export default function StudioSectionPage() {
             <label>Clothing / wardrobe<input value={characterForm.wardrobe} onChange={e => setCharacterForm({ ...characterForm, wardrobe: e.target.value })} /></label>
             <label>Signature colours<input value={characterForm.colours} onChange={e => setCharacterForm({ ...characterForm, colours: e.target.value })} /></label>
             <label>Speaking style<input value={characterForm.speakingStyle} onChange={e => setCharacterForm({ ...characterForm, speakingStyle: e.target.value })} /></label>
-            <label className="wide">Reference image URL (HTTPS)<input type="url" value={characterForm.referenceImage} onChange={e => setCharacterForm({ ...characterForm, referenceImage: e.target.value })} placeholder="https://…" /></label>
-            <div className="form-action"><button disabled={busy}>{busy ? "Saving…" : editingCharacterId ? "Update character profile" : "Save character profile"}</button>{editingCharacterId && <button type="button" className="outline" onClick={() => { setEditingCharacterId(null); setCharacterForm({ name: "", role: "Health educator", description: "", personality: "", ageAppearance: "", face: "", hair: "", skinTone: "", wardrobe: "", colours: "", speakingStyle: "", referenceImage: "" }) }}>Cancel edit</button>}</div>
+            <label className="wide">Upload character reference image (PNG, JPG or WebP · max 8 MB)<input type="file" accept="image/png,image/jpeg,image/webp" onChange={uploadCharacterReference} disabled={busy} />{characterForm.referenceImage && <img className="reference-preview" src={characterForm.referenceImage} alt="Character reference preview" />}</label>
+            <div className="form-action"><button disabled={busy}>{busy ? "Saving…" : editingCharacterId ? "Update character profile" : "Save character profile"}</button>{editingCharacterId && <button type="button" className="outline" onClick={() => { setEditingCharacterId(null); setCharacterForm({ name: "", role: "Health educator", description: "", personality: "", ageAppearance: "", face: "", hair: "", skinTone: "", wardrobe: "", colours: "", speakingStyle: "", referenceImage: "", referenceImagePath: "" }) }}>Cancel edit</button>}</div>
           </form>
         </section>
         <div className="list-heading"><h2>Character library</h2><span>{characters.length} characters</span></div>
@@ -353,7 +367,7 @@ button.danger{background:transparent;color:#ffb4aa;border-color:rgba(255,180,170
 .actions.wrap{margin-top:18px}
 .compact{padding:17px}
 .character-row{display:flex;align-items:center;gap:14px;margin-top:13px}
-.character-row img,.avatar-placeholder{width:68px;height:68px;border-radius:12px;object-fit:cover;border:1px solid rgba(176,224,209,.2)}
+.character-row img,.avatar-placeholder{width:68px;height:68px;border-radius:12px;object-fit:cover;border:1px solid rgba(176,224,209,.2)}.reference-preview{display:block;max-width:180px;max-height:180px;object-fit:contain;border:1px solid rgba(176,224,209,.2);border-radius:10px;margin-top:8px}
 .avatar-placeholder{display:grid;place-items:center;background:#16404a;color:#a1ead7;font-size:25px;font-weight:700}
 .character-row p{margin:0}
 .editor{margin-top:25px;display:grid;gap:13px}
