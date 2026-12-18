@@ -3,7 +3,7 @@ export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
 
 
-function validateGeneratedScript(script, { title, topic, category }) {
+function validateGeneratedScript(script, { title, topic, category, sourceNotes = "" }) {
   const content = [
     script.hook, script.narration, script.call_to_action, script.medical_review_notes,
     ...(Array.isArray(script.scenes) ? script.scenes.flatMap(scene => [scene.narration, scene.visual_direction, scene.on_screen_text]) : [])
@@ -31,6 +31,16 @@ function validateGeneratedScript(script, { title, topic, category }) {
       const passed = item.test instanceof RegExp ? item.test.test(content) : Boolean(item.test);
       if (!passed) checks.push({ key: item.key, message: item.label });
     }
+    // Block invented numeric lab measurements unless the exact expression is in editor-supplied source notes.
+    const clinicalText = (Array.isArray(script.scenes) ? script.scenes.flatMap(scene => [
+      scene.narration, scene.on_screen_text, scene.visual_direction
+    ]) : []).filter(Boolean).join(" ");
+    const numericClinicalExpressions = clinicalText.match(/\\b\\d+(?:[.,]\\d+)?\\s*(?:g\\s*\\/\\s*d[lL]|mg\\s*\\/\\s*d[lL]|mmol\\s*\\/\\s*[lL]|µ?mol\\s*\\/\\s*[lL]|mEq\\s*\\/\\s*[lL]|IU\\s*\\/\\s*[lL]|U\\s*\\/\\s*[lL]|%|\\b(?:ng|pg|mcg|µg|mmol|mg|g|ml|mL)\\b)/gi) || [];
+    const unsupportedMeasurements = numericClinicalExpressions.filter(value => !String(sourceNotes || "").toLowerCase().includes(value.toLowerCase()));
+    if (unsupportedMeasurements.length) checks.push({
+      key: "unsupported_clinical_values",
+      message: "Remove clinical numbers, test values, units and reference intervals that are not explicitly supported by the editor's source notes. Use a non-numeric illustrative report instead."
+    });
   }
   const scenes = Array.isArray(script.scenes) ? script.scenes : [];
   const visualChecks = scenes.filter(scene => {
@@ -126,7 +136,7 @@ Clinical safety rules:
 - STRICT SCENE FORMAT: Every scene visual_direction must start with an explicit camera framing label (for example "Wide shot:", "Medium shot:", "Close-up:", or "Over-the-shoulder shot:") and then describe a named character visible action AND facial expression/gesture.
 - For lab-result topics, visibly write "FICTIONAL SAMPLE REPORT — NOT A REAL PATIENT" on the report or as on-screen text. Say in dialogue or narration: "An out-of-range result by itself is not a diagnosis." Explicitly name medical history, current medicines/medications, and previous reports/results or trends; do not rely on the vague word "context".
 - Medical teaching must answer the topic brief, not merely repeat a disclaimer. Explain the key concept in plain language, distinguish what is known from what needs clinician interpretation, and do not invent causes, thresholds, statistics, test results or universal rules. Avoid vague claims such as “stress or diet can cause odd results” unless the supplied sources specifically support the claim and it is accurately qualified.
-- For laboratory-result topics, explicitly cover ALL relevant points rather than compressing them into a vague reassurance: (1) show a fictional report and point to the result, unit and that laboratory’s own reference interval; (2) explain that laboratories and testing methods can use different reference intervals and measurement units, so viewers should not compare numbers without checking units and lab context; (3) explain that an out-of-range result alone does not establish a diagnosis; (4) explain that interpretation may require symptoms, medical history, medicines, previous reports/trends and clinician assessment. Do not fabricate patient values, diagnostic cut-offs, units, reference intervals or claim a particular cause. Do not suggest ignoring abnormal results or imply normal results rule out illness. If the requested duration is too short, simplify dialogue but preserve all four points through concise narration and visual labels.
+- For laboratory-result topics, explicitly cover ALL relevant points rather than compressing them into a vague reassurance: (1) show a fictional report and point to the result, unit and that laboratory’s own reference interval; (2) explain that laboratories and testing methods can use different reference intervals and measurement units, so viewers should not compare numbers without checking units and lab context; (3) explain that an out-of-range result alone does not establish a diagnosis; (4) explain that interpretation may require symptoms, medical history, medicines, previous reports/trends and clinician assessment. Do not fabricate patient values, diagnostic cut-offs, units, reference intervals or claim a particular cause. Any numeric clinical value, measurement unit or reference interval may be used only if that exact information is present in the editor-supplied source material; otherwise use a non-numeric illustrative report label such as “result marked outside this laboratory’s printed interval”. Never invent example numbers for realism. Do not suggest ignoring abnormal results or imply normal results rule out illness. If the requested duration is too short, simplify dialogue but preserve all four points through concise narration and visual labels.
 - Include one concise, natural call to action. Do not repeat the call to action in every scene.
 - If recurring characters are selected, use only those selected names. Keep their fixed faces, hair, signature wardrobe, role and speaking style consistent. Add a concise identity reminder in visual_direction whenever they appear. Doctors must retain their white medical coats; the nurse retains her approved nursing uniform.
 - If no recurring characters are selected, do not invent names or pretend a character is part of the Medpact cast.
@@ -154,7 +164,7 @@ Clinical safety rules:
     try { script = JSON.parse(extractText(data)) } catch { throw new Error("The AI returned an unreadable script.") }
     if (!script.narration || !Array.isArray(script.scenes)) throw new Error("The generated script is incomplete.")
 
-    let validationIssues = validateGeneratedScript(script, { title, topic, category })
+    let validationIssues = validateGeneratedScript(script, { title, topic, category, sourceNotes })
     if (validationIssues.length) {
       const repairPrompt = "Revise the following Medpact healthcare video script. Return the COMPLETE corrected JSON object in the same schema, with no commentary.\n"
         + "The previous draft failed these mandatory checks:\n" + validationIssues.map((item, index) => (index + 1) + ". " + item.message).join("\n") + "\n\n"
@@ -165,7 +175,8 @@ Clinical safety rules:
         + "- Explain BOTH differences explicitly: Different laboratories and testing methods may use different reference intervals and measurement units. Tell viewers to compare the units and interval printed on their own report, not numbers alone. Do not invent any actual range, value or unit.\\n"
         + "- Explicitly mention symptoms, medical history, current medicines/medications, and previous reports/results or trends.\n"
         + "- EVERY scene visual_direction must begin with a camera framing label (Wide shot:, Medium shot:, Close-up:, Over-the-shoulder shot:) and describe a named character action plus facial expression/gesture.\n"
-        + "- Preserve selected characters, humour, clinical safety, duration and required teaching points. Do not invent medical facts, values, units or reference intervals.\n"
+        + "- Preserve selected characters, humour, clinical safety, duration and required teaching points. Do not invent medical facts, values, units or reference intervals.\n"        + "- Remove every unsupported numeric clinical value, test measurement, unit and numeric reference interval. If source notes do not explicitly supply the exact value and unit, use a non-numeric illustrative report instead.\\n"
+
         + "- Never equate normal range with not dangerous. Keep scene timing within 10% of " + duration + " seconds.\n"
         + "Original script JSON:\n" + JSON.stringify(script)
       const repairResponse = await fetch("https://api.openai.com/v1/responses", {
@@ -187,7 +198,7 @@ Clinical safety rules:
           const repairedScript = JSON.parse(extractText(repairData))
           if (repairedScript?.narration && Array.isArray(repairedScript.scenes)) {
             script = repairedScript
-            validationIssues = validateGeneratedScript(script, { title, topic, category })
+            validationIssues = validateGeneratedScript(script, { title, topic, category, sourceNotes })
           }
         } catch (repairError) {
           console.error("Content script repair parse failed:", repairError?.message || "unknown")
