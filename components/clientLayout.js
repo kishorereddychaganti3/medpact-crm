@@ -16,6 +16,9 @@ export default function ClientLayout({ children }) {
     const isMedicalSite = host === "care.medpact.in"
     const isAskSite = host === "ask.medpact.in"
     const isBlogSite = host === "blog.medpact.in"
+    // Content Studio has its own authentication and must not be intercepted
+    // by the legacy CRM dashboard login guard.
+    const isContentStudio = pathname === "/studio" || pathname.startsWith("/studio/")
 
     const isRecruitmentSite =
       host === "www.medpact.in" ||
@@ -23,7 +26,7 @@ export default function ClientLayout({ children }) {
       pathname === "/recruitment" ||
       pathname.startsWith("/recruitment/")
 
-    if (isMedicalSite || isAskSite || isBlogSite || isRecruitmentSite || pathname === "/login") {
+    if (isMedicalSite || isAskSite || isBlogSite || isRecruitmentSite || isContentStudio || pathname === "/login") {
       setChecked(true)
       return
     }
@@ -67,6 +70,7 @@ export default function ClientLayout({ children }) {
 
   if (
     pathname === "/login" ||
+    isContentStudio ||
     isMedicalSite ||
     isAskSite ||
     isBlogSite ||
