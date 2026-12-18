@@ -127,7 +127,7 @@ values (
   'ask-content-characters',
   'ask-content-characters',
   false,
-  8388608,
+  4194304,
   array['image/png','image/jpeg','image/webp']
 )
 on conflict (id) do update set
