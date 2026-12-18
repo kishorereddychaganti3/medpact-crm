@@ -1,6 +1,7 @@
 import { getStudioSupabase, requireStudioAuth, sameOriginRequest } from "../../../../../lib/ask-content-studio-auth"
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
+export const maxDuration = 60
 
 function extractText(data) {
   if (typeof data.output_text === "string" && data.output_text.trim()) return data.output_text.trim()
@@ -56,7 +57,7 @@ Rules:
         max_output_tokens: 2200,
         store: false
       }),
-      signal: AbortSignal.timeout(45000)
+      signal: AbortSignal.timeout(55000)
     })
     const data = await upstream.json()
     if (!upstream.ok) {
