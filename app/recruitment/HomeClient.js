@@ -27,8 +27,22 @@ const styles = {
   },
 }
 
-export default function RecruitmentHomePage({ vacancySection }) {
+const socialLinks = [
+  {
+    name: "Instagram",
+    href: "https://www.instagram.com/medpact2026/",
+  },
+  {
+    name: "Facebook",
+    href: "https://www.facebook.com/profile.php?id=100063756290281",
+  },
+  {
+    name: "YouTube",
+    href: "https://www.youtube.com/channel/UChHMO4idzjP55UUWJ7f0lwQ",
+  },
+]
 
+export default function RecruitmentHomePage({ vacancySection }) {
   return (
     <main style={styles.page}>
       <header
@@ -91,34 +105,18 @@ export default function RecruitmentHomePage({ vacancySection }) {
               fontWeight: 600,
             }}
           >
-            <Link
-              href="/vacancies"
-              style={{ color: "#34465e", textDecoration: "none" }}
-            >
+            <Link href="/vacancies" style={{ color: "#34465e", textDecoration: "none" }}>
               Find Jobs
             </Link>
-
-            <Link
-              href="/register"
-              style={{ color: "#34465e", textDecoration: "none" }}
-            >
+            <Link href="/register" style={{ color: "#34465e", textDecoration: "none" }}>
               Doctor Registration
             </Link>
-
-            <Link
-              href="/about"
-              style={{ color: "#34465e", textDecoration: "none" }}
-            >
+            <Link href="/about" style={{ color: "#34465e", textDecoration: "none" }}>
               About
             </Link>
-
-            <Link
-              href="/contact"
-              style={{ color: "#34465e", textDecoration: "none" }}
-            >
+            <Link href="/contact" style={{ color: "#34465e", textDecoration: "none" }}>
               Contact
             </Link>
-
             <Link
               href="/register"
               style={{
@@ -146,8 +144,7 @@ export default function RecruitmentHomePage({ vacancySection }) {
           style={{
             ...styles.container,
             display: "grid",
-            gridTemplateColumns:
-              "repeat(auto-fit, minmax(min(100%, 340px), 1fr))",
+            gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 340px), 1fr))",
             alignItems: "center",
             gap: 48,
           }}
@@ -167,7 +164,6 @@ export default function RecruitmentHomePage({ vacancySection }) {
             >
               BUILT AROUND DOCTORS
             </span>
-
             <h1
               style={{
                 fontSize: "clamp(40px, 5.5vw, 66px)",
@@ -179,7 +175,6 @@ export default function RecruitmentHomePage({ vacancySection }) {
               Your next career move starts with{" "}
               <span style={{ color: "#087e8b" }}>Medpact.</span>
             </h1>
-
             <p
               style={{
                 fontSize: 18,
@@ -193,18 +188,10 @@ export default function RecruitmentHomePage({ vacancySection }) {
               Explore roles that match your specialty, experience and
               professional ambitions.
             </p>
-
-            <div
-              style={{
-                display: "flex",
-                gap: 13,
-                flexWrap: "wrap",
-              }}
-            >
+            <div style={{ display: "flex", gap: 13, flexWrap: "wrap" }}>
               <Link href="/vacancies" style={styles.button}>
                 Explore Vacancies →
               </Link>
-
               <Link
                 href="/register"
                 style={{
@@ -238,24 +225,15 @@ export default function RecruitmentHomePage({ vacancySection }) {
             >
               YOUR MEDICAL CAREER
             </div>
-
-            <h2
-              style={{
-                fontSize: 32,
-                lineHeight: 1.25,
-                margin: "18px 0 12px",
-              }}
-            >
+            <h2 style={{ fontSize: 32, lineHeight: 1.25, margin: "18px 0 12px" }}>
               More opportunities.
               <br />
               More possibilities.
             </h2>
-
             <p style={{ color: "#c3d2e0", lineHeight: 1.7 }}>
               Find opportunities suited to your specialty and preferred
               location, and take the next step in your career.
             </p>
-
             {[
               "Explore medical opportunities",
               "Discover roles by location",
@@ -298,12 +276,10 @@ export default function RecruitmentHomePage({ vacancySection }) {
             >
               THE MEDPACT ADVANTAGE
             </p>
-
             <h2 style={{ fontSize: 34, margin: "12px 0" }}>
               Built for your next chapter
             </h2>
           </div>
-
           <div
             style={{
               display: "grid",
@@ -334,27 +310,13 @@ export default function RecruitmentHomePage({ vacancySection }) {
                   border: "1px solid #e5edf4",
                 }}
               >
-                <div
-                  style={{
-                    color: "#087e8b",
-                    fontWeight: 800,
-                    fontSize: 13,
-                  }}
-                >
+                <div style={{ color: "#087e8b", fontWeight: 800, fontSize: 13 }}>
                   0{index + 1}
                 </div>
-
                 <h3 style={{ fontSize: 19, margin: "18px 0 10px" }}>
                   {title}
                 </h3>
-
-                <p
-                  style={{
-                    color: "#718096",
-                    lineHeight: 1.8,
-                    margin: 0,
-                  }}
-                >
+                <p style={{ color: "#718096", lineHeight: 1.8, margin: 0 }}>
                   {description}
                 </p>
               </article>
@@ -384,13 +346,11 @@ export default function RecruitmentHomePage({ vacancySection }) {
             <h2 style={{ fontSize: 30, margin: "0 0 12px" }}>
               Ready for your next opportunity?
             </h2>
-
             <p style={{ color: "#e1f7f4", lineHeight: 1.7, margin: 0 }}>
               Register with Medpact and take the first step toward your next
               professional milestone.
             </p>
           </div>
-
           <Link
             href="/register"
             style={{
@@ -405,34 +365,103 @@ export default function RecruitmentHomePage({ vacancySection }) {
       </section>
 
       {/* FOOTER */}
-      <footer style={{ borderTop: "1px solid #e8edf3", padding: "28px 0" }}>
-        <div
-          style={{
-            ...styles.container,
-            display: "flex",
-            justifyContent: "space-between",
-            gap: 15,
-            flexWrap: "wrap",
-            color: "#718096",
-            fontSize: 13,
-          }}
-        >
-          <span>
-            © {new Date().getFullYear()} Medpact. All rights reserved.
-          </span>
+      <footer
+        style={{
+          borderTop: "1px solid #e8edf3",
+          padding: "34px 0 28px",
+          background: "#fbfdff",
+        }}
+      >
+        <div style={styles.container}>
+          <div
+            style={{
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "flex-start",
+              gap: 28,
+              flexWrap: "wrap",
+              paddingBottom: 26,
+            }}
+          >
+            <div style={{ maxWidth: 360 }}>
+              <strong style={{ color: "#102b46", fontSize: 18 }}>
+                Medpact
+              </strong>
+              <p style={{ color: "#718096", fontSize: 13, lineHeight: 1.7, margin: "9px 0 0" }}>
+                Healthcare recruitment and career connections for doctors
+                and hospitals across India.
+              </p>
+            </div>
 
-          <div style={{ display: "flex", gap: 18, flexWrap: "wrap" }}>
-            <Link href="/vacancies" style={{ color: "inherit" }}>
-              Vacancies
-            </Link>
+            <div>
+              <h2
+                style={{
+                  color: "#102b46",
+                  fontSize: 14,
+                  margin: "0 0 13px",
+                }}
+              >
+                Follow Medpact
+              </h2>
+              <nav
+                aria-label="Medpact social media"
+                style={{ display: "flex", gap: 10, flexWrap: "wrap" }}
+              >
+                {socialLinks.map((social) => (
+                  <a
+                    key={social.name}
+                    href={social.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={`Follow Medpact on ${social.name} (opens in a new tab)`}
+                    style={{
+                      display: "inline-flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      minHeight: 40,
+                      padding: "0 15px",
+                      border: "1px solid #dce6ee",
+                      borderRadius: 999,
+                      color: "#17415b",
+                      background: "#fff",
+                      fontSize: 13,
+                      fontWeight: 700,
+                      textDecoration: "none",
+                    }}
+                  >
+                    {social.name}
+                  </a>
+                ))}
+              </nav>
+            </div>
+          </div>
 
-            <Link href="/register" style={{ color: "inherit" }}>
-              Doctor Registration
-            </Link>
-
-            <Link href="/contact" style={{ color: "inherit" }}>
-              Contact
-            </Link>
+          <div
+            style={{
+              borderTop: "1px solid #e8edf3",
+              paddingTop: 20,
+              display: "flex",
+              justifyContent: "space-between",
+              gap: 15,
+              flexWrap: "wrap",
+              color: "#718096",
+              fontSize: 13,
+            }}
+          >
+            <span>
+              © {new Date().getFullYear()} Medpact. All rights reserved.
+            </span>
+            <nav aria-label="Footer navigation" style={{ display: "flex", gap: 18, flexWrap: "wrap" }}>
+              <Link href="/vacancies" style={{ color: "inherit" }}>
+                Vacancies
+              </Link>
+              <Link href="/register" style={{ color: "inherit" }}>
+                Doctor Registration
+              </Link>
+              <Link href="/contact" style={{ color: "inherit" }}>
+                Contact
+              </Link>
+            </nav>
           </div>
         </div>
       </footer>
