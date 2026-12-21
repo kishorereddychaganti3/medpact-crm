@@ -1,10 +1,10 @@
 export const metadata = {
   metadataBase: new URL("https://ask.medpact.in"),
   title: {
-    default: "Medpact Ask | Find Doctors, Hospitals and Healthcare Guidance in India",
-    template: "%s | Medpact Ask",
+    default: "Medpact Ask | Healthcare Discovery in India",
+    template: "%s",
   },
-  description: "Medpact Ask helps people in India navigate healthcare by exploring medical specialties, doctors and hospitals in a language they are comfortable with. Start with a question and find a clearer direction for care.",
+  description: "Explore medical specialties, doctors and hospitals in India with Medpact Ask in English, Telugu and Hindi.",
   applicationName: "Medpact Ask",
   keywords: [
     "find doctors in India",
@@ -22,8 +22,8 @@ export const metadata = {
     locale: "en_IN",
     url: "https://ask.medpact.in/",
     siteName: "Medpact Ask",
-    title: "Medpact Ask | Find Doctors, Hospitals and Healthcare Guidance in India",
-    description: "A clearer way to navigate healthcare in India. Explore relevant medical specialties, doctors and hospitals in English, Telugu and Hindi.",
+    title: "Medpact Ask | Healthcare Discovery in India",
+    description: "Explore medical specialties, doctors and hospitals in India in English, Telugu and Hindi.",
     images: [{ url: "/medpact-recruitment-logo.png", width: 600, height: 240, alt: "Medpact Healthcare Private Limited" }],
   },
   twitter: {
@@ -47,6 +47,11 @@ function AskStructuredData() {
       name: "Medpact Healthcare Private Limited",
       url: "https://ask.medpact.in/",
       logo: "https://ask.medpact.in/medpact-recruitment-logo.png",
+      sameAs: [
+        "https://www.instagram.com/medpact2026/",
+        "https://www.facebook.com/profile.php?id=100063756290281",
+        "https://www.youtube.com/channel/UChHMO4idzjP55UUWJ7f0lwQ",
+      ],
     },
     {
       "@context": "https://schema.org",
