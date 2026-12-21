@@ -9,7 +9,7 @@ export const metadata = {
     template: "%s | Medpact Care",
   },
   description:
-    "Explore medical treatments, specialists, hospitals and indicative treatment costs in India. Medpact helps international patients review care options and coordinate their treatment journey.",
+    "Explore treatment options, doctors and hospitals in India. Medpact Care helps international patients coordinate their medical journey.",
   applicationName: "Medpact Care",
   openGraph: {
     type: "website",
