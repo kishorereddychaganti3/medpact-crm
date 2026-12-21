@@ -28,8 +28,8 @@ const checklist = [
 ]
 
 export const metadata = {
-  title: "International Patient Journey to India | Visa, Arrival, Treatment & Return",
-  description: "See how Medpact Care helps international patients coordinate a medical journey to India—from records review and hospital communication to visa preparation, arrival, treatment logistics and follow-up at home.",
+  title: "Medical Travel to India: Patient Journey",
+  description: "A practical guide to medical travel to India, from records review and hospital coordination to travel planning and follow-up."
   alternates: { canonical: "/international-patient-journey" },
   openGraph: {
     title: "Your Medical Journey to India, Coordinated with Care",
