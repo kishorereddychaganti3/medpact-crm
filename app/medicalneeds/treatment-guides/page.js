@@ -2,9 +2,9 @@ import Link from "next/link"
 import { medicalTreatmentGuides } from "../../../data/medical-treatment-guides"
 
 export const metadata = {
-  title: "Medical Treatment Guides for International Patients",
+  title: "Medical Treatment Guides for India",
   description:
-    "Understand common treatments considered by international patients travelling to India, what records to prepare, questions to ask clinicians and travel-planning considerations.",
+    "Understand common treatments in India, records to prepare and questions to discuss with your treating clinician.",
   alternates: { canonical: "/treatment-guides" },
   openGraph: {
     title: "Medical Treatment Guides | Medpact Care",
