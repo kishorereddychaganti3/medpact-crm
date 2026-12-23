@@ -235,7 +235,7 @@ async function saveDistrict(supabase, district, data) {
 }
 
 export async function GET(request) {
-  const expected = process.env.NATIONAL_COLLECTION_CRON_SECRET
+  const expected = process.env.CRON_SECRET || process.env.NATIONAL_COLLECTION_CRON_SECRET
   const auth = request.headers.get("authorization") || ""
   if (!expected || auth !== `Bearer ${expected}`) return Response.json({success:false,error:"Unauthorized"},{status:401})
   if (!process.env.OPENAI_API_KEY) return Response.json({success:false,error:"OPENAI_API_KEY is not configured."},{status:503})
