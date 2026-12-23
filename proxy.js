@@ -9,6 +9,18 @@ export function proxy(request) {
 
   const pathname = request.nextUrl.pathname
 
+  // National Doctor Database contains internal professional intelligence.
+  // Require the existing signed Medpact server session before rendering it.
+  if (
+    host === "dashboard.medpact.in" &&
+    (pathname === "/national-doctors" || pathname.startsWith("/national-doctors/"))
+  ) {
+    const session = getRequestSession(request)
+    if (!session) {
+      return NextResponse.redirect(new URL("/login", request.url))
+    }
+  }
+
   // Monthly placement incentives contain internal fee and incentive details.
   // Require a valid Medpact server session and deny this page to Rani.
   if (

@@ -1,0 +1,308 @@
+"use client"
+
+import { useCallback, useEffect, useState } from "react"
+
+const TABS = [
+  ["overview", "Overview"],
+  ["doctors", "All Doctors"],
+  ["sources", "Source Registry"],
+  ["jobs", "Collection Jobs"],
+  ["review", "Verification Queue"]
+]
+
+const SOURCE_TYPES = [
+  ["national_register", "National register"],
+  ["state_council", "State medical council"],
+  ["medical_college", "Medical college"],
+  ["hospital", "Hospital / clinic"],
+  ["facility_registry", "Facility registry"],
+  ["professional_association", "Professional association"],
+  ["public_directory", "Public professional directory"],
+  ["licensed_provider", "Licensed data provider"],
+  ["other", "Other"]
+]
+
+const ACCESS_METHODS = [
+  ["manual_review", "Manual review"],
+  ["public_page_review", "Public page review"],
+  ["official_api", "Official API"],
+  ["permitted_export", "Permitted export"],
+  ["licensed_dataset", "Licensed dataset"]
+]
+
+const EMPLOYMENT = [
+  ["", "All employment statuses"],
+  ["current_employed", "Currently employed"],
+  ["independent", "Independent practitioner"],
+  ["visiting", "Visiting consultant"],
+  ["academic", "Academic / teaching"],
+  ["historical", "Historical affiliation"],
+  ["unknown", "Unknown"]
+]
+
+const card = { background: "#fff", border: "1px solid #e2e8f0", borderRadius: 14, padding: 18 }
+const input = { width: "100%", boxSizing: "border-box", padding: "10px 12px", border: "1px solid #cbd5e1", borderRadius: 8, background: "#fff", color: "#0f172a" }
+const primaryButton = { border: 0, borderRadius: 8, padding: "10px 15px", background: "#0f766e", color: "#fff", fontWeight: 700, cursor: "pointer" }
+const secondaryButton = { border: "1px solid #cbd5e1", borderRadius: 8, padding: "9px 13px", background: "#fff", color: "#334155", fontWeight: 650, cursor: "pointer" }
+
+function Label({ children }) {
+  return <label style={{ display: "block", fontSize: 12, color: "#64748b", fontWeight: 700, marginBottom: 6 }}>{children}</label>
+}
+
+function Status({ value }) {
+  const colors = {
+    verified: ["#dcfce7", "#166534"],
+    active: ["#dcfce7", "#166534"],
+    active_employed: ["#dcfce7", "#166534"],
+    current_verified: ["#dcfce7", "#166534"],
+    planned: ["#f1f5f9", "#475569"],
+    queued: ["#dbeafe", "#1d4ed8"],
+    running: ["#fef3c7", "#92400e"],
+    failed: ["#fee2e2", "#991b1b"],
+    pending: ["#fef3c7", "#92400e"],
+    unknown: ["#f1f5f9", "#475569"]
+  }
+  const [background, color] = colors[value] || ["#f1f5f9", "#475569"]
+  return <span style={{ display: "inline-block", background, color, padding: "4px 8px", borderRadius: 20, fontSize: 11, fontWeight: 750 }}>{String(value || "unknown").replaceAll("_", " ")}</span>
+}
+
+function Metric({ label, value, hint }) {
+  return <div style={card}>
+    <div style={{ color: "#64748b", fontSize: 12, fontWeight: 650 }}>{label}</div>
+    <div style={{ fontSize: 30, fontWeight: 800, color: "#0f172a", marginTop: 7 }}>{Number(value || 0).toLocaleString("en-IN")}</div>
+    {hint && <div style={{ color: "#94a3b8", fontSize: 11, marginTop: 5 }}>{hint}</div>}
+  </div>
+}
+
+function Empty({ title, detail }) {
+  return <div style={{ padding: 34, textAlign: "center", color: "#64748b" }}>
+    <div style={{ fontWeight: 750, color: "#334155", marginBottom: 6 }}>{title}</div>
+    <div style={{ fontSize: 13 }}>{detail}</div>
+  </div>
+}
+
+export default function NationalDoctorsPage() {
+  const [tab, setTab] = useState("overview")
+  const [stats, setStats] = useState({})
+  const [recentJobs, setRecentJobs] = useState([])
+  const [doctors, setDoctors] = useState([])
+  const [totalDoctors, setTotalDoctors] = useState(0)
+  const [sources, setSources] = useState([])
+  const [jobs, setJobs] = useState([])
+  const [reviews, setReviews] = useState([])
+  const [search, setSearch] = useState("")
+  const [stateFilter, setStateFilter] = useState("")
+  const [specialtyFilter, setSpecialtyFilter] = useState("")
+  const [employmentFilter, setEmploymentFilter] = useState("")
+  const [page, setPage] = useState(1)
+  const [showSourceForm, setShowSourceForm] = useState(false)
+  const [sourceForm, setSourceForm] = useState({ source_name: "", source_type: "hospital", base_url: "", state: "", access_method: "manual_review", collection_notes: "" })
+  const [loading, setLoading] = useState(true)
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState("")
+  const [notice, setNotice] = useState("")
+
+  const api = useCallback(async (url, options = {}) => {
+    const response = await fetch(url, {
+      ...options,
+      credentials: "same-origin",
+      headers: { "Content-Type": "application/json", ...(options.headers || {}) }
+    })
+    const result = await response.json().catch(() => ({}))
+    if (response.status === 401) {
+      window.location.href = "/login"
+      throw new Error("Please sign in again.")
+    }
+    if (!response.ok || result.success === false) throw new Error(result.error || "Request failed.")
+    return result
+  }, [])
+
+  const loadCore = useCallback(async () => {
+    setError("")
+    setLoading(true)
+    try {
+      const [overview, sourceResult, jobResult, reviewResult] = await Promise.all([
+        api("/api/national-doctors/overview"),
+        api("/api/national-doctors/sources"),
+        api("/api/national-doctors/jobs"),
+        api("/api/national-doctors/review")
+      ])
+      setStats(overview.stats || {})
+      setRecentJobs(overview.recentJobs || [])
+      setSources(sourceResult.sources || [])
+      setJobs(jobResult.jobs || [])
+      setReviews(reviewResult.reviews || [])
+    } catch (e) {
+      setError(e.message || "Unable to load the National Doctor Database.")
+    } finally {
+      setLoading(false)
+    }
+  }, [api])
+
+  const loadDoctors = useCallback(async () => {
+    setError("")
+    try {
+      const params = new URLSearchParams({
+        search,
+        state: stateFilter,
+        specialty: specialtyFilter,
+        employment: employmentFilter,
+        page: String(page),
+        pageSize: "25"
+      })
+      const result = await api(`/api/national-doctors/doctors?${params.toString()}`)
+      setDoctors(result.doctors || [])
+      setTotalDoctors(result.total || 0)
+    } catch (e) {
+      setError(e.message || "Unable to load doctor records.")
+    }
+  }, [api, search, stateFilter, specialtyFilter, employmentFilter, page])
+
+  useEffect(() => { loadCore() }, [loadCore])
+  useEffect(() => { if (tab === "doctors") loadDoctors() }, [tab, loadDoctors])
+
+  async function addSource(event) {
+    event.preventDefault()
+    setSaving(true)
+    setError("")
+    setNotice("")
+    try {
+      await api("/api/national-doctors/sources", {
+        method: "POST",
+        body: JSON.stringify(sourceForm)
+      })
+      setSourceForm({ source_name: "", source_type: "hospital", base_url: "", state: "", access_method: "manual_review", collection_notes: "" })
+      setShowSourceForm(false)
+      setNotice("Source added to the registry. It is marked Planned until its collection method is reviewed.")
+      await loadCore()
+    } catch (e) {
+      setError(e.message || "Unable to add source.")
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const totalPages = Math.max(1, Math.ceil(totalDoctors / 25))
+
+  return <main style={{ maxWidth: 1500, margin: "0 auto", color: "#0f172a" }}>
+    <header style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 16, flexWrap: "wrap", marginBottom: 22 }}>
+      <div>
+        <div style={{ color: "#0f766e", fontSize: 11, fontWeight: 800, letterSpacing: 1.4, textTransform: "uppercase" }}>Medpact Intelligence</div>
+        <h1 style={{ margin: "5px 0", fontSize: 29, letterSpacing: -0.7 }}>National Doctor Database</h1>
+        <p style={{ margin: 0, color: "#64748b", fontSize: 13 }}>Allopathic doctors · All India · All specialities · Internal access</p>
+      </div>
+      <button style={secondaryButton} onClick={loadCore} disabled={loading}>{loading ? "Refreshing..." : "↻ Refresh data"}</button>
+    </header>
+
+    {error && <div role="alert" style={{ background: "#fef2f2", border: "1px solid #fecaca", color: "#991b1b", borderRadius: 9, padding: 12, marginBottom: 14 }}>{error}</div>}
+    {notice && <div role="status" style={{ background: "#f0fdf4", border: "1px solid #bbf7d0", color: "#166534", borderRadius: 9, padding: 12, marginBottom: 14 }}>{notice}</div>}
+
+    <div style={{ display: "flex", gap: 5, flexWrap: "wrap", borderBottom: "1px solid #e2e8f0", marginBottom: 20 }}>
+      {TABS.map(([id, label]) => <button key={id} onClick={() => setTab(id)} style={{ border: 0, borderBottom: tab === id ? "3px solid #0f766e" : "3px solid transparent", background: "transparent", padding: "12px 14px", color: tab === id ? "#0f766e" : "#64748b", fontWeight: 750, cursor: "pointer" }}>{label}</button>)}
+    </div>
+
+    {tab === "overview" && <>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(175px,1fr))", gap: 12, marginBottom: 16 }}>
+        <Metric label="Unique doctor profiles" value={stats.totalDoctors} hint="Master records in the national database"/>
+        <Metric label="Verified profiles" value={stats.verifiedProfiles} hint="Full profile verification status"/>
+        <Metric label="Professional emails" value={stats.professionalEmails} hint="Published professional contact records"/>
+        <Metric label="Professional phones" value={stats.professionalPhones} hint="Published professional contact records"/>
+        <Metric label="Registered sources" value={stats.sources} hint="Official and permitted source registry"/>
+        <Metric label="Pending reviews" value={stats.pendingReviews} hint="Records requiring human review"/>
+      </div>
+      <div style={{ ...card, marginBottom: 16, borderLeft: "4px solid #d97706" }}>
+        <div style={{ fontWeight: 800, marginBottom: 5 }}>Collection engine setup is the next stage</div>
+        <div style={{ color: "#64748b", fontSize: 13, lineHeight: 1.6 }}>The database and internal dashboard are being established first. Sources are registered as Planned until their access conditions and collection adapters are checked. No automated harvesting or bulk contact collection is running yet.</div>
+      </div>
+      <section style={card}>
+        <h2 style={{ margin: "0 0 14px", fontSize: 17 }}>Recent collection activity</h2>
+        {recentJobs.length ? <div style={{ overflowX: "auto" }}><table style={{ width: "100%", borderCollapse: "collapse", minWidth: 650 }}>
+          <thead><tr>{["Job type", "State", "Speciality", "Status", "Created"].map(x => <th key={x} style={{ textAlign: "left", padding: 10, borderBottom: "1px solid #e2e8f0", color: "#64748b", fontSize: 11 }}>{x}</th>)}</tr></thead>
+          <tbody>{recentJobs.map(job => <tr key={job.id}><td style={{ padding: 10, borderBottom: "1px solid #f1f5f9" }}>{job.job_type}</td><td style={{ padding: 10, borderBottom: "1px solid #f1f5f9" }}>{job.state || "All India"}</td><td style={{ padding: 10, borderBottom: "1px solid #f1f5f9" }}>{job.speciality || "All specialities"}</td><td style={{ padding: 10, borderBottom: "1px solid #f1f5f9" }}><Status value={job.status}/></td><td style={{ padding: 10, borderBottom: "1px solid #f1f5f9" }}>{new Date(job.created_at).toLocaleString("en-IN")}</td></tr>)}</tbody>
+        </table></div> : <Empty title="No collection jobs yet" detail="Collection jobs will appear here after source connectors are configured."/>}
+      </section>
+    </>}
+
+    {tab === "doctors" && <section style={card}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap", marginBottom: 14 }}>
+        <div><h2 style={{ margin: 0, fontSize: 18 }}>Doctor profiles</h2><p style={{ color: "#64748b", margin: "4px 0 0", fontSize: 12 }}>{totalDoctors.toLocaleString("en-IN")} records</p></div>
+        <button style={secondaryButton} onClick={loadDoctors}>Search / refresh</button>
+      </div>
+      <form onSubmit={event => { event.preventDefault(); setPage(1); loadDoctors() }} style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(170px,1fr))", gap: 10, marginBottom: 16 }}>
+        <div><Label>Doctor name</Label><input style={input} value={search} onChange={e => setSearch(e.target.value)} placeholder="Search full name"/></div>
+        <div><Label>State</Label><input style={input} value={stateFilter} onChange={e => setStateFilter(e.target.value)} placeholder="Any state"/></div>
+        <div><Label>Primary speciality</Label><input style={input} value={specialtyFilter} onChange={e => setSpecialtyFilter(e.target.value)} placeholder="Any speciality"/></div>
+        <div><Label>Employment status</Label><select style={input} value={employmentFilter} onChange={e => setEmploymentFilter(e.target.value)}>{EMPLOYMENT.map(([value,label]) => <option key={value} value={value}>{label}</option>)}</select></div>
+        <div style={{ display: "flex", alignItems: "end" }}><button style={{ ...primaryButton, width: "100%" }} type="submit">Apply filters</button></div>
+      </form>
+      <div style={{ overflowX: "auto" }}><table style={{ width: "100%", borderCollapse: "collapse", minWidth: 900 }}>
+        <thead><tr>{["Doctor", "Speciality", "Location", "Registration", "Employment", "Profile", "Confidence"].map(x => <th key={x} style={{ textAlign: "left", padding: 10, borderBottom: "1px solid #e2e8f0", color: "#64748b", fontSize: 11, whiteSpace: "nowrap" }}>{x}</th>)}</tr></thead>
+        <tbody>{doctors.map(doctor => <tr key={doctor.id}>
+          <td style={{ padding: 10, borderBottom: "1px solid #f1f5f9", fontWeight: 750 }}>{doctor.full_name}</td>
+          <td style={{ padding: 10, borderBottom: "1px solid #f1f5f9" }}>{doctor.primary_specialty || "—"}</td>
+          <td style={{ padding: 10, borderBottom: "1px solid #f1f5f9" }}>{[doctor.city, doctor.state].filter(Boolean).join(", ") || "—"}</td>
+          <td style={{ padding: 10, borderBottom: "1px solid #f1f5f9" }}><Status value={doctor.registration_status}/></td>
+          <td style={{ padding: 10, borderBottom: "1px solid #f1f5f9" }}>{String(doctor.employment_status || "unknown").replaceAll("_", " ")}</td>
+          <td style={{ padding: 10, borderBottom: "1px solid #f1f5f9" }}><Status value={doctor.profile_status}/></td>
+          <td style={{ padding: 10, borderBottom: "1px solid #f1f5f9" }}>{doctor.confidence_score == null ? "—" : `${doctor.confidence_score}%`}</td>
+        </tr>)}
+        {!doctors.length && <tr><td colSpan={7}><Empty title="No doctor profiles collected yet" detail="Doctor records will appear after authorised sources are connected or approved data is imported."/></td></tr>}</tbody>
+      </table></div>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 14, color: "#64748b", fontSize: 12 }}>
+        <span>Page {page} of {totalPages}</span>
+        <div style={{ display: "flex", gap: 7 }}><button style={secondaryButton} disabled={page <= 1} onClick={() => setPage(p => p - 1)}>Previous</button><button style={secondaryButton} disabled={page >= totalPages} onClick={() => setPage(p => p + 1)}>Next</button></div>
+      </div>
+    </section>}
+
+    {tab === "sources" && <section style={card}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap", marginBottom: 14 }}>
+        <div><h2 style={{ margin: 0, fontSize: 18 }}>Source registry</h2><p style={{ color: "#64748b", margin: "4px 0 0", fontSize: 12 }}>Track official and permitted sources before enabling collection.</p></div>
+        <button style={primaryButton} onClick={() => setShowSourceForm(value => !value)}>{showSourceForm ? "Close form" : "+ Add source"}</button>
+      </div>
+      {showSourceForm && <form onSubmit={addSource} style={{ background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: 10, padding: 14, marginBottom: 16 }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(190px,1fr))", gap: 10 }}>
+          <div><Label>Source name *</Label><input style={input} required value={sourceForm.source_name} onChange={e => setSourceForm({ ...sourceForm, source_name: e.target.value })}/></div>
+          <div><Label>Source type *</Label><select style={input} value={sourceForm.source_type} onChange={e => setSourceForm({ ...sourceForm, source_type: e.target.value })}>{SOURCE_TYPES.map(([value,label]) => <option key={value} value={value}>{label}</option>)}</select></div>
+          <div><Label>Website URL *</Label><input style={input} type="url" required value={sourceForm.base_url} onChange={e => setSourceForm({ ...sourceForm, base_url: e.target.value })} placeholder="https://..."/></div>
+          <div><Label>State (if applicable)</Label><input style={input} value={sourceForm.state} onChange={e => setSourceForm({ ...sourceForm, state: e.target.value })}/></div>
+          <div><Label>Access method</Label><select style={input} value={sourceForm.access_method} onChange={e => setSourceForm({ ...sourceForm, access_method: e.target.value })}>{ACCESS_METHODS.map(([value,label]) => <option key={value} value={value}>{label}</option>)}</select></div>
+          <div><Label>Collection notes</Label><input style={input} value={sourceForm.collection_notes} onChange={e => setSourceForm({ ...sourceForm, collection_notes: e.target.value })} placeholder="Terms, restrictions, notes"/></div>
+        </div>
+        <div style={{ display: "flex", justifyContent: "end", marginTop: 12 }}><button style={primaryButton} disabled={saving}>{saving ? "Saving..." : "Save source as Planned"}</button></div>
+      </form>}
+      <div style={{ overflowX: "auto" }}><table style={{ width: "100%", borderCollapse: "collapse", minWidth: 850 }}>
+        <thead><tr>{["Source", "Type", "Coverage", "Access method", "Status", "Last checked"].map(x => <th key={x} style={{ textAlign: "left", padding: 10, borderBottom: "1px solid #e2e8f0", color: "#64748b", fontSize: 11 }}>{x}</th>)}</tr></thead>
+        <tbody>{sources.map(source => <tr key={source.id}>
+          <td style={{ padding: 10, borderBottom: "1px solid #f1f5f9" }}><div style={{ fontWeight: 750 }}>{source.source_name}</div><a href={source.base_url} target="_blank" rel="noreferrer" style={{ color: "#0f766e", fontSize: 11 }}>{source.base_url}</a></td>
+          <td style={{ padding: 10, borderBottom: "1px solid #f1f5f9" }}>{String(source.source_type).replaceAll("_", " ")}</td>
+          <td style={{ padding: 10, borderBottom: "1px solid #f1f5f9" }}>{source.state || "All India"}</td>
+          <td style={{ padding: 10, borderBottom: "1px solid #f1f5f9" }}>{String(source.access_method).replaceAll("_", " ")}</td>
+          <td style={{ padding: 10, borderBottom: "1px solid #f1f5f9" }}><Status value={source.collection_status}/></td>
+          <td style={{ padding: 10, borderBottom: "1px solid #f1f5f9" }}>{source.last_checked_at ? new Date(source.last_checked_at).toLocaleDateString("en-IN") : "Not checked"}</td>
+        </tr>)}
+        {!sources.length && <tr><td colSpan={6}><Empty title="No sources registered" detail="Add official and permitted source websites to start building the collection plan."/></td></tr>}</tbody>
+      </table></div>
+    </section>}
+
+    {tab === "jobs" && <section style={card}>
+      <h2 style={{ margin: "0 0 5px", fontSize: 18 }}>Collection jobs</h2>
+      <p style={{ color: "#64748b", fontSize: 12, margin: "0 0 16px" }}>Queue history, processing counts and source errors.</p>
+      {jobs.length ? <div style={{ overflowX: "auto" }}><table style={{ width: "100%", borderCollapse: "collapse", minWidth: 900 }}>
+        <thead><tr>{["Created", "Source", "Job", "Coverage", "Status", "Found", "Processed", "Duplicates", "Attempts"].map(x => <th key={x} style={{ textAlign: "left", padding: 10, borderBottom: "1px solid #e2e8f0", color: "#64748b", fontSize: 11 }}>{x}</th>)}</tr></thead>
+        <tbody>{jobs.map(job => <tr key={job.id}><td style={{ padding: 10, borderBottom: "1px solid #f1f5f9" }}>{new Date(job.created_at).toLocaleString("en-IN")}</td><td style={{ padding: 10, borderBottom: "1px solid #f1f5f9" }}>{job.national_doctor_sources?.source_name || "—"}</td><td style={{ padding: 10, borderBottom: "1px solid #f1f5f9" }}>{job.job_type}</td><td style={{ padding: 10, borderBottom: "1px solid #f1f5f9" }}>{[job.state || "All India", job.speciality || "All specialities"].join(" · ")}</td><td style={{ padding: 10, borderBottom: "1px solid #f1f5f9" }}><Status value={job.status}/></td><td style={{ padding: 10, borderBottom: "1px solid #f1f5f9" }}>{job.records_found}</td><td style={{ padding: 10, borderBottom: "1px solid #f1f5f9" }}>{job.records_processed}</td><td style={{ padding: 10, borderBottom: "1px solid #f1f5f9" }}>{job.duplicates_found}</td><td style={{ padding: 10, borderBottom: "1px solid #f1f5f9" }}>{job.attempts}</td></tr>)}</tbody>
+      </table></div> : <Empty title="No collection jobs yet" detail="Jobs will be created after source-specific collection adapters and the background worker are configured."/>}
+      <div style={{ background: "#fffbeb", border: "1px solid #fde68a", borderRadius: 9, padding: 12, marginTop: 14, color: "#92400e", fontSize: 12 }}>Continuous scheduling is not activated yet. This dashboard will show real job activity once the collection worker is installed and its permitted source adapters are enabled.</div>
+    </section>}
+
+    {tab === "review" && <section style={card}>
+      <h2 style={{ margin: "0 0 5px", fontSize: 18 }}>Verification queue</h2>
+      <p style={{ color: "#64748b", fontSize: 12, margin: "0 0 16px" }}>Identity conflicts, uncertain matches and facts awaiting human review.</p>
+      {reviews.length ? <div style={{ overflowX: "auto" }}><table style={{ width: "100%", borderCollapse: "collapse", minWidth: 750 }}>
+        <thead><tr>{["Doctor", "Speciality", "Location", "Review type", "Reason", "Status", "Created"].map(x => <th key={x} style={{ textAlign: "left", padding: 10, borderBottom: "1px solid #e2e8f0", color: "#64748b", fontSize: 11 }}>{x}</th>)}</tr></thead>
+        <tbody>{reviews.map(item => <tr key={item.id}><td style={{ padding: 10, borderBottom: "1px solid #f1f5f9", fontWeight: 750 }}>{item.national_doctors?.full_name || "Unmatched record"}</td><td style={{ padding: 10, borderBottom: "1px solid #f1f5f9" }}>{item.national_doctors?.primary_specialty || "—"}</td><td style={{ padding: 10, borderBottom: "1px solid #f1f5f9" }}>{[item.national_doctors?.city, item.national_doctors?.state].filter(Boolean).join(", ") || "—"}</td><td style={{ padding: 10, borderBottom: "1px solid #f1f5f9" }}>{item.review_type}</td><td style={{ padding: 10, borderBottom: "1px solid #f1f5f9" }}>{item.reason}</td><td style={{ padding: 10, borderBottom: "1px solid #f1f5f9" }}><Status value={item.status}/></td><td style={{ padding: 10, borderBottom: "1px solid #f1f5f9" }}>{new Date(item.created_at).toLocaleDateString("en-IN")}</td></tr>)}</tbody>
+      </table></div> : <Empty title="No records awaiting review" detail="Potential duplicates and uncertain records will appear here instead of being merged automatically."/>}
+    </section>}
+
+    <footer style={{ color: "#94a3b8", fontSize: 11, marginTop: 18 }}>Internal Medpact data system · Public professional information only · Source evidence and verification status must be retained for every imported fact.</footer>
+  </main>
+}

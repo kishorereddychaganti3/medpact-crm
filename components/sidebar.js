@@ -26,6 +26,7 @@ export default function Sidebar() {
   const menu = [
     { label: "Dashboard", href: "/", icon: "📊" },
     { label: "Doctors", href: "/doctors", icon: "👨‍⚕️" },
+    { label: "National Doctor Database", href: "/national-doctors", icon: "🩺" },
     { label: "Hospitals", href: "/hospitals", icon: "🏥" },
     { label: "Requirements", href: "/requirements", icon: "📋" },
     { label: "Pipeline", href: "/shortlists", icon: "🎯" },
