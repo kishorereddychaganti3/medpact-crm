@@ -259,6 +259,8 @@ export default function NationalDoctorsPage() {
         <Metric label="Verified profiles" value={stats.verifiedProfiles} hint="Full profile verification status"/>
         <Metric label="Professional emails" value={stats.professionalEmails} hint="Published professional contact records"/>
         <Metric label="Professional phones" value={stats.professionalPhones} hint="Published professional contact records"/>
+        <Metric label="Hospitals / facilities" value={stats.hospitals} hint="Separate facility directory"/>
+        <Metric label="Owner / management contacts" value={stats.hospitalManagementContacts} hint="Separate public professional contacts"/>
         <Metric label="Registered sources" value={stats.sources} hint="Official and permitted source registry"/>
         <Metric label="Pending reviews" value={stats.pendingReviews} hint="Records requiring human review"/>
       </div>
