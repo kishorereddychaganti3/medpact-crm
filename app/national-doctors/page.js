@@ -350,7 +350,7 @@ export default function NationalDoctorsPage() {
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap", marginBottom: 14 }}>
         <div><h2 style={{ margin: 0, fontSize: 18 }}>Hospitals and owner / management contacts</h2><p style={{ color: "#64748b", margin: "4px 0 0", fontSize: 12 }}>{facilities.length.toLocaleString("en-IN")} facilities · reception contacts and owner contacts are stored separately</p></div>
         <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-          <select style={{ ...input, width: 190 }} value={facilityDistrict} onChange={e => setFacilityDistrict(e.target.value)}><option value="Ananthapuramu">Ananthapuramu</option><option value="Vizianagaram">Vizianagaram</option><option value="Parvathipuram Manyam">Parvathipuram Manyam</option><option value="">All districts</option></select>
+          <select style={{ ...input, width: 190 }} value={facilityDistrict} onChange={e => setFacilityDistrict(e.target.value)}><option value="Ananthapuramu">Ananthapuramu</option><option value="Vizianagaram">Vizianagaram</option><option value="Parvathipuram Manyam">Parvathipuram Manyam</option><option value="Alluri Sitharama Raju">Alluri Sitharama Raju</option><option value="">All districts</option></select>
           <button style={secondaryButton} onClick={loadFacilities}>Refresh</button>
         </div>
       </div>
