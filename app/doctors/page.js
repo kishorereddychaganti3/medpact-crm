@@ -228,39 +228,6 @@ export default function DoctorsPage() {
         </Link>
       </div>
 
-      {/* REGISTRATION SOURCE COUNTS */}
-      <div style={{
-        display: "grid",
-        gridTemplateColumns: "repeat(auto-fit, minmax(125px, 1fr))",
-        gap: "10px",
-        marginBottom: "14px"
-      }}>
-        {sourceStyles.map(item => (
-          <div key={item.label} style={{
-            padding: "12px 14px",
-            background: "#fff",
-            border: "1px solid #e2e8f0",
-            borderRadius: "8px",
-            minWidth: 0
-          }}>
-            <div style={{
-              fontSize: "11px",
-              fontWeight: "700",
-              color: item.color,
-              marginBottom: "7px"
-            }}>
-              {item.label}
-            </div>
-            <div style={{ fontSize: "23px", fontWeight: "800", lineHeight: 1.2 }}>
-              {sourceCounts[item.label].toLocaleString("en-IN")}
-            </div>
-            <div style={{ fontSize: "10px", color: "#64748b", marginTop: "4px" }}>
-              Doctors joined
-            </div>
-          </div>
-        ))}
-      </div>
-
       {/* SOURCE LEGEND */}
       <div style={{
         display: "flex",
@@ -286,9 +253,17 @@ export default function DoctorsPage() {
             }}>
               {item.label}
             </span>
+            <strong style={{ color: "#0f172a", fontSize: "13px" }}>
+              {sourceCounts[item.label].toLocaleString("en-IN")}
+            </strong>
           </span>
         ))}
-        <span style={{ color: "#64748b" }}>Direct / Blank = No marker</span>
+        <span style={{ color: "#64748b", display: "inline-flex", alignItems: "center", gap: "5px" }}>
+          Direct / Blank = No marker
+          <strong style={{ color: "#0f172a", fontSize: "13px" }}>
+            {sourceCounts["Direct / Blank"].toLocaleString("en-IN")}
+          </strong>
+        </span>
       </div>
 
       {/* FILTERS */}
