@@ -241,39 +241,72 @@ export async function GET(request) {
   if (!process.env.OPENAI_API_KEY) return Response.json({success:false,error:"OPENAI_API_KEY is not configured."},{status:503})
 
   const supabase = createClient(process.env.SUPABASE_URL,process.env.SUPABASE_SERVICE_ROLE_KEY,{auth:{persistSession:false,autoRefreshToken:false}})
-  const now = new Date().toISOString()
-  const candidate = await supabase.from("national_autonomous_district_runs").select("*").eq("state",STATE).eq("status","queued").lte("next_run_at",now).order("created_at",{ascending:true}).limit(1).maybeSingle()
-  if (candidate.error) return Response.json({success:false,error:candidate.error.message},{status:500})
-  if (!candidate.data) return Response.json({success:true,message:"No queued Andhra Pradesh district runs.",processed:false})
+  const batchLimit = 5
+  const batch = []
+  const errors = []
 
-  const run = candidate.data
-  const claim = await supabase.from("national_autonomous_district_runs").update({status:"running",attempts:(run.attempts||0)+1,last_started_at:now,updated_at:now,last_error:null}).eq("id",run.id).eq("status","queued").select("*").maybeSingle()
-  if (claim.error || !claim.data) return Response.json({success:true,message:"District job was claimed by another worker.",processed:false})
+  for (let index = 0; index < batchLimit; index++) {
+    const now = new Date().toISOString()
+    const candidate = await supabase.from("national_autonomous_district_runs").select("*")
+      .eq("state",STATE).eq("status","queued").lte("next_run_at",now)
+      .order("created_at",{ascending:true}).order("district",{ascending:true}).limit(1).maybeSingle()
+    if (candidate.error) return Response.json({success:false,error:candidate.error.message,batch},{status:500})
+    if (!candidate.data) break
 
-  try {
-    const data = await researchDistrict(run.district)
-    const saved = await saveDistrict(supabase,run.district,data)
-    const hasFindings = saved.facilities+saved.doctors+saved.contacts+saved.sources > 0
-    const status = hasFindings ? "completed" : "needs_review"
-    await supabase.from("national_autonomous_district_runs").update({
-      status,facilities_found:saved.facilities,doctors_found:saved.doctors,contacts_found:saved.contacts,sources_found:saved.sources,
-      completed_at:new Date().toISOString(),last_error:hasFindings?null:"Research returned no insertable records; requires manual review.",
-      updated_at:new Date().toISOString()
-    }).eq("id",run.id)
-    await supabase.from("national_district_coverage").update({
-      private_facility_status:saved.facilities?"partial":"review_needed",
-      doctor_collection_status:saved.doctors?"partial":"review_needed",
-      last_checked_at:new Date().toISOString(),updated_at:new Date().toISOString(),
-      notes:`Autonomous collection pass saved ${saved.facilities} new private 50+ bed hospitals, ${saved.doctors} new doctor profiles and ${saved.contacts} public contacts. This is a source-backed pass, not a completeness certification. ${clean(data.district_notes,1200)}`
-    }).eq("state",STATE).eq("district",run.district)
-    return Response.json({success:true,processed:true,district:run.district,status,saved})
-  } catch (error) {
-    const attempts = (run.attempts||0)+1
-    const retry = attempts < 3
-    await supabase.from("national_autonomous_district_runs").update({
-      status:retry?"queued":"needs_review",last_error:clean(error?.message||"Unknown collection error",1500),
-      next_run_at:new Date(Date.now()+(retry?60*60*1000:0)).toISOString(),updated_at:new Date().toISOString()
-    }).eq("id",run.id)
-    return Response.json({success:false,processed:true,district:run.district,error:clean(error?.message||"Collection failed",1000),retry},{status:500})
+    const run = candidate.data
+    const claim = await supabase.from("national_autonomous_district_runs")
+      .update({status:"running",attempts:(run.attempts||0)+1,last_started_at:now,updated_at:now,last_error:null})
+      .eq("id",run.id).eq("status","queued").select("*").maybeSingle()
+    if (claim.error) {
+      errors.push({district:run.district,error:claim.error.message})
+      continue
+    }
+    if (!claim.data) {
+      errors.push({district:run.district,error:"Another worker claimed this district; skipped."})
+      continue
+    }
+
+    try {
+      const data = await researchDistrict(run.district)
+      const saved = await saveDistrict(supabase,run.district,data)
+      const hasFindings = saved.facilities+saved.doctors+saved.contacts+saved.sources > 0
+      const status = hasFindings ? "completed" : "needs_review"
+      const completedAt = new Date().toISOString()
+      const runUpdate = await supabase.from("national_autonomous_district_runs").update({
+        status,facilities_found:saved.facilities,doctors_found:saved.doctors,contacts_found:saved.contacts,sources_found:saved.sources,
+        completed_at:completedAt,last_error:hasFindings?null:"Research returned no insertable records; requires manual review.",
+        updated_at:completedAt
+      }).eq("id",run.id)
+      if (runUpdate.error) throw runUpdate.error
+
+      const coverageUpdate = await supabase.from("national_district_coverage").update({
+        private_facility_status:saved.facilities?"partial":"review_needed",
+        doctor_collection_status:saved.doctors?"partial":"review_needed",
+        last_checked_at:completedAt,updated_at:completedAt,
+        notes:`Autonomous collection pass saved ${saved.facilities} new private 50+ bed hospitals, ${saved.doctors} new doctor profiles and ${saved.contacts} public contacts. This is a source-backed pass, not a completeness certification. ${clean(data.district_notes,1200)}`
+      }).eq("state",STATE).eq("district",run.district)
+      if (coverageUpdate.error) throw coverageUpdate.error
+      batch.push({district:run.district,status,saved})
+    } catch (error) {
+      const attempts = (run.attempts||0)+1
+      const retry = attempts < 3
+      const message = clean(error?.message||"Unknown collection error",1500)
+      await supabase.from("national_autonomous_district_runs").update({
+        status:retry?"queued":"needs_review",last_error:message,
+        next_run_at:new Date(Date.now()+(retry?24*60*60*1000:0)).toISOString(),updated_at:new Date().toISOString()
+      }).eq("id",run.id)
+      errors.push({district:run.district,error:message,retry})
+    }
   }
+
+  return Response.json({
+    success:errors.length===0,
+    batchLimit,
+    processed:batch.length,
+    completed:batch.filter(item=>item.status==="completed").length,
+    needsReview:batch.filter(item=>item.status==="needs_review").length,
+    batch,
+    errors,
+    message:batch.length ? "Processed up to five Andhra Pradesh districts sequentially; progress was saved after each district." : "No queued Andhra Pradesh district runs."
+  })
 }
