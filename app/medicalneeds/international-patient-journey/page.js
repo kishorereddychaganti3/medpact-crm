@@ -29,7 +29,7 @@ const checklist = [
 
 export const metadata = {
   title: "Medical Travel to India: Patient Journey",
-  description: "A practical guide to medical travel to India, from records review and hospital coordination to travel planning and follow-up."
+  description: "A practical guide to medical travel to India, from records review and hospital coordination to travel planning and follow-up.",
   alternates: { canonical: "/international-patient-journey" },
   openGraph: {
     title: "Your Medical Journey to India, Coordinated with Care",
