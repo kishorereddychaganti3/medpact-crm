@@ -2,7 +2,7 @@
   "crons": [
     {
       "path": "/api/cron/national-collection",
-      "schedule": "*/15 * * * *"
+      "schedule": "30 20 * * *"
     }
   ]
 }
