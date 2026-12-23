@@ -30,6 +30,14 @@ const ACCESS_METHODS = [
   ["licensed_dataset", "Licensed dataset"]
 ]
 
+const RECRUITMENT_SCOPE = [
+  ["", "All record types"],
+  ["private_sector", "Private-sector doctors"],
+  ["college_faculty_only", "Medical college faculty"],
+  ["public_sector_reference", "Public-sector reference only"],
+  ["unknown", "Unclassified records"]
+]
+
 const EMPLOYMENT = [
   ["", "All employment statuses"],
   ["current_employed", "Currently employed"],
@@ -94,6 +102,7 @@ export default function NationalDoctorsPage() {
   const [stateFilter, setStateFilter] = useState("")
   const [specialtyFilter, setSpecialtyFilter] = useState("")
   const [employmentFilter, setEmploymentFilter] = useState("")
+  const [recruitmentScope, setRecruitmentScope] = useState("private_sector")
   const [page, setPage] = useState(1)
   const [showSourceForm, setShowSourceForm] = useState(false)
   const [sourceForm, setSourceForm] = useState({ source_name: "", source_type: "hospital", base_url: "", state: "", access_method: "manual_review", collection_notes: "" })
@@ -147,6 +156,7 @@ export default function NationalDoctorsPage() {
         state: stateFilter,
         specialty: specialtyFilter,
         employment: employmentFilter,
+        scope: recruitmentScope,
         page: String(page),
         pageSize: "25"
       })
@@ -156,7 +166,7 @@ export default function NationalDoctorsPage() {
     } catch (e) {
       setError(e.message || "Unable to load doctor records.")
     }
-  }, [api, search, stateFilter, specialtyFilter, employmentFilter, page])
+  }, [api, search, stateFilter, specialtyFilter, employmentFilter, recruitmentScope, page])
 
   useEffect(() => { loadCore() }, [loadCore])
   useEffect(() => { if (tab === "doctors") loadDoctors() }, [tab, loadDoctors])
@@ -203,7 +213,11 @@ export default function NationalDoctorsPage() {
 
     {tab === "overview" && <>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(175px,1fr))", gap: 12, marginBottom: 16 }}>
-        <Metric label="Unique doctor profiles" value={stats.totalDoctors} hint="Master records in the national database"/>
+        <Metric label="Unique doctor profiles" value={stats.totalDoctors} hint="Master records, excluding merged duplicates"/>
+        <Metric label="Private-sector doctors" value={stats.privateDoctors} hint="Recruitment database scope"/>
+        <Metric label="Medical college faculty" value={stats.collegeFaculty} hint="Kept separate from private recruitment"/>
+        <Metric label="MBBS medical colleges" value={stats.medicalColleges} hint="Listed across tracked states"/>
+        <Metric label="Districts tracked" value={stats.districtsTracked} hint="State-wise district coverage"/>
         <Metric label="Verified profiles" value={stats.verifiedProfiles} hint="Full profile verification status"/>
         <Metric label="Professional emails" value={stats.professionalEmails} hint="Published professional contact records"/>
         <Metric label="Professional phones" value={stats.professionalPhones} hint="Published professional contact records"/>
@@ -232,13 +246,15 @@ export default function NationalDoctorsPage() {
         <div><Label>Doctor name</Label><input style={input} value={search} onChange={e => setSearch(e.target.value)} placeholder="Search full name"/></div>
         <div><Label>State</Label><input style={input} value={stateFilter} onChange={e => setStateFilter(e.target.value)} placeholder="Any state"/></div>
         <div><Label>Primary speciality</Label><input style={input} value={specialtyFilter} onChange={e => setSpecialtyFilter(e.target.value)} placeholder="Any speciality"/></div>
+        <div><Label>Record type</Label><select style={input} value={recruitmentScope} onChange={e => { setRecruitmentScope(e.target.value); setPage(1) }}>{RECRUITMENT_SCOPE.map(([value,label]) => <option key={value} value={value}>{label}</option>)}</select></div>
         <div><Label>Employment status</Label><select style={input} value={employmentFilter} onChange={e => setEmploymentFilter(e.target.value)}>{EMPLOYMENT.map(([value,label]) => <option key={value} value={value}>{label}</option>)}</select></div>
         <div style={{ display: "flex", alignItems: "end" }}><button style={{ ...primaryButton, width: "100%" }} type="submit">Apply filters</button></div>
       </form>
       <div style={{ overflowX: "auto" }}><table style={{ width: "100%", borderCollapse: "collapse", minWidth: 1550 }}>
-        <thead><tr>{["Doctor", "Speciality", "Location", "Phone", "Email", "Current workplace", "Designation", "Employment evidence", "Registration", "Profile", "Confidence"].map(x => <th key={x} style={{ textAlign: "left", padding: 10, borderBottom: "1px solid #e2e8f0", color: "#64748b", fontSize: 11, whiteSpace: "nowrap" }}>{x}</th>)}</tr></thead>
+        <thead><tr>{["Doctor", "Record type", "Speciality", "Location", "Phone", "Email", "Current workplace", "Designation", "Employment evidence", "Registration", "Profile", "Confidence"].map(x => <th key={x} style={{ textAlign: "left", padding: 10, borderBottom: "1px solid #e2e8f0", color: "#64748b", fontSize: 11, whiteSpace: "nowrap" }}>{x}</th>)}</tr></thead>
         <tbody>{doctors.map(doctor => <tr key={doctor.id}>
           <td style={{ padding: 10, borderBottom: "1px solid #f1f5f9", fontWeight: 750 }}>{doctor.full_name}</td>
+          <td style={{ padding: 10, borderBottom: "1px solid #f1f5f9", whiteSpace: "nowrap" }}>{({ private_sector: "Private sector", college_faculty_only: "College faculty", public_sector_reference: "Public reference", unknown: "Unclassified" })[doctor.recruitment_scope] || "Unclassified"}</td>
           <td style={{ padding: 10, borderBottom: "1px solid #f1f5f9" }}>{doctor.primary_specialty || "—"}</td>
           <td style={{ padding: 10, borderBottom: "1px solid #f1f5f9" }}>{[doctor.city, doctor.state].filter(Boolean).join(", ") || "—"}</td>
           <td style={{ padding: 10, borderBottom: "1px solid #f1f5f9", minWidth: 145 }}>
@@ -259,7 +275,7 @@ export default function NationalDoctorsPage() {
           <td style={{ padding: 10, borderBottom: "1px solid #f1f5f9" }}><Status value={doctor.profile_status}/></td>
           <td style={{ padding: 10, borderBottom: "1px solid #f1f5f9" }}>{doctor.confidence_score == null ? "—" : `${doctor.confidence_score}%`}</td>
         </tr>)}
-        {!doctors.length && <tr><td colSpan={11}><Empty title="No doctor profiles collected yet" detail="Doctor records will appear after authorised sources are connected or approved data is imported."/></td></tr>}</tbody>
+        {!doctors.length && <tr><td colSpan={12}><Empty title="No doctor profiles collected yet" detail="Doctor records will appear after authorised sources are connected or approved data is imported."/></td></tr>}</tbody>
       </table></div>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 14, color: "#64748b", fontSize: 12 }}>
         <span>Page {page} of {totalPages}</span>
