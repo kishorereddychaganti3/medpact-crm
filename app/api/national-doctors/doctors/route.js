@@ -34,8 +34,25 @@ export async function GET(request) {
     const doctorRows = data || []
     const doctorIds = doctorRows.map(doctor => doctor.id)
     let contactsByDoctor = {}
+    let employmentsByDoctor = {}
 
     if (doctorIds.length) {
+      const { data: employmentRows, error: employmentError } = await supabase
+        .from("national_doctor_employments")
+        .select("doctor_id,facility_name,designation,employment_type,employment_status,city,state,last_verified_at,confidence_score,created_at")
+        .in("doctor_id", doctorIds)
+        .order("created_at", { ascending: false })
+
+      if (employmentError) throw employmentError
+
+      const statusRank = { current_verified: 0, current_reported: 1, unknown: 2, historical: 3 }
+      for (const employmentRow of employmentRows || []) {
+        if (!employmentsByDoctor[employmentRow.doctor_id]) employmentsByDoctor[employmentRow.doctor_id] = []
+        employmentsByDoctor[employmentRow.doctor_id].push(employmentRow)
+      }
+      for (const rows of Object.values(employmentsByDoctor)) {
+        rows.sort((a, b) => (statusRank[a.employment_status] ?? 4) - (statusRank[b.employment_status] ?? 4))
+      }
       const { data: contactRows, error: contactError } = await supabase
         .from("national_doctor_contacts")
         .select("doctor_id,contact_type,contact_value,validation_status,last_checked_at")
@@ -65,7 +82,9 @@ export async function GET(request) {
       doctors: doctorRows.map(doctor => ({
         ...doctor,
         professional_phones: contactsByDoctor[doctor.id]?.phones || [],
-        professional_emails: contactsByDoctor[doctor.id]?.emails || []
+        professional_emails: contactsByDoctor[doctor.id]?.emails || [],
+        employments: employmentsByDoctor[doctor.id] || [],
+        current_employment: employmentsByDoctor[doctor.id]?.[0] || null
       })),
       total: count || 0,
       page,
