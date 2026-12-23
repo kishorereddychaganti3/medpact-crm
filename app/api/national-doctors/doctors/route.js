@@ -13,13 +13,15 @@ export async function GET(request) {
   const state = safeText(url.searchParams.get("state"), 100)
   const specialty = safeText(url.searchParams.get("specialty"), 120)
   const employment = safeText(url.searchParams.get("employment"), 40)
+  const recruitmentScope = safeText(url.searchParams.get("scope"), 40)
   const page = Math.max(1, Number.parseInt(url.searchParams.get("page") || "1", 10) || 1)
   const pageSize = Math.min(100, Math.max(10, Number.parseInt(url.searchParams.get("pageSize") || "25", 10) || 25))
 
   try {
     let query = supabase
       .from("national_doctors")
-      .select("id,full_name,primary_specialty,specialties,city,district,state,registration_status,employment_status,profile_status,confidence_score,last_verified_at,updated_at", { count: "exact" })
+      .select("id,full_name,primary_specialty,specialties,city,district,state,registration_status,employment_status,recruitment_scope,identity_resolution_status,profile_status,confidence_score,last_verified_at,updated_at", { count: "exact" })
+      .is("merged_into_doctor_id", null)
       .order("updated_at", { ascending: false })
       .range((page - 1) * pageSize, page * pageSize - 1)
 
@@ -27,6 +29,7 @@ export async function GET(request) {
     if (state) query = query.ilike("state", `%${state}%`)
     if (specialty) query = query.ilike("primary_specialty", `%${specialty}%`)
     if (employment) query = query.eq("employment_status", employment)
+    if (recruitmentScope) query = query.eq("recruitment_scope", recruitmentScope)
 
     const { data, count, error } = await query
     if (error) throw error
