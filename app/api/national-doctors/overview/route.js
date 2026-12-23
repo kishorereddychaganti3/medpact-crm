@@ -9,9 +9,13 @@ export async function GET(request) {
 
   const { supabase } = context
   try {
-    const [doctors, verified, emails, phones, sources, jobs, review] = await Promise.all([
-      supabase.from("national_doctors").select("id", { count: "exact", head: true }),
-      supabase.from("national_doctors").select("id", { count: "exact", head: true }).eq("profile_status", "verified"),
+    const [doctors, privateDoctors, collegeFaculty, colleges, districts, verified, emails, phones, sources, jobs, review] = await Promise.all([
+      supabase.from("national_doctors").select("id", { count: "exact", head: true }).is("merged_into_doctor_id", null),
+      supabase.from("national_doctors").select("id", { count: "exact", head: true }).eq("recruitment_scope", "private_sector").is("merged_into_doctor_id", null),
+      supabase.from("national_doctors").select("id", { count: "exact", head: true }).eq("recruitment_scope", "college_faculty_only").is("merged_into_doctor_id", null),
+      supabase.from("national_medical_institutions").select("id", { count: "exact", head: true }).eq("institution_type", "medical_college").eq("college_category", "MBBS / Allopathic"),
+      supabase.from("national_district_coverage").select("id", { count: "exact", head: true }),
+      supabase.from("national_doctors").select("id", { count: "exact", head: true }).eq("profile_status", "verified").is("merged_into_doctor_id", null),
       supabase.from("national_doctor_contacts").select("id", { count: "exact", head: true }).eq("contact_type", "professional_email").eq("is_suppressed", false),
       supabase.from("national_doctor_contacts").select("id", { count: "exact", head: true }).eq("contact_type", "professional_phone").eq("is_suppressed", false),
       supabase.from("national_doctor_sources").select("id", { count: "exact", head: true }),
@@ -19,7 +23,7 @@ export async function GET(request) {
       supabase.from("national_doctor_review_queue").select("id", { count: "exact", head: true }).eq("status", "pending")
     ])
 
-    for (const result of [doctors, verified, emails, phones, sources, jobs, review]) {
+    for (const result of [doctors, privateDoctors, collegeFaculty, colleges, districts, verified, emails, phones, sources, jobs, review]) {
       if (result.error) throw result.error
     }
 
@@ -27,6 +31,10 @@ export async function GET(request) {
       success: true,
       stats: {
         totalDoctors: doctors.count || 0,
+        privateDoctors: privateDoctors.count || 0,
+        collegeFaculty: collegeFaculty.count || 0,
+        medicalColleges: colleges.count || 0,
+        districtsTracked: districts.count || 0,
         verifiedProfiles: verified.count || 0,
         professionalEmails: emails.count || 0,
         professionalPhones: phones.count || 0,
