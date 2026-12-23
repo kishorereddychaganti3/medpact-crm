@@ -235,18 +235,24 @@ export default function NationalDoctorsPage() {
         <div><Label>Employment status</Label><select style={input} value={employmentFilter} onChange={e => setEmploymentFilter(e.target.value)}>{EMPLOYMENT.map(([value,label]) => <option key={value} value={value}>{label}</option>)}</select></div>
         <div style={{ display: "flex", alignItems: "end" }}><button style={{ ...primaryButton, width: "100%" }} type="submit">Apply filters</button></div>
       </form>
-      <div style={{ overflowX: "auto" }}><table style={{ width: "100%", borderCollapse: "collapse", minWidth: 900 }}>
-        <thead><tr>{["Doctor", "Speciality", "Location", "Registration", "Employment", "Profile", "Confidence"].map(x => <th key={x} style={{ textAlign: "left", padding: 10, borderBottom: "1px solid #e2e8f0", color: "#64748b", fontSize: 11, whiteSpace: "nowrap" }}>{x}</th>)}</tr></thead>
+      <div style={{ overflowX: "auto" }}><table style={{ width: "100%", borderCollapse: "collapse", minWidth: 1250 }}>
+        <thead><tr>{["Doctor", "Speciality", "Location", "Phone", "Email", "Registration", "Employment", "Profile", "Confidence"].map(x => <th key={x} style={{ textAlign: "left", padding: 10, borderBottom: "1px solid #e2e8f0", color: "#64748b", fontSize: 11, whiteSpace: "nowrap" }}>{x}</th>)}</tr></thead>
         <tbody>{doctors.map(doctor => <tr key={doctor.id}>
           <td style={{ padding: 10, borderBottom: "1px solid #f1f5f9", fontWeight: 750 }}>{doctor.full_name}</td>
           <td style={{ padding: 10, borderBottom: "1px solid #f1f5f9" }}>{doctor.primary_specialty || "—"}</td>
           <td style={{ padding: 10, borderBottom: "1px solid #f1f5f9" }}>{[doctor.city, doctor.state].filter(Boolean).join(", ") || "—"}</td>
+          <td style={{ padding: 10, borderBottom: "1px solid #f1f5f9", minWidth: 145 }}>
+            {doctor.professional_phones?.length ? doctor.professional_phones.map(phone => <div key={phone}><a href={`tel:${phone.replace(/[^+0-9]/g, "")}`} style={{ color: "#0f766e", textDecoration: "none", whiteSpace: "nowrap" }}>{phone}</a></div>) : <span style={{ color: "#94a3b8" }}>Not published</span>}
+          </td>
+          <td style={{ padding: 10, borderBottom: "1px solid #f1f5f9", minWidth: 190 }}>
+            {doctor.professional_emails?.length ? doctor.professional_emails.map(email => <div key={email}><a href={`mailto:${email}`} style={{ color: "#0f766e", textDecoration: "none", overflowWrap: "anywhere" }}>{email}</a></div>) : <span style={{ color: "#94a3b8" }}>Not published</span>}
+          </td>
           <td style={{ padding: 10, borderBottom: "1px solid #f1f5f9" }}><Status value={doctor.registration_status}/></td>
           <td style={{ padding: 10, borderBottom: "1px solid #f1f5f9" }}>{String(doctor.employment_status || "unknown").replaceAll("_", " ")}</td>
           <td style={{ padding: 10, borderBottom: "1px solid #f1f5f9" }}><Status value={doctor.profile_status}/></td>
           <td style={{ padding: 10, borderBottom: "1px solid #f1f5f9" }}>{doctor.confidence_score == null ? "—" : `${doctor.confidence_score}%`}</td>
         </tr>)}
-        {!doctors.length && <tr><td colSpan={7}><Empty title="No doctor profiles collected yet" detail="Doctor records will appear after authorised sources are connected or approved data is imported."/></td></tr>}</tbody>
+        {!doctors.length && <tr><td colSpan={9}><Empty title="No doctor profiles collected yet" detail="Doctor records will appear after authorised sources are connected or approved data is imported."/></td></tr>}</tbody>
       </table></div>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 14, color: "#64748b", fontSize: 12 }}>
         <span>Page {page} of {totalPages}</span>
