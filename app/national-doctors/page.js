@@ -5,6 +5,8 @@ import { useCallback, useEffect, useState } from "react"
 const TABS = [
   ["overview", "Overview"],
   ["doctors", "All Doctors"],
+  ["colleges", "Medical Colleges"],
+  ["districts", "District Coverage"],
   ["sources", "Source Registry"],
   ["jobs", "Collection Jobs"],
   ["review", "Verification Queue"]
@@ -95,6 +97,8 @@ export default function NationalDoctorsPage() {
   const [recentJobs, setRecentJobs] = useState([])
   const [doctors, setDoctors] = useState([])
   const [totalDoctors, setTotalDoctors] = useState(0)
+  const [colleges, setColleges] = useState([])
+  const [districts, setDistricts] = useState([])
   const [sources, setSources] = useState([])
   const [jobs, setJobs] = useState([])
   const [reviews, setReviews] = useState([])
@@ -168,8 +172,28 @@ export default function NationalDoctorsPage() {
     }
   }, [api, search, stateFilter, specialtyFilter, employmentFilter, recruitmentScope, page])
 
+  const loadColleges = useCallback(async () => {
+    try {
+      const result = await api("/api/national-doctors/colleges")
+      setColleges(result.colleges || [])
+    } catch (e) {
+      setError(e.message || "Unable to load medical colleges.")
+    }
+  }, [api])
+
+  const loadDistricts = useCallback(async () => {
+    try {
+      const result = await api("/api/national-doctors/districts")
+      setDistricts(result.districts || [])
+    } catch (e) {
+      setError(e.message || "Unable to load district coverage.")
+    }
+  }, [api])
+
   useEffect(() => { loadCore() }, [loadCore])
   useEffect(() => { if (tab === "doctors") loadDoctors() }, [tab, loadDoctors])
+  useEffect(() => { if (tab === "colleges") loadColleges() }, [tab, loadColleges])
+  useEffect(() => { if (tab === "districts") loadDistricts() }, [tab, loadDistricts])
 
   async function addSource(event) {
     event.preventDefault()
@@ -281,6 +305,50 @@ export default function NationalDoctorsPage() {
         <span>Page {page} of {totalPages}</span>
         <div style={{ display: "flex", gap: 7 }}><button style={secondaryButton} disabled={page <= 1} onClick={() => setPage(p => p - 1)}>Previous</button><button style={secondaryButton} disabled={page >= totalPages} onClick={() => setPage(p => p + 1)}>Next</button></div>
       </div>
+    </section>}
+
+    {tab === "colleges" && <section style={card}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap", marginBottom: 14 }}>
+        <div><h2 style={{ margin: 0, fontSize: 18 }}>Medical colleges and teaching institutions</h2><p style={{ color: "#64748b", margin: "4px 0 0", fontSize: 12 }}>{colleges.length.toLocaleString("en-IN")} institutions in the national directory</p></div>
+        <button style={secondaryButton} onClick={loadColleges}>Refresh colleges</button>
+      </div>
+      <div style={{ overflowX: "auto" }}><table style={{ width: "100%", borderCollapse: "collapse", minWidth: 1100 }}>
+        <thead><tr>{["College / institution", "District", "City", "Ownership", "Category", "NMC status", "Public contact", "Website"].map(x => <th key={x} style={{ textAlign: "left", padding: 10, borderBottom: "1px solid #e2e8f0", color: "#64748b", fontSize: 11, whiteSpace: "nowrap" }}>{x}</th>)}</tr></thead>
+        <tbody>{colleges.map(college => <tr key={college.id}>
+          <td style={{ padding: 10, borderBottom: "1px solid #f1f5f9", fontWeight: 750, minWidth: 220 }}>{college.institution_name}<div style={{ color: "#94a3b8", fontSize: 10, marginTop: 3 }}>{college.institution_type?.replaceAll("_", " ")}</div></td>
+          <td style={{ padding: 10, borderBottom: "1px solid #f1f5f9" }}>{college.district || "—"}</td>
+          <td style={{ padding: 10, borderBottom: "1px solid #f1f5f9" }}>{college.city || "—"}</td>
+          <td style={{ padding: 10, borderBottom: "1px solid #f1f5f9" }}>{String(college.ownership_type || "unknown").replaceAll("_", " ")}</td>
+          <td style={{ padding: 10, borderBottom: "1px solid #f1f5f9" }}>{college.college_category || "—"}</td>
+          <td style={{ padding: 10, borderBottom: "1px solid #f1f5f9" }}><Status value={college.nmc_recognition_status}/></td>
+          <td style={{ padding: 10, borderBottom: "1px solid #f1f5f9", minWidth: 160 }}>{college.public_phone || "—"}{college.public_email && <div style={{ fontSize: 11, color: "#64748b" }}>{college.public_email}</div>}</td>
+          <td style={{ padding: 10, borderBottom: "1px solid #f1f5f9" }}>{college.website ? <a href={college.website} target="_blank" rel="noreferrer" style={{ color: "#0f766e" }}>Open website</a> : "Not added"}</td>
+        </tr>)}
+        {!colleges.length && <tr><td colSpan={8}><Empty title="No medical colleges loaded" detail="College records will appear as official institution sources are verified and added."/></td></tr>}</tbody>
+      </table></div>
+      <div style={{ color: "#94a3b8", fontSize: 11, marginTop: 10 }}>NMC recognition is shown as Unknown until separately checked against current NMC records. A university affiliation listing alone is not treated as proof of current NMC recognition.</div>
+    </section>}
+
+    {tab === "districts" && <section style={card}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap", marginBottom: 14 }}>
+        <div><h2 style={{ margin: 0, fontSize: 18 }}>District-wise national coverage</h2><p style={{ color: "#64748b", margin: "4px 0 0", fontSize: 12 }}>{districts.length.toLocaleString("en-IN")} districts tracked across states and union territories</p></div>
+        <button style={secondaryButton} onClick={loadDistricts}>Refresh coverage</button>
+      </div>
+      <div style={{ overflowX: "auto" }}><table style={{ width: "100%", borderCollapse: "collapse", minWidth: 1050 }}>
+        <thead><tr>{["State", "District", "Private doctors", "Private facilities", "MBBS colleges", "College faculty", "Private collection", "College data"].map(x => <th key={x} style={{ textAlign: "left", padding: 10, borderBottom: "1px solid #e2e8f0", color: "#64748b", fontSize: 11, whiteSpace: "nowrap" }}>{x}</th>)}</tr></thead>
+        <tbody>{districts.map(district => <tr key={district.id || district.state + district.district}>
+          <td style={{ padding: 10, borderBottom: "1px solid #f1f5f9" }}>{district.state}</td>
+          <td style={{ padding: 10, borderBottom: "1px solid #f1f5f9", fontWeight: 750 }}>{district.district}<div style={{ color: "#94a3b8", fontSize: 10, marginTop: 3 }}>College presence: {district.medical_college_presence || "unknown"}</div></td>
+          <td style={{ padding: 10, borderBottom: "1px solid #f1f5f9" }}>{Number(district.private_doctors || 0).toLocaleString("en-IN")}</td>
+          <td style={{ padding: 10, borderBottom: "1px solid #f1f5f9" }}>{Number(district.private_facilities || 0).toLocaleString("en-IN")}</td>
+          <td style={{ padding: 10, borderBottom: "1px solid #f1f5f9" }}>{Number(district.medical_colleges || 0).toLocaleString("en-IN")}</td>
+          <td style={{ padding: 10, borderBottom: "1px solid #f1f5f9" }}>{Number(district.linked_college_faculty || 0).toLocaleString("en-IN")}</td>
+          <td style={{ padding: 10, borderBottom: "1px solid #f1f5f9" }}><Status value={district.doctor_collection_status}/></td>
+          <td style={{ padding: 10, borderBottom: "1px solid #f1f5f9" }}><Status value={district.college_data_status}/></td>
+        </tr>)}
+        {!districts.length && <tr><td colSpan={8}><Empty title="No district coverage records" detail="Districts will appear as state-wise coverage is registered."/></td></tr>}</tbody>
+      </table></div>
+      <div style={{ color: "#94a3b8", fontSize: 11, marginTop: 10 }}>Private-sector doctor collection is kept separate from government medical college faculty. Districts are not marked complete until private-sector and college coverage are adequately reviewed.</div>
     </section>}
 
     {tab === "sources" && <section style={card}>
