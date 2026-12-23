@@ -10,6 +10,8 @@ export default function ShortlistsPage() {
   const [shortlists, setShortlists] = useState([])
   const [loading, setLoading] = useState(true)
   const [processingId, setProcessingId] = useState(null)
+  const [remarksDrafts, setRemarksDrafts] = useState({})
+  const [savingRemarkId, setSavingRemarkId] = useState(null)
 
   useEffect(() => {
     fetchShortlists()
@@ -76,6 +78,39 @@ export default function ShortlistsPage() {
 
     setShortlists(data || [])
     setLoading(false)
+  }
+
+  /* SAVE INLINE REMARKS */
+
+  async function saveRemarks(row) {
+    if (savingRemarkId !== null) return
+
+    const remarks = remarksDrafts[row.id] ?? row.remarks ?? ""
+    setSavingRemarkId(row.id)
+
+    try {
+      const { error } = await supabase
+        .from("shortlists")
+        .update({ remarks })
+        .eq("id", row.id)
+
+      if (error) {
+        console.error("Remarks update error:", error)
+        alert("Unable to save remarks: " + error.message)
+        return
+      }
+
+      setShortlists(current => current.map(item =>
+        item.id === row.id ? { ...item, remarks } : item
+      ))
+      setRemarksDrafts(current => {
+        const next = { ...current }
+        delete next[row.id]
+        return next
+      })
+    } finally {
+      setSavingRemarkId(null)
+    }
   }
 
   /* STATUS CHANGE */
@@ -834,8 +869,52 @@ export default function ShortlistsPage() {
                       </span>
                     </td>
 
-                    <td style={{ fontSize: "12px" }}>
-                      {s.remarks || "—"}
+                    <td style={{ minWidth: "340px", verticalAlign: "top" }}>
+                      <div style={{ display: "flex", flexDirection: "column", gap: "5px" }}>
+                        <textarea
+                          value={remarksDrafts[s.id] ?? s.remarks ?? ""}
+                          onChange={(e) => setRemarksDrafts(current => ({
+                            ...current,
+                            [s.id]: e.target.value
+                          }))}
+                          rows={4}
+                          placeholder="Enter remarks (at least 200 characters can be entered)..."
+                          style={{
+                            width: "320px",
+                            minHeight: "88px",
+                            boxSizing: "border-box",
+                            padding: "8px",
+                            border: "1px solid #cbd5e1",
+                            borderRadius: "6px",
+                            fontSize: "12px",
+                            lineHeight: 1.4,
+                            resize: "vertical",
+                            fontFamily: "inherit"
+                          }}
+                        />
+                        <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                          <span style={{ fontSize: "10px", color: "#64748b" }}>
+                            {(remarksDrafts[s.id] ?? s.remarks ?? "").length} characters
+                          </span>
+                          <button
+                            type="button"
+                            disabled={savingRemarkId !== null || (remarksDrafts[s.id] ?? s.remarks ?? "") === (s.remarks ?? "")}
+                            onClick={() => saveRemarks(s)}
+                            style={{
+                              padding: "5px 10px",
+                              border: "none",
+                              borderRadius: "4px",
+                              background: "#2563eb",
+                              color: "#fff",
+                              fontSize: "11px",
+                              cursor: "pointer",
+                              opacity: savingRemarkId !== null || (remarksDrafts[s.id] ?? s.remarks ?? "") === (s.remarks ?? "") ? 0.5 : 1
+                            }}
+                          >
+                            {savingRemarkId === s.id ? "Saving..." : "Save"}
+                          </button>
+                        </div>
+                      </div>
                     </td>
 
                     <td style={{ minWidth: "220px" }}>
