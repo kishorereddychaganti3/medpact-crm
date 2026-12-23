@@ -31,9 +31,42 @@ export async function GET(request) {
     const { data, count, error } = await query
     if (error) throw error
 
+    const doctorRows = data || []
+    const doctorIds = doctorRows.map(doctor => doctor.id)
+    let contactsByDoctor = {}
+
+    if (doctorIds.length) {
+      const { data: contactRows, error: contactError } = await supabase
+        .from("national_doctor_contacts")
+        .select("doctor_id,contact_type,contact_value,validation_status,last_checked_at")
+        .in("doctor_id", doctorIds)
+        .eq("is_professional", true)
+        .eq("is_suppressed", false)
+        .in("contact_type", ["professional_phone", "professional_email"])
+        .order("created_at", { ascending: true })
+
+      if (contactError) throw contactError
+
+      for (const contact of contactRows || []) {
+        if (!contactsByDoctor[contact.doctor_id]) {
+          contactsByDoctor[contact.doctor_id] = { phones: [], emails: [] }
+        }
+        const target = contact.contact_type === "professional_phone"
+          ? contactsByDoctor[contact.doctor_id].phones
+          : contactsByDoctor[contact.doctor_id].emails
+        if (contact.contact_value && !target.includes(contact.contact_value)) {
+          target.push(contact.contact_value)
+        }
+      }
+    }
+
     return Response.json({
       success: true,
-      doctors: data || [],
+      doctors: doctorRows.map(doctor => ({
+        ...doctor,
+        professional_phones: contactsByDoctor[doctor.id]?.phones || [],
+        professional_emails: contactsByDoctor[doctor.id]?.emails || []
+      })),
       total: count || 0,
       page,
       pageSize
