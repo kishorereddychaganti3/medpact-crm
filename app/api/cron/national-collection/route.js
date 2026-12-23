@@ -161,7 +161,7 @@ async function saveDistrict(supabase, district, data) {
     if (!doctorId) {
       const inserted = await supabase.from("national_doctors").insert({
         full_name:name,normalized_name:normalized,primary_specialty:clean(item.specialty,120),specialties:[clean(item.specialty,120)],
-        city,district,state:STATE,country:"India",registration_status:clean(item.registration_number,80)?"publicly_listed":"unknown",
+        city,district,state:STATE,country:"India",registration_status:"unknown",
         employment_status:"current_employed",profile_status:"partially_verified",identity_resolution_status:"unreviewed",
         recruitment_scope:"private_sector",confidence_score:80,last_verified_at:new Date().toISOString()
       }).select("id").single()
@@ -189,7 +189,7 @@ async function saveDistrict(supabase, district, data) {
       if (!existing.data?.length) {
         const employment = await supabase.from("national_doctor_employments").insert({
           doctor_id:doctorId,facility_name:clean(item.facility,220),designation:clean(item.designation,220)||null,
-          employment_type:"current_reported",employment_status:"current_reported",city,state:STATE,source_id:sourceId,
+          employment_type:"unknown",employment_status:"current_reported",city,state:STATE,source_id:sourceId,
           last_verified_at:new Date().toISOString(),confidence_score:80
         })
         if (employment.error) throw employment.error
