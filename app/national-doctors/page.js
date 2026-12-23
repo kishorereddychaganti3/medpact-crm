@@ -348,18 +348,19 @@ export default function NationalDoctorsPage() {
 
     {tab === "facilities" && <section style={card}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap", marginBottom: 14 }}>
-        <div><h2 style={{ margin: 0, fontSize: 18 }}>Hospitals and owner / management contacts</h2><p style={{ color: "#64748b", margin: "4px 0 0", fontSize: 12 }}>{facilities.length.toLocaleString("en-IN")} facilities · reception contacts and owner contacts are stored separately</p></div>
+        <div><h2 style={{ margin: 0, fontSize: 18 }}>Hospitals and owner / management contacts</h2><p style={{ color: "#64748b", margin: "4px 0 0", fontSize: 12 }}>{facilities.length.toLocaleString("en-IN")} private hospitals with 50+ beds · reception and owner contacts are stored separately</p></div>
         <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-          <select style={{ ...input, width: 190 }} value={facilityDistrict} onChange={e => setFacilityDistrict(e.target.value)}><option value="Ananthapuramu">Ananthapuramu</option><option value="Vizianagaram">Vizianagaram</option><option value="Parvathipuram Manyam">Parvathipuram Manyam</option><option value="Alluri Sitharama Raju">Alluri Sitharama Raju</option><option value="">All districts</option></select>
+          <select style={{ ...input, width: 190 }} value={facilityDistrict} onChange={e => setFacilityDistrict(e.target.value)}><option value="Ananthapuramu">Ananthapuramu</option><option value="Vizianagaram">Vizianagaram</option><option value="Parvathipuram Manyam">Parvathipuram Manyam</option><option value="Alluri Sitharama Raju">Alluri Sitharama Raju</option><option value="Anakapalli">Anakapalli</option><option value="">All districts</option></select>
           <button style={secondaryButton} onClick={loadFacilities}>Refresh</button>
         </div>
       </div>
       <div style={{ overflowX: "auto" }}><table style={{ width: "100%", borderCollapse: "collapse", minWidth: 1200 }}>
-        <thead><tr>{["Hospital / facility", "Location", "Reception / public phone", "Owner / management contact", "Direct phone", "Email", "Evidence / status"].map(x => <th key={x} style={{ textAlign: "left", padding: 10, borderBottom: "1px solid #e2e8f0", color: "#64748b", fontSize: 11, whiteSpace: "nowrap" }}>{x}</th>)}</tr></thead>
+        <thead><tr>{["Hospital / facility", "Beds", "Location", "Reception / public phone", "Owner / management contact", "Direct phone", "Email", "Evidence / status"].map(x => <th key={x} style={{ textAlign: "left", padding: 10, borderBottom: "1px solid #e2e8f0", color: "#64748b", fontSize: 11, whiteSpace: "nowrap" }}>{x}</th>)}</tr></thead>
         <tbody>{facilities.map(facility => {
           const owners = (facility.national_facility_contacts || []).filter(contact => ["owner", "promoter_managing_director", "managing_director", "proprietor", "chairman", "director"].includes(contact.contact_role))
           return <tr key={facility.id}>
             <td style={{ padding: 10, borderBottom: "1px solid #f1f5f9", fontWeight: 750, minWidth: 210 }}>{facility.facility_name}<div style={{ color: "#64748b", fontSize: 11, fontWeight: 400, marginTop: 3 }}>{facility.ownership_type || "ownership unknown"}</div>{facility.website && <a href={facility.website} target="_blank" rel="noreferrer" style={{ color: "#0f766e", fontSize: 11 }}>Website</a>}</td>
+            <td style={{ padding: 10, borderBottom: "1px solid #f1f5f9", fontWeight: 700 }}>{facility.bed_capacity || "—"}<div style={{ color: "#94a3b8", fontSize: 10, fontWeight: 400 }}>{facility.bed_capacity_status || "Not recorded"}</div></td>
             <td style={{ padding: 10, borderBottom: "1px solid #f1f5f9", minWidth: 180 }}>{[facility.city, facility.district, facility.state].filter(Boolean).join(", ")}<div style={{ color: "#94a3b8", fontSize: 10 }}>{facility.address || ""}</div></td>
             <td style={{ padding: 10, borderBottom: "1px solid #f1f5f9", whiteSpace: "nowrap" }}>{facility.public_contact_phone ? <a href={`tel:${facility.public_contact_phone.replace(/[^+0-9]/g, "")}`} style={{ color: "#0f766e" }}>{facility.public_contact_phone}</a> : "Not published"}<div style={{ color: "#94a3b8", fontSize: 10 }}>{facility.contact_person_or_office || "Facility contact"}</div></td>
             <td style={{ padding: 10, borderBottom: "1px solid #f1f5f9", minWidth: 180 }}>{owners.length ? owners.map(contact => <div key={contact.id}><strong>{contact.contact_name || "Name not published"}</strong><div style={{ color: "#64748b", fontSize: 11 }}>{String(contact.contact_role).replaceAll("_", " ")}</div></div>) : <span style={{ color: "#94a3b8" }}>Not publicly identified</span>}</td>
@@ -368,7 +369,7 @@ export default function NationalDoctorsPage() {
             <td style={{ padding: 10, borderBottom: "1px solid #f1f5f9", minWidth: 190 }}>{owners.map(x => <div key={x.id}><Status value={x.verification_status}/>{x.source_url && <div><a href={x.source_url} target="_blank" rel="noreferrer" style={{ color: "#0f766e", fontSize: 10 }}>Contact source</a></div>}</div>)}{!owners.length && <Status value="pending"/>}</td>
           </tr>
         })}
-        {!facilities.length && <tr><td colSpan={7}><Empty title="No hospitals recorded for this district" detail="Hospitals will appear after their public identity and source records are checked."/></td></tr>}</tbody>
+        {!facilities.length && <tr><td colSpan={8}><Empty title="No qualifying private hospitals recorded for this district" detail="Hospitals will appear after their public identity and source records are checked."/></td></tr>}</tbody>
       </table></div>
       <div style={{ color: "#64748b", fontSize: 11, marginTop: 12, lineHeight: 1.6 }}>Owner and management phone numbers are captured only when published as professional/business contacts in reliable public sources. Reception numbers remain in the facility record and are never presented as an owner's direct number. Older listings are explicitly marked outdated until reconfirmed.</div>
     </section>}
