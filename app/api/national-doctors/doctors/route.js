@@ -22,6 +22,7 @@ export async function GET(request) {
       .from("national_doctors")
       .select("id,full_name,primary_specialty,specialties,city,district,state,registration_status,employment_status,recruitment_scope,identity_resolution_status,profile_status,confidence_score,last_verified_at,updated_at", { count: "exact" })
       .is("merged_into_doctor_id", null)
+      .neq("profile_status", "suppressed")
       .order("updated_at", { ascending: false })
       .range((page - 1) * pageSize, page * pageSize - 1)
 
