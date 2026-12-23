@@ -134,6 +134,25 @@ export default function RejectedDoctorsPage() {
     })
 
     return Object.values(groups)
+      .map(group => {
+        const rejectionTimes = group.rejections
+          .map(row => row.rejected_at ? new Date(row.rejected_at).getTime() : null)
+          .filter(value => value !== null && Number.isFinite(value))
+
+        return {
+          ...group,
+          latestRejectedAt: rejectionTimes.length
+            ? Math.max(...rejectionTimes)
+            : null
+        }
+      })
+      .sort((a, b) => {
+        // Newest rejection date first; records without a rejection date go last.
+        if (a.latestRejectedAt === null && b.latestRejectedAt === null) return 0
+        if (a.latestRejectedAt === null) return 1
+        if (b.latestRejectedAt === null) return -1
+        return b.latestRejectedAt - a.latestRejectedAt
+      })
 
   }, [records])
 
@@ -509,6 +528,7 @@ export default function RejectedDoctorsPage() {
               <th>Specialty</th>
               <th>Qualification</th>
               <th>No. of Rejections</th>
+              <th>Last Rejected</th>
               <th>Rejected By</th>
               <th>Rejection Reason</th>
               <th>Availability</th>
@@ -523,7 +543,7 @@ export default function RejectedDoctorsPage() {
 
               <tr>
                 <td
-                  colSpan={9}
+                  colSpan={10}
                   style={{
                     textAlign: "center",
                     padding: "35px",
@@ -596,6 +616,12 @@ export default function RejectedDoctorsPage() {
                       }}>
                         {rejectionCount}
                       </span>
+                    </td>
+
+                    <td style={{ whiteSpace: "nowrap" }}>
+                      {group.latestRejectedAt
+                        ? formatDate(new Date(group.latestRejectedAt).toISOString())
+                        : "—"}
                     </td>
 
                     {/* REJECTED BY */}
@@ -723,7 +749,7 @@ export default function RejectedDoctorsPage() {
 
                     <tr>
                       <td
-                        colSpan={9}
+                        colSpan={10}
                         style={{
                           background: "#f8fafc",
                           padding: "15px 25px 20px 45px"
