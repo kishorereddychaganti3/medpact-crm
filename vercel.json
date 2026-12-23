@@ -1,0 +1,8 @@
+{
+  "crons": [
+    {
+      "path": "/api/cron/national-collection",
+      "schedule": "*/15 * * * *"
+    }
+  ]
+}
