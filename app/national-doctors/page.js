@@ -240,8 +240,8 @@ export default function NationalDoctorsPage() {
         <Metric label="Unique doctor profiles" value={stats.totalDoctors} hint="Master records, excluding merged duplicates"/>
         <Metric label="Private-sector doctors" value={stats.privateDoctors} hint="Recruitment database scope"/>
         <Metric label="Medical college faculty" value={stats.collegeFaculty} hint="Kept separate from private recruitment"/>
-        <Metric label="MBBS medical colleges" value={stats.medicalColleges} hint="Listed across tracked states"/>
-        <Metric label="Districts tracked" value={stats.districtsTracked} hint="State-wise district coverage"/>
+        <Metric label="AP MBBS medical colleges" value={stats.medicalColleges} hint="Andhra Pradesh directory · national expansion pending"/>
+        <Metric label="AP districts tracked" value={stats.districtsTracked} hint="Andhra Pradesh · other states pending"/>
         <Metric label="Verified profiles" value={stats.verifiedProfiles} hint="Full profile verification status"/>
         <Metric label="Professional emails" value={stats.professionalEmails} hint="Published professional contact records"/>
         <Metric label="Professional phones" value={stats.professionalPhones} hint="Published professional contact records"/>
@@ -309,7 +309,7 @@ export default function NationalDoctorsPage() {
 
     {tab === "colleges" && <section style={card}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap", marginBottom: 14 }}>
-        <div><h2 style={{ margin: 0, fontSize: 18 }}>Medical colleges and teaching institutions</h2><p style={{ color: "#64748b", margin: "4px 0 0", fontSize: 12 }}>{colleges.length.toLocaleString("en-IN")} institutions in the national directory</p></div>
+        <div><h2 style={{ margin: 0, fontSize: 18 }}>Medical colleges and teaching institutions</h2><p style={{ color: "#64748b", margin: "4px 0 0", fontSize: 12 }}>{colleges.length.toLocaleString("en-IN")} institutions currently listed for Andhra Pradesh</p></div>
         <button style={secondaryButton} onClick={loadColleges}>Refresh colleges</button>
       </div>
       <div style={{ overflowX: "auto" }}><table style={{ width: "100%", borderCollapse: "collapse", minWidth: 1100 }}>
@@ -331,14 +331,14 @@ export default function NationalDoctorsPage() {
 
     {tab === "districts" && <section style={card}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap", marginBottom: 14 }}>
-        <div><h2 style={{ margin: 0, fontSize: 18 }}>District-wise national coverage</h2><p style={{ color: "#64748b", margin: "4px 0 0", fontSize: 12 }}>{districts.length.toLocaleString("en-IN")} districts tracked across states and union territories</p></div>
+        <div><h2 style={{ margin: 0, fontSize: 18 }}>Andhra Pradesh district coverage</h2><p style={{ color: "#64748b", margin: "4px 0 0", fontSize: 12 }}>{districts.length.toLocaleString("en-IN")} Andhra Pradesh districts currently tracked</p></div>
         <button style={secondaryButton} onClick={loadDistricts}>Refresh coverage</button>
       </div>
       <div style={{ overflowX: "auto" }}><table style={{ width: "100%", borderCollapse: "collapse", minWidth: 1050 }}>
         <thead><tr>{["State", "District", "Private doctors", "Private facilities", "MBBS colleges", "College faculty", "Private collection", "College data"].map(x => <th key={x} style={{ textAlign: "left", padding: 10, borderBottom: "1px solid #e2e8f0", color: "#64748b", fontSize: 11, whiteSpace: "nowrap" }}>{x}</th>)}</tr></thead>
         <tbody>{districts.map(district => <tr key={district.id || district.state + district.district}>
           <td style={{ padding: 10, borderBottom: "1px solid #f1f5f9" }}>{district.state}</td>
-          <td style={{ padding: 10, borderBottom: "1px solid #f1f5f9", fontWeight: 750 }}>{district.district}<div style={{ color: "#94a3b8", fontSize: 10, marginTop: 3 }}>College presence: {district.medical_college_presence || "unknown"}</div></td>
+          <td style={{ padding: 10, borderBottom: "1px solid #f1f5f9", fontWeight: 750 }}>{district.district}<div style={{ color: "#94a3b8", fontSize: 10, marginTop: 3 }}>Medical college presence: {district.medical_college_presence || "unknown"}</div></td>
           <td style={{ padding: 10, borderBottom: "1px solid #f1f5f9" }}>{Number(district.private_doctors || 0).toLocaleString("en-IN")}</td>
           <td style={{ padding: 10, borderBottom: "1px solid #f1f5f9" }}>{Number(district.private_facilities || 0).toLocaleString("en-IN")}</td>
           <td style={{ padding: 10, borderBottom: "1px solid #f1f5f9" }}>{Number(district.medical_colleges || 0).toLocaleString("en-IN")}</td>
@@ -346,7 +346,7 @@ export default function NationalDoctorsPage() {
           <td style={{ padding: 10, borderBottom: "1px solid #f1f5f9" }}><Status value={district.doctor_collection_status}/></td>
           <td style={{ padding: 10, borderBottom: "1px solid #f1f5f9" }}><Status value={district.college_data_status}/></td>
         </tr>)}
-        {!districts.length && <tr><td colSpan={8}><Empty title="No district coverage records" detail="Districts will appear as state-wise coverage is registered."/></td></tr>}</tbody>
+        {!districts.length && <tr><td colSpan={8}><Empty title="No district coverage records" detail="Districts will appear as state-wise coverage is registered across India."/></td></tr>}</tbody>
       </table></div>
       <div style={{ color: "#94a3b8", fontSize: 11, marginTop: 10 }}>Private-sector doctor collection is kept separate from government medical college faculty. Districts are not marked complete until private-sector and college coverage are adequately reviewed.</div>
     </section>}
