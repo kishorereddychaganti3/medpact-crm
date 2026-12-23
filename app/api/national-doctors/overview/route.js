@@ -9,7 +9,7 @@ export async function GET(request) {
 
   const { supabase } = context
   try {
-    const [doctors, privateDoctors, collegeFaculty, colleges, districts, verified, emails, phones, sources, jobs, review] = await Promise.all([
+    const [doctors, privateDoctors, collegeFaculty, colleges, districts, verified, emails, phones, sources, jobs, review, facilities, facilityContacts] = await Promise.all([
       supabase.from("national_doctors").select("id", { count: "exact", head: true }).is("merged_into_doctor_id", null),
       supabase.from("national_doctors").select("id", { count: "exact", head: true }).eq("recruitment_scope", "private_sector").is("merged_into_doctor_id", null),
       supabase.from("national_doctors").select("id", { count: "exact", head: true }).eq("recruitment_scope", "college_faculty_only").is("merged_into_doctor_id", null),
@@ -20,10 +20,12 @@ export async function GET(request) {
       supabase.from("national_doctor_contacts").select("id", { count: "exact", head: true }).eq("contact_type", "professional_phone").eq("is_suppressed", false),
       supabase.from("national_doctor_sources").select("id", { count: "exact", head: true }),
       supabase.from("national_doctor_collection_jobs").select("id,status,job_type,state,speciality,scheduled_at,created_at").order("created_at", { ascending: false }).limit(8),
-      supabase.from("national_doctor_review_queue").select("id", { count: "exact", head: true }).eq("status", "pending")
+      supabase.from("national_doctor_review_queue").select("id", { count: "exact", head: true }).eq("status", "pending"),
+      supabase.from("national_health_facilities").select("id", { count: "exact", head: true }),
+      supabase.from("national_facility_contacts").select("id", { count: "exact", head: true })
     ])
 
-    for (const result of [doctors, privateDoctors, collegeFaculty, colleges, districts, verified, emails, phones, sources, jobs, review]) {
+    for (const result of [doctors, privateDoctors, collegeFaculty, colleges, districts, verified, emails, phones, sources, jobs, review, facilities, facilityContacts]) {
       if (result.error) throw result.error
     }
 
@@ -39,7 +41,9 @@ export async function GET(request) {
         professionalEmails: emails.count || 0,
         professionalPhones: phones.count || 0,
         sources: sources.count || 0,
-        pendingReviews: review.count || 0
+        pendingReviews: review.count || 0,
+        hospitals: facilities.count || 0,
+        hospitalManagementContacts: facilityContacts.count || 0
       },
       recentJobs: jobs.data || []
     })
