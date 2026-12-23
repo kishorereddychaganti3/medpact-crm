@@ -6,6 +6,7 @@ const TABS = [
   ["overview", "Overview"],
   ["doctors", "All Doctors"],
   ["colleges", "Medical Colleges"],
+  ["facilities", "Hospitals & Owners"],
   ["districts", "District Coverage"],
   ["sources", "Source Registry"],
   ["jobs", "Collection Jobs"],
@@ -98,6 +99,8 @@ export default function NationalDoctorsPage() {
   const [doctors, setDoctors] = useState([])
   const [totalDoctors, setTotalDoctors] = useState(0)
   const [colleges, setColleges] = useState([])
+  const [facilities, setFacilities] = useState([])
+  const [facilityDistrict, setFacilityDistrict] = useState("Ananthapuramu")
   const [districts, setDistricts] = useState([])
   const [sources, setSources] = useState([])
   const [jobs, setJobs] = useState([])
@@ -181,6 +184,16 @@ export default function NationalDoctorsPage() {
     }
   }, [api])
 
+  const loadFacilities = useCallback(async () => {
+    try {
+      const params = new URLSearchParams({ district: facilityDistrict })
+      const result = await api(`/api/national-doctors/facilities?${params.toString()}`)
+      setFacilities(result.facilities || [])
+    } catch (e) {
+      setError(e.message || "Unable to load hospital records.")
+    }
+  }, [api, facilityDistrict])
+
   const loadDistricts = useCallback(async () => {
     try {
       const result = await api("/api/national-doctors/districts")
@@ -193,6 +206,7 @@ export default function NationalDoctorsPage() {
   useEffect(() => { loadCore() }, [loadCore])
   useEffect(() => { if (tab === "doctors") loadDoctors() }, [tab, loadDoctors])
   useEffect(() => { if (tab === "colleges") loadColleges() }, [tab, loadColleges])
+  useEffect(() => { if (tab === "facilities") loadFacilities() }, [tab, loadFacilities])
   useEffect(() => { if (tab === "districts") loadDistricts() }, [tab, loadDistricts])
 
   async function addSource(event) {
@@ -327,6 +341,34 @@ export default function NationalDoctorsPage() {
         {!colleges.length && <tr><td colSpan={8}><Empty title="No medical colleges loaded" detail="College records will appear as official institution sources are verified and added."/></td></tr>}</tbody>
       </table></div>
       <div style={{ color: "#94a3b8", fontSize: 11, marginTop: 10 }}>NMC recognition is shown as Unknown until separately checked against current NMC records. A university affiliation listing alone is not treated as proof of current NMC recognition.</div>
+    </section>}
+
+
+    {tab === "facilities" && <section style={card}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap", marginBottom: 14 }}>
+        <div><h2 style={{ margin: 0, fontSize: 18 }}>Hospitals and owner / management contacts</h2><p style={{ color: "#64748b", margin: "4px 0 0", fontSize: 12 }}>{facilities.length.toLocaleString("en-IN")} facilities · reception contacts and owner contacts are stored separately</p></div>
+        <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+          <select style={{ ...input, width: 190 }} value={facilityDistrict} onChange={e => setFacilityDistrict(e.target.value)}><option value="Ananthapuramu">Ananthapuramu</option><option value="">All districts</option></select>
+          <button style={secondaryButton} onClick={loadFacilities}>Refresh</button>
+        </div>
+      </div>
+      <div style={{ overflowX: "auto" }}><table style={{ width: "100%", borderCollapse: "collapse", minWidth: 1200 }}>
+        <thead><tr>{["Hospital / facility", "Location", "Reception / public phone", "Owner / management contact", "Direct phone", "Email", "Evidence / status"].map(x => <th key={x} style={{ textAlign: "left", padding: 10, borderBottom: "1px solid #e2e8f0", color: "#64748b", fontSize: 11, whiteSpace: "nowrap" }}>{x}</th>)}</tr></thead>
+        <tbody>{facilities.map(facility => {
+          const owners = (facility.national_facility_contacts || []).filter(contact => ["owner", "promoter_managing_director", "managing_director", "proprietor", "chairman", "director"].includes(contact.contact_role))
+          return <tr key={facility.id}>
+            <td style={{ padding: 10, borderBottom: "1px solid #f1f5f9", fontWeight: 750, minWidth: 210 }}>{facility.facility_name}<div style={{ color: "#64748b", fontSize: 11, fontWeight: 400, marginTop: 3 }}>{facility.ownership_type || "ownership unknown"}</div>{facility.website && <a href={facility.website} target="_blank" rel="noreferrer" style={{ color: "#0f766e", fontSize: 11 }}>Website</a>}</td>
+            <td style={{ padding: 10, borderBottom: "1px solid #f1f5f9", minWidth: 180 }}>{[facility.city, facility.district, facility.state].filter(Boolean).join(", ")}<div style={{ color: "#94a3b8", fontSize: 10 }}>{facility.address || ""}</div></td>
+            <td style={{ padding: 10, borderBottom: "1px solid #f1f5f9", whiteSpace: "nowrap" }}>{facility.public_contact_phone ? <a href={`tel:${facility.public_contact_phone.replace(/[^+0-9]/g, "")}`} style={{ color: "#0f766e" }}>{facility.public_contact_phone}</a> : "Not published"}<div style={{ color: "#94a3b8", fontSize: 10 }}>{facility.contact_person_or_office || "Facility contact"}</div></td>
+            <td style={{ padding: 10, borderBottom: "1px solid #f1f5f9", minWidth: 180 }}>{owners.length ? owners.map(contact => <div key={contact.id}><strong>{contact.contact_name || "Name not published"}</strong><div style={{ color: "#64748b", fontSize: 11 }}>{String(contact.contact_role).replaceAll("_", " ")}</div></div>) : <span style={{ color: "#94a3b8" }}>Not publicly identified</span>}</td>
+            <td style={{ padding: 10, borderBottom: "1px solid #f1f5f9", whiteSpace: "nowrap" }}>{owners.some(x => x.contact_phone) ? owners.filter(x => x.contact_phone).map(x => <div key={x.id}><a href={`tel:${x.contact_phone.replace(/[^+0-9]/g, "")}`} style={{ color: "#0f766e" }}>{x.contact_phone}</a><div style={{ fontSize: 10, color: "#94a3b8" }}>{x.verification_status}</div></div>) : <span style={{ color: "#94a3b8" }}>Not publicly available</span>}</td>
+            <td style={{ padding: 10, borderBottom: "1px solid #f1f5f9", minWidth: 170 }}>{owners.filter(x => x.contact_email).map(x => <div key={x.id}>{x.contact_email}</div>)}{facility.public_contact_email && <div style={{ color: "#64748b", fontSize: 11 }}>Reception: {facility.public_contact_email}</div>}</td>
+            <td style={{ padding: 10, borderBottom: "1px solid #f1f5f9", minWidth: 190 }}>{owners.map(x => <div key={x.id}><Status value={x.verification_status}/>{x.source_url && <div><a href={x.source_url} target="_blank" rel="noreferrer" style={{ color: "#0f766e", fontSize: 10 }}>Contact source</a></div>}</div>)}{!owners.length && <Status value="pending"/>}</td>
+          </tr>
+        })}
+        {!facilities.length && <tr><td colSpan={7}><Empty title="No hospitals recorded for this district" detail="Hospitals will appear after their public identity and source records are checked."/></td></tr>}</tbody>
+      </table></div>
+      <div style={{ color: "#64748b", fontSize: 11, marginTop: 12, lineHeight: 1.6 }}>Owner and management phone numbers are captured only when published as professional/business contacts in reliable public sources. Reception numbers remain in the facility record and are never presented as an owner's direct number. Older listings are explicitly marked outdated until reconfirmed.</div>
     </section>}
 
     {tab === "districts" && <section style={card}>
