@@ -18,7 +18,6 @@ export async function GET(request) {
     const nmcStatus = params.get("nmcStatus") || ""
     let query = context.supabase
       .from("national_medical_institutions")
-      .from("national_medical_institutions")
       .select("id,institution_name,institution_type,university_name,city,district,state,website,ownership_type,institution_status,address,public_phone,public_email,college_category,nmc_recognition_status,departments,last_checked_at", { count: "exact" })
     if (search) query = query.ilike("institution_name", `%${search}%`)
     if (state) query = query.ilike("state", `%${state}%`)
