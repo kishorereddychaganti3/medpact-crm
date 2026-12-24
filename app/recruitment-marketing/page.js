@@ -40,7 +40,7 @@ export default function RecruitmentMarketingPage() {
   const counts = data?.counts || {}
   const metrics = [
     ["Campaigns created", counts.campaigns ?? "—", "Active and historical campaign records"],
-    ["Posters generated", counts.posters ?? "—", "Creative generation is the next milestone"],
+    ["Posters generated", counts.posters ?? "—", "Automatically generated from eligible requirements"],
     ["Published posts", counts.published ?? "—", "Across connected social platforms"],
     ["Needs attention", counts.attention ?? "—", "Failed or partially published campaigns"],
   ]
@@ -71,7 +71,7 @@ export default function RecruitmentMarketingPage() {
 
     <div style={{ marginTop: 24, background: "#fff", border: "1px solid #e2e8f0", borderRadius: 12, padding: 20 }}>
       <h2 style={{ margin: "0 0 8px", fontSize: 17 }}>Recent campaigns</h2>
-      {!loading && !error && (!data?.recentCampaigns || data.recentCampaigns.length === 0) && <p style={{ color: "#64748b", marginBottom: 0 }}>No campaigns yet. Newly created active, open requirements will enter this workspace automatically. Existing requirements have not been backfilled.</p>}
+      {!loading && !error && (!data?.recentCampaigns || data.recentCampaigns.length === 0) && <p style={{ color: "#64748b", marginBottom: 0 }}>No campaigns match the current view. Any authorized CRM user can save an eligible Open and Active requirement; its campaign and poster are generated automatically.</p>}
       {data?.recentCampaigns?.length > 0 && <div style={{ overflowX: "auto" }}>
         <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
           <thead><tr>{["Hospital", "Specialty", "Location", "Requirement", "Campaign status", "Created"].map((label) => <th key={label} style={{ textAlign: "left", padding: "10px 8px", borderBottom: "1px solid #e2e8f0", color: "#64748b" }}>{label}</th>)}</tr></thead>
@@ -88,7 +88,7 @@ export default function RecruitmentMarketingPage() {
     </div>
 
     <div style={{ marginTop: 18, background: "#fffbeb", border: "1px solid #fde68a", borderRadius: 10, padding: 15, color: "#92400e", fontSize: 12, lineHeight: 1.6 }}>
-      Publishing remains disabled until Meta and LinkedIn API authorization is complete. This trigger only creates internal campaign records; it does not generate posters or publish social posts.
+      Posters are generated automatically for eligible requirements. Social publishing remains disabled until Meta and LinkedIn API authorization is complete; no posts are published before those connections are approved.
     </div>
   </main>
 }
