@@ -21,6 +21,19 @@ export function proxy(request) {
     }
   }
 
+  // Recruitment Marketing is a private workspace for nagireddy only.
+  // Use the signed server-side session; localStorage is not trusted for authorization.
+  if (
+    host === "dashboard.medpact.in" &&
+    (pathname === "/recruitment-marketing" || pathname.startsWith("/recruitment-marketing/"))
+  ) {
+    const session = getRequestSession(request)
+    if (!session) return NextResponse.redirect(new URL("/login", request.url))
+    if (String(session.username || "").trim().toLowerCase() !== "nagireddy") {
+      return NextResponse.redirect(new URL("/", request.url))
+    }
+  }
+
   // Monthly placement incentives contain internal fee and incentive details.
   // Require a valid Medpact server session and deny this page to Rani.
   if (
