@@ -90,6 +90,8 @@ export default function RequirementsPage() {
         is_active,
         hospitals(
           hospital_name,
+          city,
+          state,
           cities(name)
         ),
         specialties(name)
@@ -492,8 +494,8 @@ export default function RequirementsPage() {
 
                     <td>
                       {[
-                        reqs[0].city || reqs[0].hospitals?.cities?.name,
-                        getStateCode(reqs[0].state)
+                        reqs[0].city || reqs[0].hospitals?.city || reqs[0].hospitals?.cities?.name,
+                        getStateCode(reqs[0].state || reqs[0].hospitals?.state)
                       ].filter(Boolean).join(", ") || "-"}
                     </td>
 
