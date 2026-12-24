@@ -22,17 +22,24 @@ export async function GET(request) {
     // the service-role client after validating the Medpact session cookie.
     // Keep contact IDs out of URL filters: large .in()/.not() lists can exceed
     // PostgREST request limits and return HTTP 400.
-    const phoneResult = await supabase
-      .from("national_doctor_contacts")
-      .select("doctor_id")
-      .eq("contact_type", "professional_phone")
-      .eq("is_professional", true)
-      .eq("is_suppressed", false)
-      .eq("validation_status", "published")
-      .limit(10000)
+    const phoneIds = new Set()
+    for (let offset = 0; offset < 50000; offset += 1000) {
+      const phoneResult = await supabase
+        .from("national_doctor_contacts")
+        .select("doctor_id")
+        .eq("contact_type", "professional_phone")
+        .eq("is_professional", true)
+        .eq("is_suppressed", false)
+        .eq("validation_status", "published")
+        .range(offset, offset + 999)
 
-    if (phoneResult.error) throw phoneResult.error
-    const phoneIds = new Set((phoneResult.data || []).map(row => row.doctor_id).filter(Boolean))
+      if (phoneResult.error) throw phoneResult.error
+      const rows = phoneResult.data || []
+      for (const row of rows) {
+        if (row.doctor_id) phoneIds.add(row.doctor_id)
+      }
+      if (rows.length < 1000) break
+    }
 
     const baseQuery = () => {
       let query = supabase
