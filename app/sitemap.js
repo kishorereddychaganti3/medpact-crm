@@ -11,6 +11,7 @@ export default async function sitemap() {
     "/doctor-jobs",
     "/hospital-recruitment",
     "/contact",
+    "/privacy-policy",
   ]
 
   // Do not claim that every static page changed every time the sitemap is
