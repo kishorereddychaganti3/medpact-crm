@@ -69,7 +69,6 @@ export async function GET(request) {
     // The current database is a few thousand records. Read in safe 1,000-row
     // pages, then apply the phone-first ordering consistently before pagination.
     const allDoctors = []
-    let total = 0
     const batchSize = 1000
     for (let offset = 0; offset < 10000; offset += batchSize) {
       const result = await baseQuery()
@@ -77,7 +76,6 @@ export async function GET(request) {
         .range(offset, offset + batchSize - 1)
 
       if (result.error) throw result.error
-      if (offset === 0) total = result.count || 0
       const rows = result.data || []
       allDoctors.push(...rows)
       if (rows.length < batchSize) break
