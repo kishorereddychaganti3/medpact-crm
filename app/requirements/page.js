@@ -560,16 +560,38 @@ export default function RequirementsPage() {
                                   <td>{r.positions}</td>
 
                                   <td>
-                                    <Link
-                                      href={`/requirements/${r.id}/matches`}
-                                      style={{
-                                        color: active ? "#2563eb" : "#94a3b8",
-                                        pointerEvents: active ? "auto" : "none",
-                                        textDecoration: "underline"
-                                      }}
-                                    >
-                                      {r.match_count}
-                                    </Link>
+                                    <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 5 }}>
+                                      <Link
+                                        href={`/requirements/${r.id}/matches`}
+                                        style={{
+                                          color: active ? "#2563eb" : "#94a3b8",
+                                          pointerEvents: active ? "auto" : "none",
+                                          textDecoration: "underline",
+                                          fontWeight: 600
+                                        }}
+                                      >
+                                        {r.match_count} existing matches
+                                      </Link>
+                                      <Link
+                                        href={`/requirements/${r.id}/nearby`}
+                                        aria-disabled={!active}
+                                        style={{
+                                          display: "inline-block",
+                                          padding: "5px 8px",
+                                          borderRadius: 6,
+                                          border: "1px solid #0f766e",
+                                          background: active ? "#f0fdfa" : "#f1f5f9",
+                                          color: active ? "#0f766e" : "#94a3b8",
+                                          pointerEvents: active ? "auto" : "none",
+                                          textDecoration: "none",
+                                          fontSize: 11,
+                                          fontWeight: 700,
+                                          whiteSpace: "nowrap"
+                                        }}
+                                      >
+                                        Find nearby & relocation
+                                      </Link>
+                                    </div>
                                   </td>
 
                                   {/* INDIVIDUAL TOGGLE */}
