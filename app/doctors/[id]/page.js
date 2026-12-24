@@ -247,15 +247,16 @@ export default function DoctorProfile() {
         <Link href="/doctors">← Back to Doctors</Link>
       </div>
 
-      <div style={{
+      <div className="doctor-edit-form" style={{
         background: "#fff",
-        border: "1px solid #e5e7eb",
-        borderRadius: "8px",
-        padding: "25px",
-        maxWidth: "700px"
+        border: "1px solid #e2e8f0",
+        borderRadius: "12px",
+        padding: "20px",
+        maxWidth: "1000px",
+        boxShadow: "0 2px 10px rgba(15,23,42,.04)"
       }}>
 
-        <h2>Edit Doctor</h2>
+        <h2 style={{ margin: "0 0 16px", fontSize: 22, color: "#0f172a" }}>Edit Doctor</h2>
 
         {/* Name */}
 
@@ -474,6 +475,60 @@ export default function DoctorProfile() {
         </button>
 
       </div>
+
+      <style jsx global>{`
+        .doctor-edit-form {
+          display: grid;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 12px 16px;
+        }
+        .doctor-edit-form > p {
+          margin: 0;
+          min-width: 0;
+          color: #334155;
+          font-size: 13px;
+          font-weight: 600;
+          line-height: 1.45;
+        }
+        .doctor-edit-form input,
+        .doctor-edit-form select,
+        .doctor-edit-form textarea {
+          width: 100% !important;
+          box-sizing: border-box;
+          margin-top: 5px;
+          padding: 8px 10px !important;
+          min-height: 36px;
+          border: 1px solid #cbd5e1 !important;
+          border-radius: 7px !important;
+          background: #fff;
+          color: #0f172a;
+          font: inherit;
+          font-weight: 400;
+          outline: none;
+        }
+        .doctor-edit-form input:focus,
+        .doctor-edit-form select:focus,
+        .doctor-edit-form textarea:focus {
+          border-color: #2563eb !important;
+          box-shadow: 0 0 0 3px rgba(37,99,235,.10);
+        }
+        .doctor-edit-form p:nth-last-of-type(1),
+        .doctor-edit-form > button {
+          grid-column: 1 / -1;
+        }
+        .doctor-edit-form textarea { min-height: 76px; resize: vertical; }
+        .doctor-edit-form > button {
+          justify-self: start;
+          padding: 9px 18px !important;
+          border-radius: 7px !important;
+          font-weight: 700;
+        }
+        @media (max-width: 680px) {
+          .doctor-edit-form { grid-template-columns: 1fr; padding: 15px !important; }
+          .doctor-edit-form > p:nth-last-of-type(1),
+          .doctor-edit-form > button { grid-column: 1; }
+        }
+      `}</style>
 
       <div style={{ marginTop: "20px" }}>
 
