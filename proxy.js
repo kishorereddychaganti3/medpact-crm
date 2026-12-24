@@ -144,6 +144,7 @@ export function proxy(request) {
       pathname.startsWith("/doctor-jobs/") ||
       pathname === "/hospital-recruitment" ||
       pathname.startsWith("/hospital-recruitment/") ||
+      pathname === "/privacy-policy" ||
       pathname === "/test-seo"
     ) {
       return NextResponse.next()
