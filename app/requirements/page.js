@@ -105,6 +105,38 @@ export default function RequirementsPage() {
 
   }
 
+  function getRequirementAgeCounts(rows) {
+    const today = new Date()
+    today.setHours(0, 0, 0, 0)
+    const counts = { last10: 0, days11to15: 0, days16to30: 0, days31to60: 0, over60: 0, undated: 0 }
+
+    ;(rows || []).forEach(row => {
+      if (!row.entry_date) {
+        counts.undated += 1
+        return
+      }
+      const raw = String(row.entry_date).slice(0, 10)
+      const parts = raw.split("-").map(Number)
+      const date = parts.length === 3
+        ? new Date(parts[0], parts[1] - 1, parts[2])
+        : new Date(row.entry_date)
+      if (Number.isNaN(date.getTime())) {
+        counts.undated += 1
+        return
+      }
+      date.setHours(0, 0, 0, 0)
+      const ageDays = Math.max(0, Math.floor((today - date) / 86400000))
+      if (ageDays <= 10) counts.last10 += 1
+      else if (ageDays <= 15) counts.days11to15 += 1
+      else if (ageDays <= 30) counts.days16to30 += 1
+      else if (ageDays <= 60) counts.days31to60 += 1
+      else counts.over60 += 1
+    })
+    return counts
+  }
+
+  const ageCounts = getRequirementAgeCounts(requirements)
+
   /* GROUP REQUIREMENTS BY HOSPITAL */
 
   const grouped = {}
@@ -263,7 +295,43 @@ export default function RequirementsPage() {
         marginBottom: "20px"
       }}>
 
-        <h2>Hospital Requirements</h2>
+        <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap", flex: "1 1 auto", minWidth: 0 }}>
+          <h2 style={{ margin: 0, whiteSpace: "nowrap" }}>Hospital Requirements</h2>
+          <div style={{
+            display: "flex",
+            alignItems: "stretch",
+            flexWrap: "wrap",
+            gap: 5,
+            padding: "5px 7px",
+            border: "1px solid #dbeafe",
+            borderRadius: 7,
+            background: "linear-gradient(135deg,#eff6ff,#f0fdfa)"
+          }}>
+            {[
+              { label: "0–10 days", value: ageCounts.last10, color: "#1d4ed8", bg: "#dbeafe" },
+              { label: "11–15 days", value: ageCounts.days11to15, color: "#047857", bg: "#d1fae5" },
+              { label: "16–30 days", value: ageCounts.days16to30, color: "#b45309", bg: "#fef3c7" },
+              { label: "31–60 days", value: ageCounts.days31to60, color: "#7c3aed", bg: "#ede9fe" },
+              { label: "> 2 months", value: ageCounts.over60, color: "#b91c1c", bg: "#fee2e2" }
+            ].map(item => (
+              <div key={item.label} style={{
+                display: "flex",
+                alignItems: "center",
+                gap: 4,
+                padding: "4px 6px",
+                borderRadius: 5,
+                background: item.bg,
+                color: item.color,
+                whiteSpace: "nowrap",
+                fontSize: 9,
+                lineHeight: 1.2
+              }}>
+                <span style={{ fontWeight: 600 }}>{item.label}</span>
+                <strong style={{ fontSize: 10 }}>{item.value}</strong>
+              </div>
+            ))}
+          </div>
+        </div>
 
         <Link href="/requirements/add">
           <button style={{
