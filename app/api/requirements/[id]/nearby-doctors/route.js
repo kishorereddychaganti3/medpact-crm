@@ -109,7 +109,7 @@ export async function GET(request, { params }) {
     const nationalDoctors = nationalRows.filter(d => {
       const target = normalize(specialty)
       const names = [d.primary_specialty, ...(d.specialties || [])].map(normalize)
-      return target && names.some(name => name === target || name.includes(target) || target.includes(name))
+      return target && names.filter(Boolean).some(name => name === target || name.includes(target) || target.includes(name))
     })
 
     const nationalIds = nationalDoctors.map(d => d.id)
@@ -299,11 +299,22 @@ export async function PATCH(request, { params }) {
         ? new Date().toISOString() : null,
       updated_at: new Date().toISOString()
     }
-    const conflict = source === "crm" ? "requirement_id,crm_doctor_id" : "requirement_id,national_doctor_id"
-    const { data, error } = await supabase.from("requirement_doctor_interest")
-      .upsert(payload, { onConflict: conflict }).select("status,notes,last_contacted_at").single()
-    if (error) throw error
-    return Response.json({ success: true, interest: data })
+    let existingQuery = supabase.from("requirement_doctor_interest")
+      .select("id")
+      .eq("requirement_id", Number(id))
+    existingQuery = source === "crm"
+      ? existingQuery.eq("crm_doctor_id", Number(doctorId))
+      : existingQuery.eq("national_doctor_id", doctorId)
+    const { data: existing, error: lookupError } = await existingQuery.maybeSingle()
+    if (lookupError) throw lookupError
+
+    const write = existing?.id
+      ? await supabase.from("requirement_doctor_interest").update(payload).eq("id", existing.id)
+          .select("status,notes,last_contacted_at").single()
+      : await supabase.from("requirement_doctor_interest").insert(payload)
+          .select("status,notes,last_contacted_at").single()
+    if (write.error) throw write.error
+    return Response.json({ success: true, interest: write.data })
   } catch (error) {
     console.error("Doctor interest update failed:", error?.message || error)
     return Response.json({ success: false, error: "Unable to save candidate interest." }, { status: 500 })
