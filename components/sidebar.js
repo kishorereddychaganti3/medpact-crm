@@ -35,6 +35,9 @@ export default function Sidebar() {
     { label: "Targets", href: "/monthly-incentives", icon: "✅" },
     { label: "Outreach", href: "/dashboard/hospital-outreach", icon: "🏥" },
     { label: "Follow-ups", href: "/followups", icon: "🔔" },
+    ...(String(user?.username || "").trim().toLowerCase() === "nagireddy"
+      ? [{ label: "Recruitment Marketing", href: "/recruitment-marketing", icon: "📣" }]
+      : []),
   ]
 
   const visibleMenu = menu.filter((item) => {
