@@ -10,10 +10,8 @@ export async function GET(request) {
   const { supabase } = context
   const url = new URL(request.url)
   const search = safeText(url.searchParams.get("search"), 120)
-  const state = safeText(url.searchParams.get("state"), 100)
-  const specialty = safeText(url.searchParams.get("specialty"), 120)
-  const employment = safeText(url.searchParams.get("employment"), 40)
-  const recruitmentScope = safeText(url.searchParams.get("scope"), 40)
+  const phoneAvailability = safeText(url.searchParams.get("phoneAvailability"), 20)
+  const emailAvailability = safeText(url.searchParams.get("emailAvailability"), 20)
   const page = Math.max(1, Number.parseInt(url.searchParams.get("page") || "1", 10) || 1)
   const pageSize = Math.min(100, Math.max(10, Number.parseInt(url.searchParams.get("pageSize") || "25", 10) || 25))
 
@@ -41,6 +39,22 @@ export async function GET(request) {
       if (rows.length < 1000) break
     }
 
+    const emailIds = new Set()
+    for (let offset = 0; offset < 50000; offset += 1000) {
+      const emailResult = await supabase
+        .from("national_doctor_contacts")
+        .select("doctor_id")
+        .eq("contact_type", "professional_email")
+        .eq("is_professional", true)
+        .eq("is_suppressed", false)
+        .eq("validation_status", "published")
+        .range(offset, offset + 999)
+      if (emailResult.error) throw emailResult.error
+      const rows = emailResult.data || []
+      for (const row of rows) if (row.doctor_id) emailIds.add(row.doctor_id)
+      if (rows.length < 1000) break
+    }
+
     const baseQuery = () => {
       let query = supabase
         .from("national_doctors")
@@ -49,10 +63,6 @@ export async function GET(request) {
         .neq("profile_status", "suppressed")
 
       if (search) query = query.ilike("full_name", `%${search}%`)
-      if (state) query = query.ilike("state", `%${state}%`)
-      if (specialty) query = query.ilike("primary_specialty", `%${specialty}%`)
-      if (employment) query = query.eq("employment_status", employment)
-      if (recruitmentScope) query = query.eq("recruitment_scope", recruitmentScope)
       return query
     }
 
@@ -73,14 +83,22 @@ export async function GET(request) {
       if (rows.length < batchSize) break
     }
 
-    allDoctors.sort((a, b) => {
+    const filteredDoctors = allDoctors.filter(doctor => {
+      if (phoneAvailability === "available" && !phoneIds.has(doctor.id)) return false
+      if (phoneAvailability === "unavailable" && phoneIds.has(doctor.id)) return false
+      if (emailAvailability === "available" && !emailIds.has(doctor.id)) return false
+      if (emailAvailability === "unavailable" && emailIds.has(doctor.id)) return false
+      return true
+    })
+
+    filteredDoctors.sort((a, b) => {
       const phoneDifference = Number(phoneIds.has(b.id)) - Number(phoneIds.has(a.id))
       if (phoneDifference) return phoneDifference
       return new Date(b.updated_at || 0).getTime() - new Date(a.updated_at || 0).getTime()
     })
 
     const start = (page - 1) * pageSize
-    const doctorRows = allDoctors.slice(start, start + pageSize)
+    const doctorRows = filteredDoctors.slice(start, start + pageSize)
     const doctorIds = doctorRows.map(doctor => doctor.id)
     const contactsByDoctor = {}
     const employmentsByDoctor = {}
@@ -137,8 +155,9 @@ export async function GET(request) {
         employments: employmentsByDoctor[doctor.id] || [],
         current_employment: employmentsByDoctor[doctor.id]?.[0] || null
       })),
-      total,
+      total: filteredDoctors.length,
       phoneAvailable: phoneIds.size,
+      emailAvailable: emailIds.size,
       page,
       pageSize
     })
