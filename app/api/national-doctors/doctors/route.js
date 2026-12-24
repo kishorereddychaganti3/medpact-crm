@@ -18,6 +18,10 @@ export async function GET(request) {
   const pageSize = Math.min(100, Math.max(10, Number.parseInt(url.searchParams.get("pageSize") || "25", 10) || 25))
 
   try {
+    // RLS is intentionally enforced on the national tables. This server route uses
+    // the service-role client after validating the Medpact session cookie.
+    // Keep contact IDs out of URL filters: large .in()/.not() lists can exceed
+    // PostgREST request limits and return HTTP 400.
     const phoneResult = await supabase
       .from("national_doctor_contacts")
       .select("doctor_id")
@@ -26,15 +30,17 @@ export async function GET(request) {
       .eq("is_suppressed", false)
       .eq("validation_status", "published")
       .limit(10000)
-    if (phoneResult.error) throw phoneResult.error
 
-    const phoneIds = [...new Set((phoneResult.data || []).map(row => row.doctor_id).filter(Boolean))]
+    if (phoneResult.error) throw phoneResult.error
+    const phoneIds = new Set((phoneResult.data || []).map(row => row.doctor_id).filter(Boolean))
+
     const baseQuery = () => {
       let query = supabase
         .from("national_doctors")
         .select("id,full_name,primary_specialty,specialties,city,district,state,registration_status,employment_status,recruitment_scope,identity_resolution_status,profile_status,confidence_score,last_verified_at,updated_at", { count: "exact" })
         .is("merged_into_doctor_id", null)
         .neq("profile_status", "suppressed")
+
       if (search) query = query.ilike("full_name", `%${search}%`)
       if (state) query = query.ilike("state", `%${state}%`)
       if (specialty) query = query.ilike("primary_specialty", `%${specialty}%`)
@@ -43,37 +49,31 @@ export async function GET(request) {
       return query
     }
 
-    let phoneDoctors = []
-    let phoneCount = 0
-    if (phoneIds.length) {
-      const phoneQuery = baseQuery().in("id", phoneIds)
+    // The current database is a few thousand records. Read in safe 1,000-row
+    // pages, then apply the phone-first ordering consistently before pagination.
+    const allDoctors = []
+    let total = 0
+    const batchSize = 1000
+    for (let offset = 0; offset < 10000; offset += batchSize) {
+      const result = await baseQuery()
         .order("updated_at", { ascending: false })
-        .range(0, 9999)
-      const result = await phoneQuery
+        .range(offset, offset + batchSize - 1)
+
       if (result.error) throw result.error
-      phoneDoctors = result.data || []
-      phoneCount = result.count || phoneDoctors.length
+      if (offset === 0) total = result.count || 0
+      const rows = result.data || []
+      allDoctors.push(...rows)
+      if (rows.length < batchSize) break
     }
 
-    const totalQuery = baseQuery()
-    const totalResult = await totalQuery
-    if (totalResult.error) throw totalResult.error
-    const total = totalResult.count || 0
+    allDoctors.sort((a, b) => {
+      const phoneDifference = Number(phoneIds.has(b.id)) - Number(phoneIds.has(a.id))
+      if (phoneDifference) return phoneDifference
+      return new Date(b.updated_at || 0).getTime() - new Date(a.updated_at || 0).getTime()
+    })
 
     const start = (page - 1) * pageSize
-    let doctorRows = phoneDoctors.slice(start, start + pageSize)
-    if (doctorRows.length < pageSize) {
-      const remainingOffset = Math.max(0, start - phoneCount)
-      const needed = pageSize - doctorRows.length
-      let withoutPhoneQuery = baseQuery()
-      if (phoneIds.length) withoutPhoneQuery = withoutPhoneQuery.not("id", "in", `(${phoneIds.join(",")})`)
-      const noPhoneResult = await withoutPhoneQuery
-        .order("updated_at", { ascending: false })
-        .range(remainingOffset, remainingOffset + needed - 1)
-      if (noPhoneResult.error) throw noPhoneResult.error
-      doctorRows = doctorRows.concat(noPhoneResult.data || [])
-    }
-
+    const doctorRows = allDoctors.slice(start, start + pageSize)
     const doctorIds = doctorRows.map(doctor => doctor.id)
     const contactsByDoctor = {}
     const employmentsByDoctor = {}
@@ -84,6 +84,7 @@ export async function GET(request) {
         .select("doctor_id,facility_name,designation,employment_type,employment_status,city,state,last_verified_at,confidence_score,created_at")
         .in("doctor_id", doctorIds)
         .order("created_at", { ascending: false })
+
       if (employmentError) throw employmentError
 
       const statusRank = { current_verified: 0, current_reported: 1, unknown: 2, historical: 3 }
@@ -101,16 +102,22 @@ export async function GET(request) {
         .in("doctor_id", doctorIds)
         .eq("is_professional", true)
         .eq("is_suppressed", false)
+        .eq("validation_status", "published")
         .in("contact_type", ["professional_phone", "professional_email"])
         .order("created_at", { ascending: true })
+
       if (contactError) throw contactError
 
       for (const contact of contactRows || []) {
-        if (!contactsByDoctor[contact.doctor_id]) contactsByDoctor[contact.doctor_id] = { phones: [], emails: [] }
+        if (!contactsByDoctor[contact.doctor_id]) {
+          contactsByDoctor[contact.doctor_id] = { phones: [], emails: [] }
+        }
         const target = contact.contact_type === "professional_phone"
           ? contactsByDoctor[contact.doctor_id].phones
           : contactsByDoctor[contact.doctor_id].emails
-        if (contact.contact_value && !target.includes(contact.contact_value)) target.push(contact.contact_value)
+        if (contact.contact_value && !target.includes(contact.contact_value)) {
+          target.push(contact.contact_value)
+        }
       }
     }
 
@@ -124,12 +131,17 @@ export async function GET(request) {
         current_employment: employmentsByDoctor[doctor.id]?.[0] || null
       })),
       total,
-      phoneAvailable: phoneCount,
+      phoneAvailable: phoneIds.size,
       page,
       pageSize
     })
   } catch (error) {
-    console.error("National Doctor search error:", error)
+    console.error("National Doctor search error:", {
+      message: error?.message,
+      details: error?.details,
+      hint: error?.hint,
+      code: error?.code
+    })
     return Response.json({ success: false, error: "Unable to search national doctor records." }, { status: 500 })
   }
 }
