@@ -127,6 +127,11 @@ export async function POST(request) {
         body.specialty
       )
 
+    const requiredQualification =
+      clean(
+        body.required_qualification
+      )
+
     const experienceRequired =
       clean(
         body.experience_required
@@ -909,6 +914,9 @@ export async function POST(request) {
 
           specialty_id:
             specialty.id,
+
+          required_qualification:
+            requiredQualification || null,
 
           experience_required:
             experienceValue,
