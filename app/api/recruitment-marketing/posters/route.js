@@ -1,5 +1,5 @@
-import { getAdminSupabase } from "../../../../../lib/outreach-server"
-import { getRecruitmentMarketingSession, recruitmentMarketingForbidden } from "../../../../../lib/recruitment-marketing-auth"
+import { getAdminSupabase } from "../../../../lib/outreach-server"
+import { getRecruitmentMarketingSession, recruitmentMarketingForbidden } from "../../../../lib/recruitment-marketing-auth"
 
 export const dynamic = "force-dynamic"
 export const runtime = "nodejs"
