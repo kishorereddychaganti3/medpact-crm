@@ -11,17 +11,21 @@ export async function GET(request) {
   if (context.response) return context.response
 
   const { supabase } = context
-  const { data, error } = await supabase
+  const params = new URL(request.url).searchParams
+  const page = Math.max(1, Number.parseInt(params.get("page") || "1", 10) || 1)
+  const pageSize = Math.min(100, Math.max(10, Number.parseInt(params.get("pageSize") || "25", 10) || 25))
+  const { data, error, count } = await supabase
     .from("national_doctor_sources")
-    .select("id,source_name,source_type,base_url,state,access_method,collection_status,last_checked_at,next_check_at,created_at")
+    .select("id,source_name,source_type,base_url,state,access_method,collection_status,last_checked_at,next_check_at,created_at", { count: "exact" })
     .order("source_name", { ascending: true })
+    .range((page - 1) * pageSize, page * pageSize - 1)
 
   if (error) {
     console.error("National Doctor sources error:", error)
     return jsonFailure("Unable to load source registry.", 500)
   }
 
-  return Response.json({ success: true, sources: data || [] })
+  return Response.json({ success: true, sources: data || [], total: count || 0, page, pageSize })
 }
 
 export async function POST(request) {
