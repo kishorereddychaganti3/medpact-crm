@@ -11,7 +11,7 @@ export async function GET(request) {
   try {
     const supabase = getAdminSupabase()
     const [campaignsResult, postsResult, recentResult] = await Promise.all([
-      supabase.from("recruitment_marketing_campaigns").select("id,campaign_status", { count: "exact" }),
+      supabase.from("recruitment_marketing_campaigns").select("id,campaign_status,poster_generated_at", { count: "exact" }),
       supabase.from("recruitment_marketing_posts").select("id,post_status,platform", { count: "exact" }),
       supabase
         .from("recruitment_marketing_campaigns")
@@ -32,7 +32,7 @@ export async function GET(request) {
       success: true,
       counts: {
         campaigns: campaignsResult.count || 0,
-        posters: 0,
+        posters: campaigns.filter((row) => Boolean(row.poster_generated_at)).length,
         published: byStatus(posts, "post_status", "published"),
         attention: campaigns.filter((row) => ["failed", "partially_published"].includes(row.campaign_status)).length
           + byStatus(posts, "post_status", "failed"),
