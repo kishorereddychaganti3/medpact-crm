@@ -9,8 +9,6 @@ export async function GET(request) {
 
   try {
     const params = new URL(request.url).searchParams
-    const state = params.get("state") || ""
-    const district = params.get("district") || ""
     const page = Math.max(1, Number.parseInt(params.get("page") || "1", 10) || 1)
     const pageSize = Math.min(100, Math.max(10, Number.parseInt(params.get("pageSize") || "25", 10) || 25))
 
@@ -24,26 +22,8 @@ export async function GET(request) {
       .order("facility_name", { ascending: true })
       .range((page - 1) * pageSize, page * pageSize - 1)
 
-    if (state) query = query.ilike("state", state)
-    if (district) query = query.ilike("district", district)
-
-    const [result, optionsResult] = await Promise.all([
-      query,
-      context.supabase
-        .from("national_health_facilities")
-        .select("state,district")
-        .eq("ownership_type", "private")
-        .gte("bed_capacity", 50)
-        .order("state", { ascending: true })
-        .order("district", { ascending: true })
-    ])
-
+    const result = await query
     if (result.error) throw result.error
-    if (optionsResult.error) throw optionsResult.error
-
-    const optionRows = optionsResult.data || []
-    const states = [...new Set(optionRows.map(row => row.state).filter(Boolean))].sort((a, b) => a.localeCompare(b))
-    const districts = [...new Set(optionRows.filter(row => !state || row.state === state).map(row => row.district).filter(Boolean))].sort((a, b) => a.localeCompare(b))
     const data = result.data || []
 
     return Response.json({
@@ -51,9 +31,7 @@ export async function GET(request) {
       facilities: data,
       total: result.count || 0,
       page,
-      pageSize,
-      states,
-      districts
+      pageSize
     })
   } catch (error) {
     console.error("National hospital directory error:", error)
