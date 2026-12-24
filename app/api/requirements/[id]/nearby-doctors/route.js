@@ -164,26 +164,8 @@ export async function GET(request, { params }) {
       })
     ]
 
-    // Collapse cross-database duplicates only when a published phone matches,
-    // or exact normalized name + specialty + current city/state all agree.
-    const seen = new Map()
-    const deduped = []
-    for (const candidate of candidates) {
-      const phone = candidate.phones.map(phoneKey).find(x => x.length >= 10)
-      const identity = phone
-        ? "phone:" + phone
-        : [normalize(candidate.name), normalize(candidate.specialty), normalize(candidate.current_city), normalize(candidate.current_state)].join("|")
-      if (seen.has(identity)) {
-        const existing = seen.get(identity)
-        existing.phones = [...new Set([...existing.phones, ...candidate.phones])]
-        existing.sources = [...new Set([...existing.sources, candidate.source])]
-        if (!existing.current_workplace && candidate.current_workplace) existing.current_workplace = candidate.current_workplace
-        continue
-      }
-      const item = { ...candidate, sources: [candidate.source] }
-      seen.set(identity, item)
-      deduped.push(item)
-    }
+    // Keep source records separate so recruiters can inspect the actual CRM and National database independently.
+    const deduped = candidates.map(candidate => ({ ...candidate, sources: [candidate.source] }))
 
     const locationValues = new Map()
     for (const d of deduped) {
@@ -237,6 +219,10 @@ export async function GET(request, { params }) {
 
     for (const group of Object.values(grouped)) {
       group.sort((a, b) => {
+        // In the National Doctors database, published professional phone availability takes priority.
+        if (a.source === "national" && b.source === "national" && Boolean(a.phones?.length) !== Boolean(b.phones?.length)) {
+          return Number(Boolean(b.phones?.length)) - Number(Boolean(a.phones?.length))
+        }
         const da = a.current_distance_km ?? a.relocation_distance_km ?? Number.MAX_SAFE_INTEGER
         const db = b.current_distance_km ?? b.relocation_distance_km ?? Number.MAX_SAFE_INTEGER
         return da - db
