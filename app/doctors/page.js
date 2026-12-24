@@ -31,10 +31,12 @@ export default function DoctorsPage() {
   const pageSize = 20
 
   const [total, setTotal] = useState(0)
+  const [requirementCounts, setRequirementCounts] = useState({})
 
   useEffect(() => {
     fetchSpecialties()
     fetchSourceCounts()
+    fetchRequirementCounts()
   }, [])
 
   useEffect(() => {
@@ -108,6 +110,23 @@ export default function DoctorsPage() {
     }
 
     setSourceCounts(counts)
+  }
+
+  async function fetchRequirementCounts() {
+    const { data, error } = await supabase
+      .from("requirements")
+      .select("specialty_id")
+      .eq("is_active", true)
+      .eq("status", "open")
+    if (error) {
+      console.error("Error loading specialty requirement counts:", error)
+      return
+    }
+    const counts = {}
+    ;(data || []).forEach(row => {
+      if (row.specialty_id) counts[row.specialty_id] = (counts[row.specialty_id] || 0) + 1
+    })
+    setRequirementCounts(counts)
   }
 
   async function fetchDoctors() {
@@ -316,6 +335,7 @@ export default function DoctorsPage() {
               <th>Experience</th>
               <th>Relocation City</th>
               <th>Availability</th>
+              <th>Open Hospital Requirements</th>
               <th>Phone</th>
               <th>Actions</th>
             </tr>
@@ -363,6 +383,10 @@ export default function DoctorsPage() {
                       {d.availability_status}
                     </span>
                   </td>
+                  <td>
+                    <span style={{ display: "inline-block", minWidth: 24, textAlign: "center", padding: "3px 7px", borderRadius: 12, background: requirementCounts[d.specialty_id] ? "#dcfce7" : "#f1f5f9", color: requirementCounts[d.specialty_id] ? "#166534" : "#64748b", fontWeight: 800, fontSize: 12 }}>{requirementCounts[d.specialty_id] || 0}</span>
+                    {requirementCounts[d.specialty_id] > 0 && <div><Link href={"/doctors/" + d.id} style={{ fontSize: 11, color: "#2563eb", fontWeight: 700 }}>View hospitals</Link></div>}
+                  </td>
                   <td>{d.phone}</td>
                   <td>
                     <a
@@ -379,7 +403,7 @@ export default function DoctorsPage() {
             })}
             {doctors.length === 0 && (
               <tr>
-                <td colSpan="8" style={{
+                <td colSpan="9" style={{
                   textAlign: "center",
                   padding: "30px",
                   color: "#64748b"
