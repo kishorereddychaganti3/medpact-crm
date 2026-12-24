@@ -481,6 +481,7 @@ export default function DoctorProfile() {
           display: grid;
           grid-template-columns: repeat(2, minmax(0, 1fr));
           grid-template-areas:
+            "heading heading"
             "name name"
             "qualification specialty"
             "experience ctc"
@@ -498,7 +499,7 @@ export default function DoctorProfile() {
           border-radius: 14px !important;
         }
         .doctor-edit-form > h2 {
-          grid-area: name;
+          grid-area: heading;
           margin: 0 0 2px !important;
           padding: 0 0 8px;
           color: #1d4ed8 !important;
@@ -512,7 +513,7 @@ export default function DoctorProfile() {
           font-weight: 700;
           line-height: 1.35;
         }
-        .doctor-edit-form > p:nth-of-type(1) { grid-area: name; margin-top: 42px; }
+        .doctor-edit-form > p:nth-of-type(1) { grid-area: name; }
         .doctor-edit-form > p:nth-of-type(2) { grid-area: qualification; }
         .doctor-edit-form > p:nth-of-type(3) { grid-area: specialty; }
         .doctor-edit-form > p:nth-of-type(4) { grid-area: experience; }
@@ -572,7 +573,7 @@ export default function DoctorProfile() {
               "availability" "source" "remarks" "save";
             padding: 14px !important;
           }
-          .doctor-edit-form > p:nth-of-type(1) { margin-top: 42px; }
+          
         }
       `}</style>
 
