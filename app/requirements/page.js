@@ -58,6 +58,7 @@ export default function RequirementsPage() {
         id,
         entry_date,
         positions,
+        required_qualification,
         specialty_id,
         hospital_id,
         city,
@@ -481,6 +482,8 @@ export default function RequirementsPage() {
 
                               <th>Date</th>
 
+                              <th>Required Qualification</th>
+
                               <th>City</th>
 
                               <th>Positions</th>
@@ -545,6 +548,8 @@ export default function RequirementsPage() {
                                   }}>
                                     {formatDate(r.entry_date)}
                                   </td>
+
+                                  <td>{r.required_qualification || "-"}</td>
 
                                   <td>
                                     {r.city ||
