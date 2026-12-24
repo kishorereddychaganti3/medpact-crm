@@ -4,14 +4,14 @@ export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
 
 function normalize(value) {
-  return String(value || "").toLowerCase().normalize("NFKD").replace(/[\\u0300-\\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim()
+  return String(value || "").toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim()
 }
 function phoneKey(value) {
-  return String(value || "").replace(/\\D/g, "").replace(/^91(?=\\d{10}$)/, "")
+  return String(value || "").replace(/\D/g, "").replace(/^91(?=\d{10}$)/, "")
 }
 function isNationwide(value) {
   const text = normalize(value)
-  return /\\b(anywhere|all india|pan india|any state|whole india|across india)\\b/.test(text)
+  return /\b(anywhere|all india|pan india|any state|whole india|across india)\b/.test(text)
 }
 function haversineKm(a, b) {
   const rad = value => value * Math.PI / 180
