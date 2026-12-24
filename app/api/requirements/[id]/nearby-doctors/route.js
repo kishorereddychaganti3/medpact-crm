@@ -211,10 +211,18 @@ export async function GET(request, { params }) {
           : currentPlace ? "Distance unavailable: city coordinates not resolved" : "Current location not recorded"
       }
 
-      if (currentDistance !== null && currentDistance <= radius) grouped.nearby.push(result)
-      else if (nationwide) grouped.nationwide.push(result)
-      else if (relocationDistance !== null && relocationDistance <= radius) grouped.relocation.push(result)
-      else grouped.locationUnknown.push(result)
+      // Nationwide relocation is intentionally separate from the local radius.
+      if (nationwide) {
+        grouped.nationwide.push(result)
+      } else if (currentDistance !== null && currentDistance <= radius) {
+        grouped.nearby.push(result)
+      } else if (relocationDistance !== null && relocationDistance <= radius) {
+        grouped.relocation.push(result)
+      } else if (currentDistance === null && relocationDistance === null) {
+        // Only genuinely unlocatable candidates belong here. Known locations outside
+        // the selected radius must not leak into this group.
+        grouped.locationUnknown.push(result)
+      }
     }
 
     for (const group of Object.values(grouped)) {
