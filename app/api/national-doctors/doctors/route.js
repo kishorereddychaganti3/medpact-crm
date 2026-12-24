@@ -18,27 +18,65 @@ export async function GET(request) {
   const pageSize = Math.min(100, Math.max(10, Number.parseInt(url.searchParams.get("pageSize") || "25", 10) || 25))
 
   try {
-    let query = supabase
-      .from("national_doctors")
-      .select("id,full_name,primary_specialty,specialties,city,district,state,registration_status,employment_status,recruitment_scope,identity_resolution_status,profile_status,confidence_score,last_verified_at,updated_at", { count: "exact" })
-      .is("merged_into_doctor_id", null)
-      .neq("profile_status", "suppressed")
-      .order("updated_at", { ascending: false })
-      .range((page - 1) * pageSize, page * pageSize - 1)
+    const phoneResult = await supabase
+      .from("national_doctor_contacts")
+      .select("doctor_id")
+      .eq("contact_type", "professional_phone")
+      .eq("is_professional", true)
+      .eq("is_suppressed", false)
+      .eq("validation_status", "published")
+      .limit(10000)
+    if (phoneResult.error) throw phoneResult.error
 
-    if (search) query = query.ilike("full_name", `%${search}%`)
-    if (state) query = query.ilike("state", `%${state}%`)
-    if (specialty) query = query.ilike("primary_specialty", `%${specialty}%`)
-    if (employment) query = query.eq("employment_status", employment)
-    if (recruitmentScope) query = query.eq("recruitment_scope", recruitmentScope)
+    const phoneIds = [...new Set((phoneResult.data || []).map(row => row.doctor_id).filter(Boolean))]
+    const baseQuery = () => {
+      let query = supabase
+        .from("national_doctors")
+        .select("id,full_name,primary_specialty,specialties,city,district,state,registration_status,employment_status,recruitment_scope,identity_resolution_status,profile_status,confidence_score,last_verified_at,updated_at", { count: "exact" })
+        .is("merged_into_doctor_id", null)
+        .neq("profile_status", "suppressed")
+      if (search) query = query.ilike("full_name", `%${search}%`)
+      if (state) query = query.ilike("state", `%${state}%`)
+      if (specialty) query = query.ilike("primary_specialty", `%${specialty}%`)
+      if (employment) query = query.eq("employment_status", employment)
+      if (recruitmentScope) query = query.eq("recruitment_scope", recruitmentScope)
+      return query
+    }
 
-    const { data, count, error } = await query
-    if (error) throw error
+    let phoneDoctors = []
+    let phoneCount = 0
+    if (phoneIds.length) {
+      const phoneQuery = baseQuery().in("id", phoneIds)
+        .order("updated_at", { ascending: false })
+        .range(0, 9999)
+      const result = await phoneQuery
+      if (result.error) throw result.error
+      phoneDoctors = result.data || []
+      phoneCount = result.count || phoneDoctors.length
+    }
 
-    const doctorRows = data || []
+    const totalQuery = baseQuery()
+    const totalResult = await totalQuery
+    if (totalResult.error) throw totalResult.error
+    const total = totalResult.count || 0
+
+    const start = (page - 1) * pageSize
+    let doctorRows = phoneDoctors.slice(start, start + pageSize)
+    if (doctorRows.length < pageSize) {
+      const remainingOffset = Math.max(0, start - phoneCount)
+      const needed = pageSize - doctorRows.length
+      let withoutPhoneQuery = baseQuery()
+      if (phoneIds.length) withoutPhoneQuery = withoutPhoneQuery.not("id", "in", `(${phoneIds.join(",")})`)
+      const noPhoneResult = await withoutPhoneQuery
+        .order("updated_at", { ascending: false })
+        .range(remainingOffset, remainingOffset + needed - 1)
+      if (noPhoneResult.error) throw noPhoneResult.error
+      doctorRows = doctorRows.concat(noPhoneResult.data || [])
+    }
+
     const doctorIds = doctorRows.map(doctor => doctor.id)
-    let contactsByDoctor = {}
-    let employmentsByDoctor = {}
+    const contactsByDoctor = {}
+    const employmentsByDoctor = {}
 
     if (doctorIds.length) {
       const { data: employmentRows, error: employmentError } = await supabase
@@ -46,17 +84,17 @@ export async function GET(request) {
         .select("doctor_id,facility_name,designation,employment_type,employment_status,city,state,last_verified_at,confidence_score,created_at")
         .in("doctor_id", doctorIds)
         .order("created_at", { ascending: false })
-
       if (employmentError) throw employmentError
 
       const statusRank = { current_verified: 0, current_reported: 1, unknown: 2, historical: 3 }
-      for (const employmentRow of employmentRows || []) {
-        if (!employmentsByDoctor[employmentRow.doctor_id]) employmentsByDoctor[employmentRow.doctor_id] = []
-        employmentsByDoctor[employmentRow.doctor_id].push(employmentRow)
+      for (const row of employmentRows || []) {
+        if (!employmentsByDoctor[row.doctor_id]) employmentsByDoctor[row.doctor_id] = []
+        employmentsByDoctor[row.doctor_id].push(row)
       }
       for (const rows of Object.values(employmentsByDoctor)) {
         rows.sort((a, b) => (statusRank[a.employment_status] ?? 4) - (statusRank[b.employment_status] ?? 4))
       }
+
       const { data: contactRows, error: contactError } = await supabase
         .from("national_doctor_contacts")
         .select("doctor_id,contact_type,contact_value,validation_status,last_checked_at")
@@ -65,19 +103,14 @@ export async function GET(request) {
         .eq("is_suppressed", false)
         .in("contact_type", ["professional_phone", "professional_email"])
         .order("created_at", { ascending: true })
-
       if (contactError) throw contactError
 
       for (const contact of contactRows || []) {
-        if (!contactsByDoctor[contact.doctor_id]) {
-          contactsByDoctor[contact.doctor_id] = { phones: [], emails: [] }
-        }
+        if (!contactsByDoctor[contact.doctor_id]) contactsByDoctor[contact.doctor_id] = { phones: [], emails: [] }
         const target = contact.contact_type === "professional_phone"
           ? contactsByDoctor[contact.doctor_id].phones
           : contactsByDoctor[contact.doctor_id].emails
-        if (contact.contact_value && !target.includes(contact.contact_value)) {
-          target.push(contact.contact_value)
-        }
+        if (contact.contact_value && !target.includes(contact.contact_value)) target.push(contact.contact_value)
       }
     }
 
@@ -90,7 +123,8 @@ export async function GET(request) {
         employments: employmentsByDoctor[doctor.id] || [],
         current_employment: employmentsByDoctor[doctor.id]?.[0] || null
       })),
-      total: count || 0,
+      total,
+      phoneAvailable: phoneCount,
       page,
       pageSize
     })
