@@ -647,50 +647,6 @@ export default function DoctorProfile() {
 
       <hr style={{ margin: "30px 0" }} />
 
-      <section style={{ margin: "26px 0" }}>
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 10 }}>
-          <div>
-            <h3 style={{ marginBottom: 4 }}>Hospitals with Matching Requirements</h3>
-            <p style={{ color: "#64748b", fontSize: 13, marginTop: 0 }}>Open, active hospital requirements for this doctor's specialty.</p>
-          </div>
-          <span style={{ background: "#dcfce7", color: "#166534", padding: "6px 11px", borderRadius: 20, fontWeight: 700, fontSize: 13 }}>
-            {matchingRequirements.length} open {matchingRequirements.length === 1 ? "requirement" : "requirements"}
-          </span>
-        </div>
-        {requirementsLoading ? <p style={{ color: "#64748b" }}>Loading matching hospital requirements...</p> :
-          !doctor.specialty_id ? <p style={{ padding: 16, background: "#fff7ed", border: "1px solid #fed7aa", borderRadius: 8, color: "#9a3412" }}>Assign a specialty to this doctor to see matching hospital requirements.</p> :
-          matchingRequirements.length === 0 ? <p style={{ padding: 16, background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: 8, color: "#64748b" }}>There are currently no open hospital requirements for this specialty.</p> :
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(280px,1fr))", gap: 12 }}>
-            {matchingRequirements.map(req => (
-              <div key={req.id} style={{ background: "#fff", border: "1px solid #bbf7d0", borderLeft: "4px solid #16a34a", borderRadius: 9, padding: 15 }}>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 8 }}>
-                  <div style={{ display: "flex", flexDirection: "column", gap: 4, minWidth: 0 }}>
-                    <strong style={{ fontSize: 15 }}>{req.hospitals?.hospital_name || "Hospital not recorded"}</strong>
-                    <span style={{ color: "#64748b", fontSize: 11, fontWeight: 600 }}>
-                      Requirement date: {req.created_at ? new Date(req.created_at).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" }) : "Not recorded"}
-                    </span>
-                  </div>
-                  <span style={{ background: "#dcfce7", color: "#166534", padding: "3px 7px", borderRadius: 5, fontSize: 11, fontWeight: 700, flexShrink: 0 }}>OPEN</span>
-                </div>
-                <div style={{ color: "#475569", fontSize: 13, marginTop: 7 }}>📍 {[req.city || req.location || req.hospitals?.city, req.state || req.hospitals?.state].filter(Boolean).join(", ") || "Location not recorded"}</div>
-                <div style={{ display: "flex", flexWrap: "wrap", gap: 12, marginTop: 10, fontSize: 12, color: "#334155" }}>
-                  <span><b>Positions:</b> {req.positions ?? "—"}</span>
-                  <span><b>Experience:</b> {req.experience_required ?? "—"} yrs</span>
-                  {req.priority && <span><b>Priority:</b> {req.priority}</span>}
-                </div>
-                {(req.salary_min || req.salary_max) && <p style={{ fontSize: 12, marginBottom: 0, color: "#475569" }}><b>Salary:</b> {req.salary_min ? "₹" + Number(req.salary_min).toLocaleString("en-IN") : "—"} – {req.salary_max ? "₹" + Number(req.salary_max).toLocaleString("en-IN") : "—"}</p>}
-                <div style={{ display: "flex", gap: 12, marginTop: 12, alignItems: "center", flexWrap: "wrap" }}>
-                  {req.hospitals?.phone && <a href={"tel:" + req.hospitals.phone} style={{ color: "#2563eb", fontWeight: 700, fontSize: 12 }}>☎ Hospital</a>}
-                  {req.hospitals?.email && <a href={"mailto:" + req.hospitals.email} style={{ color: "#2563eb", fontWeight: 700, fontSize: 12 }}>✉ Email</a>}
-                  <Link href={"/requirements/" + req.id + "/matches"} style={{ marginLeft: "auto", background: "#2563eb", color: "#fff", textDecoration: "none", padding: "7px 10px", borderRadius: 6, fontSize: 12, fontWeight: 700 }}>View requirement</Link>
-                </div>
-              </div>
-            ))}
-          </div>}
-      </section>
-
-      <hr style={{ margin: "30px 0" }} />
-
       <h3>Recruitment Timeline</h3>
 
       {timeline.length === 0 && (
@@ -746,6 +702,50 @@ export default function DoctorProfile() {
         </div>
 
       ))}
+
+
+      <section style={{ margin: "26px 0" }}>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 10 }}>
+          <div>
+            <h3 style={{ marginBottom: 4 }}>Hospitals with Matching Requirements</h3>
+            <p style={{ color: "#64748b", fontSize: 13, marginTop: 0 }}>Open, active hospital requirements for this doctor's specialty.</p>
+          </div>
+          <span style={{ background: "#dcfce7", color: "#166534", padding: "6px 11px", borderRadius: 20, fontWeight: 700, fontSize: 13 }}>
+            {matchingRequirements.length} open {matchingRequirements.length === 1 ? "requirement" : "requirements"}
+          </span>
+        </div>
+        {requirementsLoading ? <p style={{ color: "#64748b" }}>Loading matching hospital requirements...</p> :
+          !doctor.specialty_id ? <p style={{ padding: 16, background: "#fff7ed", border: "1px solid #fed7aa", borderRadius: 8, color: "#9a3412" }}>Assign a specialty to this doctor to see matching hospital requirements.</p> :
+          matchingRequirements.length === 0 ? <p style={{ padding: 16, background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: 8, color: "#64748b" }}>There are currently no open hospital requirements for this specialty.</p> :
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(280px,1fr))", gap: 12 }}>
+            {matchingRequirements.map(req => (
+              <div key={req.id} style={{ background: "#fff", border: "1px solid #bbf7d0", borderLeft: "4px solid #16a34a", borderRadius: 9, padding: 15 }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 8 }}>
+                  <div style={{ display: "flex", flexDirection: "column", gap: 4, minWidth: 0 }}>
+                    <strong style={{ fontSize: 15 }}>{req.hospitals?.hospital_name || "Hospital not recorded"}</strong>
+                    <span style={{ color: "#64748b", fontSize: 11, fontWeight: 600 }}>
+                      Requirement date: {req.created_at ? new Date(req.created_at).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" }) : "Not recorded"}
+                    </span>
+                  </div>
+                  <span style={{ background: "#dcfce7", color: "#166534", padding: "3px 7px", borderRadius: 5, fontSize: 11, fontWeight: 700, flexShrink: 0 }}>OPEN</span>
+                </div>
+                <div style={{ color: "#475569", fontSize: 13, marginTop: 7 }}>📍 {[req.city || req.location || req.hospitals?.city, req.state || req.hospitals?.state].filter(Boolean).join(", ") || "Location not recorded"}</div>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 12, marginTop: 10, fontSize: 12, color: "#334155" }}>
+                  <span><b>Positions:</b> {req.positions ?? "—"}</span>
+                  <span><b>Experience:</b> {req.experience_required ?? "—"} yrs</span>
+                  {req.priority && <span><b>Priority:</b> {req.priority}</span>}
+                </div>
+                {(req.salary_min || req.salary_max) && <p style={{ fontSize: 12, marginBottom: 0, color: "#475569" }}><b>Salary:</b> {req.salary_min ? "₹" + Number(req.salary_min).toLocaleString("en-IN") : "—"} – {req.salary_max ? "₹" + Number(req.salary_max).toLocaleString("en-IN") : "—"}</p>}
+                <div style={{ display: "flex", gap: 12, marginTop: 12, alignItems: "center", flexWrap: "wrap" }}>
+                  {req.hospitals?.phone && <a href={"tel:" + req.hospitals.phone} style={{ color: "#2563eb", fontWeight: 700, fontSize: 12 }}>☎ Hospital</a>}
+                  {req.hospitals?.email && <a href={"mailto:" + req.hospitals.email} style={{ color: "#2563eb", fontWeight: 700, fontSize: 12 }}>✉ Email</a>}
+                  <Link href={"/requirements/" + req.id + "/matches"} style={{ marginLeft: "auto", background: "#2563eb", color: "#fff", textDecoration: "none", padding: "7px 10px", borderRadius: 6, fontSize: 12, fontWeight: 700 }}>View requirement</Link>
+                </div>
+              </div>
+            ))}
+          </div>}
+      </section>
+
 
     </div>
 
