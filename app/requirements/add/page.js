@@ -20,7 +20,8 @@ specialty:"",
 experience:"",
 salaryMin:"",
 salaryMax:"",
-positions:""
+positions:"",
+requiredQualification:""
 }
 ])
 
@@ -113,6 +114,12 @@ alert("Please select hospital")
 return
 }
 
+const missingQualification = requirements.some(r => r.specialty && !String(r.requiredQualification || "").trim())
+if(missingQualification){
+alert("Enter the required qualification for every specialty")
+return
+}
+
 const today = new Date().toISOString().split("T")[0]
 
 const payload = requirements
@@ -132,6 +139,8 @@ salary_max:r.salaryMax ? Number(r.salaryMax) : null,
 city:city,
 
 positions:r.positions ? Number(r.positions) : null,
+
+required_qualification:String(r.requiredQualification || "").trim(),
 
 priority:"normal",
 
@@ -273,6 +282,14 @@ style={{padding:"8px"}}
 ))}
 
 </select>
+
+
+<input
+placeholder="Required Qualification (e.g. MD / DNB)"
+value={row.requiredQualification}
+onChange={(e)=>updateRow(index,"requiredQualification",e.target.value)}
+style={{padding:"8px",minWidth:"210px"}}
+/>
 
 
 <input
