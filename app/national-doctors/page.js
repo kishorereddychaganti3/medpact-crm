@@ -92,6 +92,19 @@ function Empty({ title, detail }) {
   </div>
 }
 
+function Pagination({ page, total, pageSize = 25, onChange }) {
+  const totalPages = Math.max(1, Math.ceil((total || 0) / pageSize))
+  const first = total ? (page - 1) * pageSize + 1 : 0
+  const last = Math.min(page * pageSize, total || 0)
+  return <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap", marginTop: 14, color: "#64748b", fontSize: 12 }}>
+    <span>Showing {first.toLocaleString("en-IN")}–{last.toLocaleString("en-IN")} of {(total || 0).toLocaleString("en-IN")} · Page {page} of {totalPages}</span>
+    <div style={{ display: "flex", gap: 7 }}>
+      <button type="button" style={secondaryButton} disabled={page <= 1} onClick={() => onChange(Math.max(1, page - 1))}>Previous</button>
+      <button type="button" style={secondaryButton} disabled={page >= totalPages} onClick={() => onChange(Math.min(totalPages, page + 1))}>Next</button>
+    </div>
+  </div>
+}
+
 export default function NationalDoctorsPage() {
   const [tab, setTab] = useState("overview")
   const [stats, setStats] = useState({})
@@ -99,20 +112,26 @@ export default function NationalDoctorsPage() {
   const [doctors, setDoctors] = useState([])
   const [totalDoctors, setTotalDoctors] = useState(0)
   const [colleges, setColleges] = useState([])
+  const [totalColleges, setTotalColleges] = useState(0)
+  const [collegePage, setCollegePage] = useState(1)
   const [facilities, setFacilities] = useState([])
-  const [facilityDistrict, setFacilityDistrict] = useState("")
-  const [facilityState, setFacilityState] = useState("")
-  const [facilityStates, setFacilityStates] = useState([])
-  const [facilityDistricts, setFacilityDistricts] = useState([])
+  const [totalFacilities, setTotalFacilities] = useState(0)
+  const [facilityPage, setFacilityPage] = useState(1)
   const [districts, setDistricts] = useState([])
+  const [totalDistricts, setTotalDistricts] = useState(0)
+  const [districtPage, setDistrictPage] = useState(1)
   const [sources, setSources] = useState([])
+  const [totalSources, setTotalSources] = useState(0)
+  const [sourcePage, setSourcePage] = useState(1)
   const [jobs, setJobs] = useState([])
+  const [totalJobs, setTotalJobs] = useState(0)
+  const [jobPage, setJobPage] = useState(1)
   const [reviews, setReviews] = useState([])
+  const [totalReviews, setTotalReviews] = useState(0)
+  const [reviewPage, setReviewPage] = useState(1)
   const [search, setSearch] = useState("")
-  const [stateFilter, setStateFilter] = useState("")
-  const [specialtyFilter, setSpecialtyFilter] = useState("")
-  const [employmentFilter, setEmploymentFilter] = useState("")
-  const [recruitmentScope, setRecruitmentScope] = useState("private_sector")
+  const [phoneAvailability, setPhoneAvailability] = useState("")
+  const [emailAvailability, setEmailAvailability] = useState("")
   const [page, setPage] = useState(1)
   const [showSourceForm, setShowSourceForm] = useState(false)
   const [sourceForm, setSourceForm] = useState({ source_name: "", source_type: "hospital", base_url: "", state: "", access_method: "manual_review", collection_notes: "" })
@@ -142,15 +161,18 @@ export default function NationalDoctorsPage() {
     try {
       const [overview, sourceResult, jobResult, reviewResult] = await Promise.all([
         api("/api/national-doctors/overview"),
-        api("/api/national-doctors/sources"),
-        api("/api/national-doctors/jobs"),
-        api("/api/national-doctors/review")
+        api(`/api/national-doctors/sources?page=${sourcePage}&pageSize=25`),
+        api(`/api/national-doctors/jobs?page=${jobPage}&pageSize=25`),
+        api(`/api/national-doctors/review?page=${reviewPage}&pageSize=25`)
       ])
       setStats(overview.stats || {})
       setRecentJobs(overview.recentJobs || [])
       setSources(sourceResult.sources || [])
+      setTotalSources(sourceResult.total || 0)
       setJobs(jobResult.jobs || [])
+      setTotalJobs(jobResult.total || 0)
       setReviews(reviewResult.reviews || [])
+      setTotalReviews(reviewResult.total || 0)
     } catch (e) {
       setError(e.message || "Unable to load the National Doctor Database.")
     } finally {
@@ -163,10 +185,8 @@ export default function NationalDoctorsPage() {
     try {
       const params = new URLSearchParams({
         search,
-        state: stateFilter,
-        specialty: specialtyFilter,
-        employment: employmentFilter,
-        scope: recruitmentScope,
+        phoneAvailability,
+        emailAvailability,
         page: String(page),
         pageSize: "25"
       })
@@ -176,37 +196,37 @@ export default function NationalDoctorsPage() {
     } catch (e) {
       setError(e.message || "Unable to load doctor records.")
     }
-  }, [api, search, stateFilter, specialtyFilter, employmentFilter, recruitmentScope, page])
+  }, [api, search, phoneAvailability, emailAvailability, page])
 
   const loadColleges = useCallback(async () => {
     try {
-      const result = await api("/api/national-doctors/colleges")
+      const result = await api(`/api/national-doctors/colleges?page=${collegePage}&pageSize=25`)
       setColleges(result.colleges || [])
+      setTotalColleges(result.total || 0)
     } catch (e) {
       setError(e.message || "Unable to load medical colleges.")
     }
-  }, [api])
+  }, [api, collegePage])
 
   const loadFacilities = useCallback(async () => {
     try {
-      const params = new URLSearchParams({ state: facilityState, district: facilityDistrict })
-      const result = await api(`/api/national-doctors/facilities?${params.toString()}`)
+      const result = await api(`/api/national-doctors/facilities?page=${facilityPage}&pageSize=25`)
       setFacilities(result.facilities || [])
-      setFacilityStates(result.states || [])
-      setFacilityDistricts(result.districts || [])
+      setTotalFacilities(result.total || 0)
     } catch (e) {
       setError(e.message || "Unable to load hospital records.")
     }
-  }, [api, facilityState, facilityDistrict])
+  }, [api, facilityPage])
 
   const loadDistricts = useCallback(async () => {
     try {
-      const result = await api("/api/national-doctors/districts")
+      const result = await api(`/api/national-doctors/districts?page=${districtPage}&pageSize=25`)
       setDistricts(result.districts || [])
+      setTotalDistricts(result.total || 0)
     } catch (e) {
       setError(e.message || "Unable to load district coverage.")
     }
-  }, [api])
+  }, [api, districtPage])
 
   useEffect(() => { loadCore() }, [loadCore])
   useEffect(() => { if (tab === "doctors") loadDoctors() }, [tab, loadDoctors])
@@ -289,10 +309,8 @@ export default function NationalDoctorsPage() {
       </div>
       <form onSubmit={event => { event.preventDefault(); setPage(1); loadDoctors() }} style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(170px,1fr))", gap: 10, marginBottom: 16 }}>
         <div><Label>Doctor name</Label><input style={input} value={search} onChange={e => setSearch(e.target.value)} placeholder="Search full name"/></div>
-        <div><Label>State</Label><input style={input} value={stateFilter} onChange={e => setStateFilter(e.target.value)} placeholder="Any state"/></div>
-        <div><Label>Primary speciality</Label><input style={input} value={specialtyFilter} onChange={e => setSpecialtyFilter(e.target.value)} placeholder="Any speciality"/></div>
-        <div><Label>Record type</Label><select style={input} value={recruitmentScope} onChange={e => { setRecruitmentScope(e.target.value); setPage(1) }}>{RECRUITMENT_SCOPE.map(([value,label]) => <option key={value} value={value}>{label}</option>)}</select></div>
-        <div><Label>Employment status</Label><select style={input} value={employmentFilter} onChange={e => setEmploymentFilter(e.target.value)}>{EMPLOYMENT.map(([value,label]) => <option key={value} value={value}>{label}</option>)}</select></div>
+        <div><Label>Phone number availability</Label><select style={input} value={phoneAvailability} onChange={e => { setPhoneAvailability(e.target.value); setPage(1) }}><option value="">All doctors</option><option value="available">Phone available</option><option value="unavailable">Phone unavailable</option></select></div>
+        <div><Label>Email availability</Label><select style={input} value={emailAvailability} onChange={e => { setEmailAvailability(e.target.value); setPage(1) }}><option value="">All doctors</option><option value="available">Email available</option><option value="unavailable">Email unavailable</option></select></div>
         <div style={{ display: "flex", alignItems: "end" }}><button style={{ ...primaryButton, width: "100%" }} type="submit">Apply filters</button></div>
       </form>
       <div style={{ overflowX: "auto" }}><table style={{ width: "100%", borderCollapse: "collapse", minWidth: 1550 }}>
@@ -322,15 +340,12 @@ export default function NationalDoctorsPage() {
         </tr>)}
         {!doctors.length && <tr><td colSpan={12}><Empty title="No doctor profiles collected yet" detail="Doctor records will appear after authorised sources are connected or approved data is imported."/></td></tr>}</tbody>
       </table></div>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 14, color: "#64748b", fontSize: 12 }}>
-        <span>Page {page} of {totalPages}</span>
-        <div style={{ display: "flex", gap: 7 }}><button style={secondaryButton} disabled={page <= 1} onClick={() => setPage(p => p - 1)}>Previous</button><button style={secondaryButton} disabled={page >= totalPages} onClick={() => setPage(p => p + 1)}>Next</button></div>
-      </div>
+      <Pagination page={page} total={totalDoctors} onChange={setPage}/>
     </section>}
 
     {tab === "colleges" && <section style={card}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap", marginBottom: 14 }}>
-        <div><h2 style={{ margin: 0, fontSize: 18 }}>Medical colleges and teaching institutions</h2><p style={{ color: "#64748b", margin: "4px 0 0", fontSize: 12 }}>{colleges.length.toLocaleString("en-IN")} institutions currently listed for Andhra Pradesh</p></div>
+        <div><h2 style={{ margin: 0, fontSize: 18 }}>Medical colleges and teaching institutions</h2><p style={{ color: "#64748b", margin: "4px 0 0", fontSize: 12 }}>{totalColleges.toLocaleString("en-IN")} institutions currently listed</p></div>
         <button style={secondaryButton} onClick={loadColleges}>Refresh colleges</button>
       </div>
       <div style={{ overflowX: "auto" }}><table style={{ width: "100%", borderCollapse: "collapse", minWidth: 1100 }}>
@@ -347,18 +362,15 @@ export default function NationalDoctorsPage() {
         </tr>)}
         {!colleges.length && <tr><td colSpan={8}><Empty title="No medical colleges loaded" detail="College records will appear as official institution sources are verified and added."/></td></tr>}</tbody>
       </table></div>
+      <Pagination page={collegePage} total={totalColleges} onChange={setCollegePage}/>
       <div style={{ color: "#94a3b8", fontSize: 11, marginTop: 10 }}>NMC recognition is shown as Unknown until separately checked against current NMC records. A university affiliation listing alone is not treated as proof of current NMC recognition.</div>
     </section>}
 
 
     {tab === "facilities" && <section style={card}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap", marginBottom: 14 }}>
-        <div><h2 style={{ margin: 0, fontSize: 18 }}>Hospitals and owner / management contacts</h2><p style={{ color: "#64748b", margin: "4px 0 0", fontSize: 12 }}>{facilities.length.toLocaleString("en-IN")} private hospitals with reported capacity of 50+ beds · reception and owner contacts are stored separately</p></div>
-        <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-          <select style={{ ...input, width: 190 }} value={facilityState} onChange={e => { setFacilityState(e.target.value); setFacilityDistrict("") }}><option value="">All states</option>{facilityStates.map(state => <option key={state} value={state}>{state}</option>)}</select>
-          <select style={{ ...input, width: 210 }} value={facilityDistrict} onChange={e => setFacilityDistrict(e.target.value)}><option value="">All districts</option>{facilityDistricts.map(district => <option key={district} value={district}>{district}</option>)}</select>
-          <button style={secondaryButton} onClick={loadFacilities}>Refresh</button>
-        </div>
+        <div><h2 style={{ margin: 0, fontSize: 18 }}>Hospitals and owner / management contacts</h2><p style={{ color: "#64748b", margin: "4px 0 0", fontSize: 12 }}>{totalFacilities.toLocaleString("en-IN")} private hospitals with reported capacity of 50+ beds · reception and owner contacts are stored separately</p></div>
+        <button style={secondaryButton} onClick={loadFacilities}>Refresh</button>
       </div>
       <div style={{ overflowX: "auto" }}><table style={{ width: "100%", borderCollapse: "collapse", minWidth: 1200 }}>
         <thead><tr>{["Hospital / facility", "Beds", "Location", "Reception / public phone", "Owner / management contact", "Direct phone", "Email", "Evidence / status"].map(x => <th key={x} style={{ textAlign: "left", padding: 10, borderBottom: "1px solid #e2e8f0", color: "#64748b", fontSize: 11, whiteSpace: "nowrap" }}>{x}</th>)}</tr></thead>
@@ -377,12 +389,13 @@ export default function NationalDoctorsPage() {
         })}
         {!facilities.length && <tr><td colSpan={8}><Empty title="No qualifying private hospitals recorded for this district" detail="Hospitals will appear after their public identity and source records are checked."/></td></tr>}</tbody>
       </table></div>
+      <Pagination page={facilityPage} total={totalFacilities} onChange={setFacilityPage}/>
       <div style={{ color: "#64748b", fontSize: 11, marginTop: 12, lineHeight: 1.6 }}>Owner and management phone numbers are captured only when published as professional/business contacts in reliable public sources. Reception numbers remain in the facility record and are never presented as an owner's direct number. Older listings are explicitly marked outdated until reconfirmed.</div>
     </section>}
 
     {tab === "districts" && <section style={card}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap", marginBottom: 14 }}>
-        <div><h2 style={{ margin: 0, fontSize: 18 }}>Andhra Pradesh district coverage</h2><p style={{ color: "#64748b", margin: "4px 0 0", fontSize: 12 }}>{districts.length.toLocaleString("en-IN")} Andhra Pradesh districts currently tracked</p></div>
+        <div><h2 style={{ margin: 0, fontSize: 18 }}>Andhra Pradesh district coverage</h2><p style={{ color: "#64748b", margin: "4px 0 0", fontSize: 12 }}>{totalDistricts.toLocaleString("en-IN")} district coverage records currently tracked</p></div>
         <button style={secondaryButton} onClick={loadDistricts}>Refresh coverage</button>
       </div>
       <div style={{ overflowX: "auto" }}><table style={{ width: "100%", borderCollapse: "collapse", minWidth: 1050 }}>
@@ -399,6 +412,7 @@ export default function NationalDoctorsPage() {
         </tr>)}
         {!districts.length && <tr><td colSpan={8}><Empty title="No district coverage records" detail="Districts will appear as state-wise coverage is registered across India."/></td></tr>}</tbody>
       </table></div>
+      <Pagination page={districtPage} total={totalDistricts} onChange={setDistrictPage}/>
       <div style={{ color: "#94a3b8", fontSize: 11, marginTop: 10 }}>Private-sector doctor collection is kept separate from government medical college faculty. Districts are not marked complete until private-sector and college coverage are adequately reviewed.</div>
     </section>}
 
@@ -418,6 +432,7 @@ export default function NationalDoctorsPage() {
         </div>
         <div style={{ display: "flex", justifyContent: "end", marginTop: 12 }}><button style={primaryButton} disabled={saving}>{saving ? "Saving..." : "Save source as Planned"}</button></div>
       </form>}
+      <div style={{ color: "#64748b", fontSize: 12, marginBottom: 10 }}>{totalSources.toLocaleString("en-IN")} registered sources</div>
       <div style={{ overflowX: "auto" }}><table style={{ width: "100%", borderCollapse: "collapse", minWidth: 850 }}>
         <thead><tr>{["Source", "Type", "Coverage", "Access method", "Status", "Last checked"].map(x => <th key={x} style={{ textAlign: "left", padding: 10, borderBottom: "1px solid #e2e8f0", color: "#64748b", fontSize: 11 }}>{x}</th>)}</tr></thead>
         <tbody>{sources.map(source => <tr key={source.id}>
@@ -430,21 +445,25 @@ export default function NationalDoctorsPage() {
         </tr>)}
         {!sources.length && <tr><td colSpan={6}><Empty title="No sources registered" detail="Add official and permitted source websites to start building the collection plan."/></td></tr>}</tbody>
       </table></div>
+      <Pagination page={sourcePage} total={totalSources} onChange={setSourcePage}/>
     </section>}
 
     {tab === "jobs" && <section style={card}>
       <h2 style={{ margin: "0 0 5px", fontSize: 18 }}>Collection jobs</h2>
       <p style={{ color: "#64748b", fontSize: 12, margin: "0 0 16px" }}>Queue history, processing counts and source errors.</p>
+      <div style={{ color: "#64748b", fontSize: 12, marginBottom: 10 }}>{totalJobs.toLocaleString("en-IN")} collection jobs</div>
       {jobs.length ? <div style={{ overflowX: "auto" }}><table style={{ width: "100%", borderCollapse: "collapse", minWidth: 900 }}>
         <thead><tr>{["Created", "Source", "Job", "Coverage", "Status", "Found", "Processed", "Duplicates", "Attempts"].map(x => <th key={x} style={{ textAlign: "left", padding: 10, borderBottom: "1px solid #e2e8f0", color: "#64748b", fontSize: 11 }}>{x}</th>)}</tr></thead>
         <tbody>{jobs.map(job => <tr key={job.id}><td style={{ padding: 10, borderBottom: "1px solid #f1f5f9" }}>{new Date(job.created_at).toLocaleString("en-IN")}</td><td style={{ padding: 10, borderBottom: "1px solid #f1f5f9" }}>{job.national_doctor_sources?.source_name || "—"}</td><td style={{ padding: 10, borderBottom: "1px solid #f1f5f9" }}>{job.job_type}</td><td style={{ padding: 10, borderBottom: "1px solid #f1f5f9" }}>{[job.state || "All India", job.speciality || "All specialities"].join(" · ")}</td><td style={{ padding: 10, borderBottom: "1px solid #f1f5f9" }}><Status value={job.status}/></td><td style={{ padding: 10, borderBottom: "1px solid #f1f5f9" }}>{job.records_found}</td><td style={{ padding: 10, borderBottom: "1px solid #f1f5f9" }}>{job.records_processed}</td><td style={{ padding: 10, borderBottom: "1px solid #f1f5f9" }}>{job.duplicates_found}</td><td style={{ padding: 10, borderBottom: "1px solid #f1f5f9" }}>{job.attempts}</td></tr>)}</tbody>
       </table></div> : <Empty title="No collection jobs yet" detail="Jobs will be created after source-specific collection adapters and the background worker are configured."/>}
+      <Pagination page={jobPage} total={totalJobs} onChange={setJobPage}/>
       <div style={{ background: "#fffbeb", border: "1px solid #fde68a", borderRadius: 9, padding: 12, marginTop: 14, color: "#92400e", fontSize: 12 }}>Continuous scheduling is not activated yet. This dashboard will show real job activity once the collection worker is installed and its permitted source adapters are enabled.</div>
     </section>}
 
     {tab === "review" && <section style={card}>
       <h2 style={{ margin: "0 0 5px", fontSize: 18 }}>Verification queue</h2>
       <p style={{ color: "#64748b", fontSize: 12, margin: "0 0 16px" }}>Identity conflicts, uncertain matches and facts awaiting human review.</p>
+      <div style={{ color: "#64748b", fontSize: 12, marginBottom: 10 }}>{totalReviews.toLocaleString("en-IN")} pending / in-review records</div>
       {reviews.length ? <div style={{ overflowX: "auto" }}><table style={{ width: "100%", borderCollapse: "collapse", minWidth: 750 }}>
         <thead><tr>{["Doctor", "Speciality", "Location", "Review type", "Reason", "Status", "Created"].map(x => <th key={x} style={{ textAlign: "left", padding: 10, borderBottom: "1px solid #e2e8f0", color: "#64748b", fontSize: 11 }}>{x}</th>)}</tr></thead>
         <tbody>{reviews.map(item => <tr key={item.id}><td style={{ padding: 10, borderBottom: "1px solid #f1f5f9", fontWeight: 750 }}>{item.national_doctors?.full_name || "Unmatched record"}</td><td style={{ padding: 10, borderBottom: "1px solid #f1f5f9" }}>{item.national_doctors?.primary_specialty || "—"}</td><td style={{ padding: 10, borderBottom: "1px solid #f1f5f9" }}>{[item.national_doctors?.city, item.national_doctors?.state].filter(Boolean).join(", ") || "—"}</td><td style={{ padding: 10, borderBottom: "1px solid #f1f5f9" }}>{item.review_type}</td><td style={{ padding: 10, borderBottom: "1px solid #f1f5f9" }}>{item.reason}</td><td style={{ padding: 10, borderBottom: "1px solid #f1f5f9" }}><Status value={item.status}/></td><td style={{ padding: 10, borderBottom: "1px solid #f1f5f9" }}>{new Date(item.created_at).toLocaleDateString("en-IN")}</td></tr>)}</tbody>
