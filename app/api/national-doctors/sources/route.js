@@ -19,8 +19,7 @@ export async function GET(request) {
   const sourceType = params.get("sourceType") || ""
   const accessMethod = params.get("accessMethod") || ""
   const status = params.get("status") || ""
-  let query = await supabase
-    .from("national_doctor_sources")
+  let query = supabase
     .from("national_doctor_sources")
     .select("id,source_name,source_type,base_url,state,access_method,collection_status,last_checked_at,next_check_at,created_at", { count: "exact" })
   if (search) query = query.ilike("source_name", `%${search}%`)
