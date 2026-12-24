@@ -121,7 +121,7 @@ export default function NationalDoctorsPage() {
   const [phoneAvailability, setPhoneAvailability] = useState("")
   const [emailAvailability, setEmailAvailability] = useState("")
   const [tabFilters, setTabFilters] = useState({})
-  const setFilter = (key, value) => setTabFilters(current => ({ ...current, [key]: value }))
+  const setFilter = (tabName, key, value) => setTabFilters(current => ({ ...current, [tabName]: { ...(current[tabName] || {}), [key]: value } }))
   const [page, setPage] = useState(1)
   const [showSourceForm, setShowSourceForm] = useState(false)
   const [sourceForm, setSourceForm] = useState({ source_name: "", source_type: "hospital", base_url: "", state: "", access_method: "manual_review", collection_notes: "" })
@@ -151,9 +151,9 @@ export default function NationalDoctorsPage() {
     try {
       const [overview, sourceResult, jobResult, reviewResult] = await Promise.all([
         api("/api/national-doctors/overview"),
-        api(`/api/national-doctors/sources?${paramsWithFilters(sourcePage, 25, tabFilters)}`),
-        api(`/api/national-doctors/jobs?${paramsWithFilters(jobPage, 25, tabFilters)}`),
-        api(`/api/national-doctors/review?${paramsWithFilters(reviewPage, 25, tabFilters)}`)
+        api(`/api/national-doctors/sources?${paramsWithFilters(sourcePage, 25, tabFilters.sources)}`),
+        api(`/api/national-doctors/jobs?${paramsWithFilters(jobPage, 25, tabFilters.jobs)}`),
+        api(`/api/national-doctors/review?${paramsWithFilters(reviewPage, 25, tabFilters.review)}`)
       ])
       setStats(overview.stats || {})
       setRecentJobs(overview.recentJobs || [])
@@ -177,10 +177,10 @@ export default function NationalDoctorsPage() {
         search,
         phoneAvailability,
         emailAvailability,
-        state: tabFilters.doctorState || "",
-        specialty: tabFilters.doctorSpecialty || "",
-        employment: tabFilters.doctorEmployment || "",
-        recordType: tabFilters.doctorRecordType || "",
+        state: tabFilters.doctors?.doctorState || "",
+        specialty: tabFilters.doctors?.doctorSpecialty || "",
+        employment: tabFilters.doctors?.doctorEmployment || "",
+        recordType: tabFilters.doctors?.doctorRecordType || "",
         page: String(page),
         pageSize: "25"
       })
@@ -194,7 +194,7 @@ export default function NationalDoctorsPage() {
 
   const loadColleges = useCallback(async () => {
     try {
-      const result = await api(`/api/national-doctors/colleges?${paramsWithFilters(collegePage, 25, tabFilters)}`)
+      const result = await api(`/api/national-doctors/colleges?${paramsWithFilters(collegePage, 25, tabFilters.colleges)}`)
       setColleges(result.colleges || [])
       setTotalColleges(result.total || 0)
     } catch (e) {
@@ -204,7 +204,7 @@ export default function NationalDoctorsPage() {
 
   const loadFacilities = useCallback(async () => {
     try {
-      const result = await api(`/api/national-doctors/facilities?${paramsWithFilters(facilityPage, 25, tabFilters)}`)
+      const result = await api(`/api/national-doctors/facilities?${paramsWithFilters(facilityPage, 25, tabFilters.facilities)}`)
       setFacilities(result.facilities || [])
       setTotalFacilities(result.total || 0)
     } catch (e) {
@@ -214,7 +214,7 @@ export default function NationalDoctorsPage() {
 
   const loadDistricts = useCallback(async () => {
     try {
-      const result = await api(`/api/national-doctors/districts?${paramsWithFilters(districtPage, 25, tabFilters)}`)
+      const result = await api(`/api/national-doctors/districts?${paramsWithFilters(districtPage, 25, tabFilters.districts)}`)
       setDistricts(result.districts || [])
       setTotalDistricts(result.total || 0)
     } catch (e) {
@@ -301,10 +301,10 @@ export default function NationalDoctorsPage() {
       </div>
       <form onSubmit={event => { event.preventDefault(); setPage(1); loadDoctors() }} style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(170px,1fr))", gap: 10, marginBottom: 16 }}>
         <div><Label>Doctor name</Label><input style={input} value={search} onChange={e => setSearch(e.target.value)} placeholder="Search full name"/></div>
-        <div><Label>State</Label><input style={input} value={tabFilters.doctorState || ""} onChange={e => setFilter("doctorState", e.target.value)} placeholder="Any state"/></div>
-        <div><Label>Speciality</Label><input style={input} value={tabFilters.doctorSpecialty || ""} onChange={e => setFilter("doctorSpecialty", e.target.value)} placeholder="Any speciality"/></div>
-        <div><Label>Employment status</Label><select style={input} value={tabFilters.doctorEmployment || ""} onChange={e => setFilter("doctorEmployment", e.target.value)}><option value="">All statuses</option><option value="active">Active</option><option value="inactive">Inactive</option><option value="unknown">Unknown</option></select></div>
-        <div><Label>Record type</Label><select style={input} value={tabFilters.doctorRecordType || ""} onChange={e => setFilter("doctorRecordType", e.target.value)}><option value="">All record types</option><option value="private_sector">Private sector</option><option value="college_faculty_only">College faculty</option><option value="public_sector_reference">Public reference</option><option value="unknown">Unclassified</option></select></div>
+        <div><Label>State</Label><input style={input} value={tabFilters.doctors?.doctorState || ""} onChange={e => setFilter("doctors", "doctorState", e.target.value)} placeholder="Any state"/></div>
+        <div><Label>Speciality</Label><input style={input} value={tabFilters.doctors?.doctorSpecialty || ""} onChange={e => setFilter("doctors", "doctorSpecialty", e.target.value)} placeholder="Any speciality"/></div>
+        <div><Label>Employment status</Label><select style={input} value={tabFilters.doctors?.doctorEmployment || ""} onChange={e => setFilter("doctors", "doctorEmployment", e.target.value)}><option value="">All statuses</option><option value="active">Active</option><option value="inactive">Inactive</option><option value="unknown">Unknown</option></select></div>
+        <div><Label>Record type</Label><select style={input} value={tabFilters.doctors?.doctorRecordType || ""} onChange={e => setFilter("doctors", "doctorRecordType", e.target.value)}><option value="">All record types</option><option value="private_sector">Private sector</option><option value="college_faculty_only">College faculty</option><option value="public_sector_reference">Public reference</option><option value="unknown">Unclassified</option></select></div>
         <div><Label>Phone number availability</Label><select style={input} value={phoneAvailability} onChange={e => { setPhoneAvailability(e.target.value); setPage(1) }}><option value="">All doctors</option><option value="available">Phone available</option><option value="unavailable">Phone unavailable</option></select></div>
         <div><Label>Email availability</Label><select style={input} value={emailAvailability} onChange={e => { setEmailAvailability(e.target.value); setPage(1) }}><option value="">All doctors</option><option value="available">Email available</option><option value="unavailable">Email unavailable</option></select></div>
         <div style={{ display: "flex", alignItems: "end" }}><button style={{ ...primaryButton, width: "100%" }} type="submit">Apply filters</button></div>
@@ -345,11 +345,11 @@ export default function NationalDoctorsPage() {
         <button style={secondaryButton} onClick={loadColleges}>Refresh colleges</button>
       </div>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(160px,1fr))", gap: 10, marginBottom: 14 }}>
-        <div><Label>Institution name</Label><input style={input} value={tabFilters.search || ""} onChange={e => setFilter("search", e.target.value)} placeholder="Search college"/></div>
-        <div><Label>State</Label><input style={input} value={tabFilters.state || ""} onChange={e => setFilter("state", e.target.value)} placeholder="Any state"/></div>
-        <div><Label>District</Label><input style={input} value={tabFilters.district || ""} onChange={e => setFilter("district", e.target.value)} placeholder="Any district"/></div>
-        <div><Label>Ownership</Label><select style={input} value={tabFilters.ownership || ""} onChange={e => setFilter("ownership", e.target.value)}><option value="">All ownership</option><option value="private">Private</option><option value="government">Government</option></select></div>
-        <div><Label>NMC recognition</Label><select style={input} value={tabFilters.nmcStatus || ""} onChange={e => setFilter("nmcStatus", e.target.value)}><option value="">All statuses</option><option value="recognized">Recognized</option><option value="not_recognized">Not recognized</option><option value="proposed">Proposed</option><option value="unknown">Unknown</option></select></div>
+        <div><Label>Institution name</Label><input style={input} value={tabFilters.colleges?.search || ""} onChange={e => setFilter("colleges", "search", e.target.value)} placeholder="Search college"/></div>
+        <div><Label>State</Label><input style={input} value={tabFilters.colleges?.state || ""} onChange={e => setFilter("colleges", "state", e.target.value)} placeholder="Any state"/></div>
+        <div><Label>District</Label><input style={input} value={tabFilters.colleges?.district || ""} onChange={e => setFilter("colleges", "district", e.target.value)} placeholder="Any district"/></div>
+        <div><Label>Ownership</Label><select style={input} value={tabFilters.colleges?.ownership || ""} onChange={e => setFilter("colleges", "ownership", e.target.value)}><option value="">All ownership</option><option value="private">Private</option><option value="government">Government</option></select></div>
+        <div><Label>NMC recognition</Label><select style={input} value={tabFilters.colleges?.nmcStatus || ""} onChange={e => setFilter("colleges", "nmcStatus", e.target.value)}><option value="">All statuses</option><option value="recognized">Recognized</option><option value="not_recognized">Not recognized</option><option value="proposed">Proposed</option><option value="unknown">Unknown</option></select></div>
       </div>
       <div style={{ overflowX: "auto" }}><table style={{ width: "100%", borderCollapse: "collapse", minWidth: 1100 }}>
         <thead><tr>{["College / institution", "District", "City", "Ownership", "Category", "NMC status", "Public contact", "Website"].map(x => <th key={x} style={{ textAlign: "left", padding: 10, borderBottom: "1px solid #e2e8f0", color: "#64748b", fontSize: 11, whiteSpace: "nowrap" }}>{x}</th>)}</tr></thead>
@@ -376,9 +376,9 @@ export default function NationalDoctorsPage() {
         <button style={secondaryButton} onClick={loadFacilities}>Refresh</button>
       </div>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(180px,1fr))", gap: 10, marginBottom: 14 }}>
-        <div><Label>Hospital name</Label><input style={input} value={tabFilters.search || ""} onChange={e => setFilter("search", e.target.value)} placeholder="Search hospital"/></div>
-        <div><Label>State</Label><input style={input} value={tabFilters.state || ""} onChange={e => setFilter("state", e.target.value)} placeholder="Any state"/></div>
-        <div><Label>District</Label><input style={input} value={tabFilters.district || ""} onChange={e => setFilter("district", e.target.value)} placeholder="Any district"/></div>
+        <div><Label>Hospital name</Label><input style={input} value={tabFilters.facilities?.search || ""} onChange={e => setFilter("facilities", "search", e.target.value)} placeholder="Search hospital"/></div>
+        <div><Label>State</Label><input style={input} value={tabFilters.facilities?.state || ""} onChange={e => setFilter("facilities", "state", e.target.value)} placeholder="Any state"/></div>
+        <div><Label>District</Label><input style={input} value={tabFilters.facilities?.district || ""} onChange={e => setFilter("facilities", "district", e.target.value)} placeholder="Any district"/></div>
       </div>
       <div style={{ overflowX: "auto" }}><table style={{ width: "100%", borderCollapse: "collapse", minWidth: 1200 }}>
         <thead><tr>{["Hospital / facility", "Beds", "Location", "Reception / public phone", "Owner / management contact", "Direct phone", "Email", "Evidence / status"].map(x => <th key={x} style={{ textAlign: "left", padding: 10, borderBottom: "1px solid #e2e8f0", color: "#64748b", fontSize: 11, whiteSpace: "nowrap" }}>{x}</th>)}</tr></thead>
@@ -407,10 +407,10 @@ export default function NationalDoctorsPage() {
         <button style={secondaryButton} onClick={loadDistricts}>Refresh coverage</button>
       </div>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(180px,1fr))", gap: 10, marginBottom: 14 }}>
-        <div><Label>State</Label><input style={input} value={tabFilters.state || ""} onChange={e => setFilter("state", e.target.value)} placeholder="Any state"/></div>
-        <div><Label>District</Label><input style={input} value={tabFilters.district || ""} onChange={e => setFilter("district", e.target.value)} placeholder="Any district"/></div>
-        <div><Label>Doctor collection status</Label><select style={input} value={tabFilters.doctorStatus || ""} onChange={e => setFilter("doctorStatus", e.target.value)}><option value="">All statuses</option><option value="complete">Complete</option><option value="partial">Partial</option><option value="not_started">Not started</option><option value="review_needed">Review needed</option></select></div>
-        <div><Label>College data status</Label><select style={input} value={tabFilters.collegeStatus || ""} onChange={e => setFilter("collegeStatus", e.target.value)}><option value="">All statuses</option><option value="complete">Complete</option><option value="partial">Partial</option><option value="not_started">Not started</option><option value="review_needed">Review needed</option></select></div>
+        <div><Label>State</Label><input style={input} value={tabFilters.districts?.districts?.state || ""} onChange={e => setFilter("districts", "state", e.target.value)} placeholder="Any state"/></div>
+        <div><Label>District</Label><input style={input} value={tabFilters.districts?.district || ""} onChange={e => setFilter("districts", "district", e.target.value)} placeholder="Any district"/></div>
+        <div><Label>Doctor collection status</Label><select style={input} value={tabFilters.districts?.doctorStatus || ""} onChange={e => setFilter("districts", "doctorStatus", e.target.value)}><option value="">All statuses</option><option value="complete">Complete</option><option value="partial">Partial</option><option value="not_started">Not started</option><option value="review_needed">Review needed</option></select></div>
+        <div><Label>College data status</Label><select style={input} value={tabFilters.districts?.collegeStatus || ""} onChange={e => setFilter("districts", "collegeStatus", e.target.value)}><option value="">All statuses</option><option value="complete">Complete</option><option value="partial">Partial</option><option value="not_started">Not started</option><option value="review_needed">Review needed</option></select></div>
       </div>
       <div style={{ overflowX: "auto" }}><table style={{ width: "100%", borderCollapse: "collapse", minWidth: 1050 }}>
         <thead><tr>{["State", "District", "Private doctors", "Private facilities", "MBBS colleges", "College faculty", "Private collection", "College data"].map(x => <th key={x} style={{ textAlign: "left", padding: 10, borderBottom: "1px solid #e2e8f0", color: "#64748b", fontSize: 11, whiteSpace: "nowrap" }}>{x}</th>)}</tr></thead>
@@ -447,11 +447,11 @@ export default function NationalDoctorsPage() {
         <div style={{ display: "flex", justifyContent: "end", marginTop: 12 }}><button style={primaryButton} disabled={saving}>{saving ? "Saving..." : "Save source as Planned"}</button></div>
       </form>}
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(160px,1fr))", gap: 10, marginBottom: 14 }}>
-        <div><Label>Source name</Label><input style={input} value={tabFilters.search || ""} onChange={e => setFilter("search", e.target.value)} placeholder="Search source"/></div>
-        <div><Label>State</Label><input style={input} value={tabFilters.state || ""} onChange={e => setFilter("state", e.target.value)} placeholder="Any state"/></div>
-        <div><Label>Source type</Label><select style={input} value={tabFilters.sourceType || ""} onChange={e => setFilter("sourceType", e.target.value)}><option value="">All types</option>{SOURCE_TYPES.map(([value,label]) => <option key={value} value={value}>{label}</option>)}</select></div>
-        <div><Label>Access method</Label><select style={input} value={tabFilters.accessMethod || ""} onChange={e => setFilter("accessMethod", e.target.value)}><option value="">All methods</option>{ACCESS_METHODS.map(([value,label]) => <option key={value} value={value}>{label}</option>)}</select></div>
-        <div><Label>Collection status</Label><select style={input} value={tabFilters.status || ""} onChange={e => setFilter("status", e.target.value)}><option value="">All statuses</option><option value="planned">Planned</option><option value="active">Active</option><option value="paused">Paused</option><option value="failed">Failed</option></select></div>
+        <div><Label>Source name</Label><input style={input} value={tabFilters.sources?.search || ""} onChange={e => setFilter("sources", "search", e.target.value)} placeholder="Search source"/></div>
+        <div><Label>State</Label><input style={input} value={tabFilters.sources?.state || ""} onChange={e => setFilter("sources", "state", e.target.value)} placeholder="Any state"/></div>
+        <div><Label>Source type</Label><select style={input} value={tabFilters.sources?.sourceType || ""} onChange={e => setFilter("sources", "sourceType", e.target.value)}><option value="">All types</option>{SOURCE_TYPES.map(([value,label]) => <option key={value} value={value}>{label}</option>)}</select></div>
+        <div><Label>Access method</Label><select style={input} value={tabFilters.sources?.accessMethod || ""} onChange={e => setFilter("sources", "accessMethod", e.target.value)}><option value="">All methods</option>{ACCESS_METHODS.map(([value,label]) => <option key={value} value={value}>{label}</option>)}</select></div>
+        <div><Label>Collection status</Label><select style={input} value={tabFilters.sources?.status || ""} onChange={e => setFilter("sources", "status", e.target.value)}><option value="">All statuses</option><option value="planned">Planned</option><option value="active">Active</option><option value="paused">Paused</option><option value="failed">Failed</option></select></div>
       </div>
       <div style={{ color: "#64748b", fontSize: 12, marginBottom: 10 }}>{totalSources.toLocaleString("en-IN")} registered sources</div>
       <div style={{ overflowX: "auto" }}><table style={{ width: "100%", borderCollapse: "collapse", minWidth: 850 }}>
@@ -473,10 +473,10 @@ export default function NationalDoctorsPage() {
       <h2 style={{ margin: "0 0 5px", fontSize: 18 }}>Collection jobs</h2>
       <p style={{ color: "#64748b", fontSize: 12, margin: "0 0 16px" }}>Queue history, processing counts and source errors.</p>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(160px,1fr))", gap: 10, marginBottom: 14 }}>
-        <div><Label>State</Label><input style={input} value={tabFilters.state || ""} onChange={e => setFilter("state", e.target.value)} placeholder="Any state"/></div>
-        <div><Label>Job type</Label><input style={input} value={tabFilters.jobType || ""} onChange={e => setFilter("jobType", e.target.value)} placeholder="Any job type"/></div>
-        <div><Label>Speciality</Label><input style={input} value={tabFilters.speciality || ""} onChange={e => setFilter("speciality", e.target.value)} placeholder="Any speciality"/></div>
-        <div><Label>Status</Label><select style={input} value={tabFilters.status || ""} onChange={e => setFilter("status", e.target.value)}><option value="">All statuses</option><option value="queued">Queued</option><option value="running">Running</option><option value="completed">Completed</option><option value="failed">Failed</option></select></div>
+        <div><Label>State</Label><input style={input} value={tabFilters.jobs?.state || ""} onChange={e => setFilter("jobs", "state", e.target.value)} placeholder="Any state"/></div>
+        <div><Label>Job type</Label><input style={input} value={tabFilters.jobs?.jobType || ""} onChange={e => setFilter("jobs", "jobType", e.target.value)} placeholder="Any job type"/></div>
+        <div><Label>Speciality</Label><input style={input} value={tabFilters.jobs?.speciality || ""} onChange={e => setFilter("jobs", "speciality", e.target.value)} placeholder="Any speciality"/></div>
+        <div><Label>Status</Label><select style={input} value={tabFilters.jobs?.status || ""} onChange={e => setFilter("jobs", "status", e.target.value)}><option value="">All statuses</option><option value="queued">Queued</option><option value="running">Running</option><option value="completed">Completed</option><option value="failed">Failed</option></select></div>
       </div>
       <div style={{ color: "#64748b", fontSize: 12, marginBottom: 10 }}>{totalJobs.toLocaleString("en-IN")} collection jobs</div>
       {jobs.length ? <div style={{ overflowX: "auto" }}><table style={{ width: "100%", borderCollapse: "collapse", minWidth: 900 }}>
@@ -491,9 +491,9 @@ export default function NationalDoctorsPage() {
       <h2 style={{ margin: "0 0 5px", fontSize: 18 }}>Verification queue</h2>
       <p style={{ color: "#64748b", fontSize: 12, margin: "0 0 16px" }}>Identity conflicts, uncertain matches and facts awaiting human review.</p>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(170px,1fr))", gap: 10, marginBottom: 14 }}>
-        <div><Label>Review status</Label><select style={input} value={tabFilters.status || ""} onChange={e => setFilter("status", e.target.value)}><option value="">All statuses</option><option value="pending">Pending</option><option value="in_review">In review</option><option value="resolved">Resolved</option><option value="rejected">Rejected</option></select></div>
-        <div><Label>Review type</Label><input style={input} value={tabFilters.reviewType || ""} onChange={e => setFilter("reviewType", e.target.value)} placeholder="Any review type"/></div>
-        <div><Label>Reason contains</Label><input style={input} value={tabFilters.search || ""} onChange={e => setFilter("search", e.target.value)} placeholder="Search reason"/></div>
+        <div><Label>Review status</Label><select style={input} value={tabFilters.review?.status || ""} onChange={e => setFilter("review", "status", e.target.value)}><option value="">All statuses</option><option value="pending">Pending</option><option value="in_review">In review</option><option value="resolved">Resolved</option><option value="rejected">Rejected</option></select></div>
+        <div><Label>Review type</Label><input style={input} value={tabFilters.review?.reviewType || ""} onChange={e => setFilter("review", "reviewType", e.target.value)} placeholder="Any review type"/></div>
+        <div><Label>Reason contains</Label><input style={input} value={tabFilters.review?.search || ""} onChange={e => setFilter("review", "search", e.target.value)} placeholder="Search reason"/></div>
       </div>
       <div style={{ color: "#64748b", fontSize: 12, marginBottom: 10 }}>{totalReviews.toLocaleString("en-IN")} verification records</div>
       {reviews.length ? <div style={{ overflowX: "auto" }}><table style={{ width: "100%", borderCollapse: "collapse", minWidth: 750 }}>
