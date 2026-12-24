@@ -33,24 +33,6 @@ const ACCESS_METHODS = [
   ["licensed_dataset", "Licensed dataset"]
 ]
 
-const RECRUITMENT_SCOPE = [
-  ["", "All record types"],
-  ["private_sector", "Private-sector doctors"],
-  ["college_faculty_only", "Medical college faculty"],
-  ["public_sector_reference", "Public-sector reference only"],
-  ["unknown", "Unclassified records"]
-]
-
-const EMPLOYMENT = [
-  ["", "All employment statuses"],
-  ["current_employed", "Currently employed"],
-  ["independent", "Independent practitioner"],
-  ["visiting", "Visiting consultant"],
-  ["academic", "Academic / teaching"],
-  ["historical", "Historical affiliation"],
-  ["unknown", "Unknown"]
-]
-
 const card = { background: "#fff", border: "1px solid #e2e8f0", borderRadius: 14, padding: 18 }
 const input = { width: "100%", boxSizing: "border-box", padding: "10px 12px", border: "1px solid #cbd5e1", borderRadius: 8, background: "#fff", color: "#0f172a" }
 const primaryButton = { border: 0, borderRadius: 8, padding: "10px 15px", background: "#0f766e", color: "#fff", fontWeight: 700, cursor: "pointer" }
