@@ -16,7 +16,6 @@ export async function GET(request) {
   const search = params.get("search") || ""
   let query = supabase
     .from("national_doctor_review_queue")
-    .from("national_doctor_review_queue")
     .select("id,doctor_id,review_type,reason,status,assigned_to,created_at,national_doctors(full_name,primary_specialty,state,city)", { count: "exact" })
   if (status) query = query.eq("status", status)
   if (reviewType) query = query.eq("review_type", reviewType)
