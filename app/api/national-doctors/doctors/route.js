@@ -12,6 +12,10 @@ export async function GET(request) {
   const search = safeText(url.searchParams.get("search"), 120)
   const phoneAvailability = safeText(url.searchParams.get("phoneAvailability"), 20)
   const emailAvailability = safeText(url.searchParams.get("emailAvailability"), 20)
+  const state = safeText(url.searchParams.get("state"), 100)
+  const specialty = safeText(url.searchParams.get("specialty"), 120)
+  const employment = safeText(url.searchParams.get("employment"), 40)
+  const recordType = safeText(url.searchParams.get("recordType"), 40)
   const page = Math.max(1, Number.parseInt(url.searchParams.get("page") || "1", 10) || 1)
   const pageSize = Math.min(100, Math.max(10, Number.parseInt(url.searchParams.get("pageSize") || "25", 10) || 25))
 
@@ -63,6 +67,10 @@ export async function GET(request) {
         .neq("profile_status", "suppressed")
 
       if (search) query = query.ilike("full_name", `%${search}%`)
+      if (state) query = query.ilike("state", `%${state}%`)
+      if (specialty) query = query.ilike("primary_specialty", `%${specialty}%`)
+      if (employment) query = query.eq("employment_status", employment)
+      if (recordType) query = query.eq("recruitment_scope", recordType)
       return query
     }
 
