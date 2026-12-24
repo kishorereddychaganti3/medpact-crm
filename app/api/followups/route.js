@@ -1,4 +1,4 @@
-import { getAdminSupabase, getRequestSession, jsonError } from "../../../../lib/outreach-server"
+import { getAdminSupabase, getRequestSession, jsonError } from "../../../lib/outreach-server"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
