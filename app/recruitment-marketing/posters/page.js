@@ -30,20 +30,28 @@ export default function PostersPage() {
     {loading && <div style={{ padding: 22, color: "#64748b" }}>Loading generated posters…</div>}
     {!loading && !error && posters.length === 0 && <div style={{ background: "#fff", border: "1px solid #e2e8f0", borderRadius: 12, padding: 24 }}>No posters generated yet. The next eligible requirement saved by any recruiter will automatically create one.</div>}
     <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(250px, 1fr))", gap: 18 }}>
-      {posters.map((poster) => <article key={poster.id} style={{ background: "#fff", border: "1px solid #e2e8f0", borderRadius: 12, padding: 12, overflow: "hidden" }}>
-        <div style={{ background: "#eaf5fb", borderRadius: 8, overflow: "hidden", aspectRatio: "2 / 3" }}>
-          <img src={`/api/recruitment-marketing/posters/${poster.id}/image`} alt={`Medpact recruitment poster for ${poster.specialty_name || "medical specialist"} in ${poster.city || poster.state || "India"}`} style={{ width: "100%", height: "100%", objectFit: "contain", display: "block" }}/>
-        </div>
-        <div style={{ padding: "12px 3px 2px" }}>
-          <div style={{ fontWeight: 750, fontSize: 15 }}>{poster.specialty_name || "Medical Specialist"}</div>
-          <div style={{ color: "#64748b", fontSize: 13, marginTop: 4 }}>{[poster.city, poster.state].filter(Boolean).join(", ") || "Location not specified"}</div>
-          <div style={{ color: "#64748b", fontSize: 12, marginTop: 5 }}>{poster.required_qualification || "Qualification not specified"}</div>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, marginTop: 12 }}>
-            <span style={{ color: "#047857", background: "#ecfdf5", borderRadius: 20, padding: "5px 9px", fontSize: 11, fontWeight: 700 }}>Poster ready · {poster.poster_gender}</span>
-            <a href={`/api/recruitment-marketing/posters/${poster.id}/image`} target="_blank" rel="noreferrer" style={{ color: "#075b9c", fontSize: 12, fontWeight: 700 }}>Open poster ↗</a>
+      {posters.map((poster) => {
+        const imageUrl = `/api/recruitment-marketing/posters/${poster.id}/image`
+        return <article key={poster.id} style={{ background: "#fff", border: "1px solid #e2e8f0", borderRadius: 12, padding: 12, overflow: "hidden" }}>
+          <div style={{ background: "#eaf5fb", borderRadius: 8, overflow: "hidden", aspectRatio: "2 / 3" }}>
+            <iframe
+              src={imageUrl}
+              title={`Medpact recruitment poster for ${poster.specialty_name || "medical specialist"} in ${poster.city || poster.state || "India"}`}
+              loading="lazy"
+              style={{ width: "100%", height: "100%", border: 0, display: "block", background: "#eaf5fb" }}
+            />
           </div>
-        </div>
-      </article>)}
+          <div style={{ padding: "12px 3px 2px" }}>
+            <div style={{ fontWeight: 750, fontSize: 15 }}>{poster.specialty_name || "Medical Specialist"}</div>
+            <div style={{ color: "#64748b", fontSize: 13, marginTop: 4 }}>{[poster.city, poster.state].filter(Boolean).join(", ") || "Location not specified"}</div>
+            <div style={{ color: "#64748b", fontSize: 12, marginTop: 5 }}>{poster.required_qualification || "Qualification not specified"}</div>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, marginTop: 12 }}>
+              <span style={{ color: "#047857", background: "#ecfdf5", borderRadius: 20, padding: "5px 9px", fontSize: 11, fontWeight: 700 }}>Poster ready · {poster.poster_gender}</span>
+              <a href={imageUrl} target="_blank" rel="noreferrer" style={{ color: "#075b9c", fontSize: 12, fontWeight: 700 }}>Open poster ↗</a>
+            </div>
+          </div>
+        </article>
+      })}
     </div>
   </section>
 }
