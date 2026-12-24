@@ -21,6 +21,9 @@ export default function NearbyDoctorsPage() {
   const [radius, setRadius] = useState(50)
   const [saving, setSaving] = useState("")
   const [notes, setNotes] = useState({})
+  const [sourceTab, setSourceTab] = useState("crm")
+  const [pages, setPages] = useState({})
+  const pageSize = 25
 
   async function load() {
     setLoading(true)
@@ -69,7 +72,10 @@ export default function NearbyDoctorsPage() {
     }
   }
 
-  function CandidateTable({ title, description, doctors }) {
+  function CandidateTable({ groupKey, title, description, doctors }) {
+    const page = pages[groupKey] || 1
+    const pageCount = Math.max(1, Math.ceil(doctors.length / pageSize))
+    const visibleDoctors = doctors.slice((page - 1) * pageSize, page * pageSize)
     return (
       <section style={{ marginTop: 24 }}>
         <h3 style={{ marginBottom: 4 }}>{title} ({doctors.length})</h3>
@@ -80,7 +86,7 @@ export default function NearbyDoctorsPage() {
               <tr><th>Doctor</th><th>Qualification</th><th>Current workplace</th><th>Distance</th><th>Relocation preference</th><th>Phone</th><th>Availability</th><th>Interest</th></tr>
             </thead>
             <tbody>
-              {doctors.map(doctor => {
+              {visibleDoctors.map(doctor => {
                 const key = doctor.source + ":" + doctor.id
                 const phone = doctor.phones?.[0] || ""
                 const waPhone = phone.replace(/\\D/g, "").length === 10 ? "91" + phone.replace(/\\D/g, "") : phone.replace(/\\D/g, "")
@@ -108,6 +114,11 @@ export default function NearbyDoctorsPage() {
             </tbody>
           </table>
         </div>
+        {doctors.length > pageSize && <div style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 10, padding: "10px 2px", fontSize: 13 }}>
+          <span style={{ color: "#64748b" }}>Page {page} of {pageCount} · {doctors.length} records</span>
+          <button disabled={page <= 1} onClick={() => setPages(prev => ({ ...prev, [groupKey]: page - 1 }))} style={{ padding: "6px 10px", border: "1px solid #cbd5e1", borderRadius: 6 }}>Previous</button>
+          <button disabled={page >= pageCount} onClick={() => setPages(prev => ({ ...prev, [groupKey]: page + 1 }))} style={{ padding: "6px 10px", border: "1px solid #cbd5e1", borderRadius: 6 }}>Next</button>
+        </div>}
       </section>
     )
   }
@@ -135,10 +146,14 @@ export default function NearbyDoctorsPage() {
             ["Location unknown", data.groups.locationUnknown.length]
           ].map(([label, count]) => <div key={label} style={{ border: "1px solid #e2e8f0", borderRadius: 9, padding: 14, background: "#fff" }}><div style={{ fontSize: 24, fontWeight: 700 }}>{count}</div><div style={{ color: "#64748b", fontSize: 12 }}>{label}</div></div>)}
         </div>
-        <CandidateTable title="Currently working within the selected radius" description="Based on current workplace city coordinates." doctors={data.groups.nearby} />
-        <CandidateTable title="Relocation preference within the selected radius" description="Based on the doctor's stated preferred location." doctors={data.groups.relocation} />
-        <CandidateTable title="Willing to work anywhere in India" description="Nationwide candidates are kept separate even when their current workplace is far away." doctors={data.groups.nationwide} />
-        <CandidateTable title="Other suitable doctors — location needs verification" description="Relevant specialty found, but usable location coordinates or relocation preference are unavailable." doctors={data.groups.locationUnknown} />
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 22, borderBottom: "1px solid #e2e8f0", paddingBottom: 10 }}>
+          <button onClick={() => { setSourceTab("crm"); setPages({}) }} style={{ padding: "9px 14px", borderRadius: 7, border: sourceTab === "crm" ? "1px solid #0f766e" : "1px solid #cbd5e1", background: sourceTab === "crm" ? "#f0fdfa" : "#fff", color: sourceTab === "crm" ? "#0f766e" : "#334155", fontWeight: 700 }}>Existing CRM Database ({Object.values(data.groups).flat().filter(d => d.source === "crm").length})</button>
+          <button onClick={() => { setSourceTab("national"); setPages({}) }} style={{ padding: "9px 14px", borderRadius: 7, border: sourceTab === "national" ? "1px solid #0f766e" : "1px solid #cbd5e1", background: sourceTab === "national" ? "#f0fdfa" : "#fff", color: sourceTab === "national" ? "#0f766e" : "#334155", fontWeight: 700 }}>National Doctors Database ({Object.values(data.groups).flat().filter(d => d.source === "national").length})</button>
+        </div>
+        <CandidateTable groupKey={sourceTab + "-nearby"} title="Currently working within the selected radius" description="Based on current workplace city coordinates." doctors={data.groups.nearby.filter(d => d.source === sourceTab)} />
+        <CandidateTable groupKey={sourceTab + "-relocation"} title="Relocation preference within the selected radius" description="Based on the doctor's stated preferred location." doctors={data.groups.relocation.filter(d => d.source === sourceTab)} />
+        <CandidateTable groupKey={sourceTab + "-nationwide"} title="Willing to work anywhere in India" description="Nationwide candidates are kept separate even when their current workplace is far away." doctors={data.groups.nationwide.filter(d => d.source === sourceTab)} />
+        <CandidateTable groupKey={sourceTab + "-unknown"} title="Other suitable doctors — location needs verification" description="Relevant specialty found, but usable location coordinates or relocation preference are unavailable." doctors={data.groups.locationUnknown.filter(d => d.source === sourceTab)} />
       </>}
     </main>
   )
