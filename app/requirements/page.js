@@ -346,11 +346,11 @@ export default function RequirementsPage() {
                 background: item.bg,
                 color: item.color,
                 whiteSpace: "nowrap",
-                fontSize: 9,
-                lineHeight: 1.2
+                fontSize: 10,
+                lineHeight: 1.25
               }}>
                 <span style={{ fontWeight: 600 }}>{item.label}</span>
-                <strong style={{ fontSize: 10 }}>{item.value}</strong>
+                <strong style={{ fontSize: 11 }}>{item.value}</strong>
               </div>
             ))}
           </div>
