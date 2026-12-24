@@ -9,24 +9,46 @@ export async function GET(request) {
 
   try {
     const params = new URL(request.url).searchParams
+    const state = params.get("state") || ""
     const district = params.get("district") || ""
+
     let query = context.supabase
       .from("national_health_facilities")
       .select("id,facility_name,facility_type,address,city,district,state,website,public_contact_phone,public_contact_email,contact_person_or_office,contact_last_checked_at,ownership_type,bed_capacity,bed_capacity_status,bed_capacity_source_url,national_facility_contacts(id,contact_name,contact_role,contact_phone,contact_email,contact_type,source_url,verification_status,is_primary,notes,last_verified_at)")
       .eq("ownership_type", "private")
       .gte("bed_capacity", 50)
+      .order("state", { ascending: true })
       .order("district", { ascending: true })
       .order("facility_name", { ascending: true })
 
+    if (state) query = query.ilike("state", state)
     if (district) query = query.ilike("district", district)
 
-    const { data, error } = await query
-    if (error) throw error
+    const [result, optionsResult] = await Promise.all([
+      query,
+      context.supabase
+        .from("national_health_facilities")
+        .select("state,district")
+        .eq("ownership_type", "private")
+        .gte("bed_capacity", 50)
+        .order("state", { ascending: true })
+        .order("district", { ascending: true })
+    ])
+
+    if (result.error) throw result.error
+    if (optionsResult.error) throw optionsResult.error
+
+    const optionRows = optionsResult.data || []
+    const states = [...new Set(optionRows.map(row => row.state).filter(Boolean))].sort((a, b) => a.localeCompare(b))
+    const districts = [...new Set(optionRows.filter(row => !state || row.state === state).map(row => row.district).filter(Boolean))].sort((a, b) => a.localeCompare(b))
+    const data = result.data || []
 
     return Response.json({
       success: true,
-      facilities: data || [],
-      total: (data || []).length
+      facilities: data,
+      total: data.length,
+      states,
+      districts
     })
   } catch (error) {
     console.error("National hospital directory error:", error)
