@@ -100,7 +100,10 @@ export default function NationalDoctorsPage() {
   const [totalDoctors, setTotalDoctors] = useState(0)
   const [colleges, setColleges] = useState([])
   const [facilities, setFacilities] = useState([])
-  const [facilityDistrict, setFacilityDistrict] = useState("Ananthapuramu")
+  const [facilityDistrict, setFacilityDistrict] = useState("")
+  const [facilityState, setFacilityState] = useState("")
+  const [facilityStates, setFacilityStates] = useState([])
+  const [facilityDistricts, setFacilityDistricts] = useState([])
   const [districts, setDistricts] = useState([])
   const [sources, setSources] = useState([])
   const [jobs, setJobs] = useState([])
@@ -186,13 +189,15 @@ export default function NationalDoctorsPage() {
 
   const loadFacilities = useCallback(async () => {
     try {
-      const params = new URLSearchParams({ district: facilityDistrict })
+      const params = new URLSearchParams({ state: facilityState, district: facilityDistrict })
       const result = await api(`/api/national-doctors/facilities?${params.toString()}`)
       setFacilities(result.facilities || [])
+      setFacilityStates(result.states || [])
+      setFacilityDistricts(result.districts || [])
     } catch (e) {
       setError(e.message || "Unable to load hospital records.")
     }
-  }, [api, facilityDistrict])
+  }, [api, facilityState, facilityDistrict])
 
   const loadDistricts = useCallback(async () => {
     try {
@@ -254,8 +259,8 @@ export default function NationalDoctorsPage() {
         <Metric label="Unique doctor profiles" value={stats.totalDoctors} hint="Master records, excluding merged duplicates"/>
         <Metric label="Private-sector doctors" value={stats.privateDoctors} hint="Recruitment database scope"/>
         <Metric label="Medical college faculty" value={stats.collegeFaculty} hint="Kept separate from private recruitment"/>
-        <Metric label="AP MBBS medical colleges" value={stats.medicalColleges} hint="Andhra Pradesh directory · national expansion pending"/>
-        <Metric label="AP districts tracked" value={stats.districtsTracked} hint="Andhra Pradesh · other states pending"/>
+        <Metric label="MBBS medical colleges" value={stats.medicalColleges} hint="All states represented in the database"/>
+        <Metric label="Districts tracked" value={stats.districtsTracked} hint="Across all states represented in the database"/>
         <Metric label="Verified profiles" value={stats.verifiedProfiles} hint="Full profile verification status"/>
         <Metric label="Professional emails" value={stats.professionalEmails} hint="Published professional contact records"/>
         <Metric label="Professional phones" value={stats.professionalPhones} hint="Published professional contact records"/>
@@ -348,9 +353,10 @@ export default function NationalDoctorsPage() {
 
     {tab === "facilities" && <section style={card}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap", marginBottom: 14 }}>
-        <div><h2 style={{ margin: 0, fontSize: 18 }}>Hospitals and owner / management contacts</h2><p style={{ color: "#64748b", margin: "4px 0 0", fontSize: 12 }}>{facilities.length.toLocaleString("en-IN")} private hospitals with 50+ beds · reception and owner contacts are stored separately</p></div>
-        <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-          <select style={{ ...input, width: 190 }} value={facilityDistrict} onChange={e => setFacilityDistrict(e.target.value)}><option value="Ananthapuramu">Ananthapuramu</option><option value="Vizianagaram">Vizianagaram</option><option value="Parvathipuram Manyam">Parvathipuram Manyam</option><option value="Alluri Sitharama Raju">Alluri Sitharama Raju</option><option value="Anakapalli">Anakapalli</option><option value="">All districts</option></select>
+        <div><h2 style={{ margin: 0, fontSize: 18 }}>Hospitals and owner / management contacts</h2><p style={{ color: "#64748b", margin: "4px 0 0", fontSize: 12 }}>{facilities.length.toLocaleString("en-IN")} private hospitals with reported capacity of 50+ beds · reception and owner contacts are stored separately</p></div>
+        <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+          <select style={{ ...input, width: 190 }} value={facilityState} onChange={e => { setFacilityState(e.target.value); setFacilityDistrict("") }}><option value="">All states</option>{facilityStates.map(state => <option key={state} value={state}>{state}</option>)}</select>
+          <select style={{ ...input, width: 210 }} value={facilityDistrict} onChange={e => setFacilityDistrict(e.target.value)}><option value="">All districts</option>{facilityDistricts.map(district => <option key={district} value={district}>{district}</option>)}</select>
           <button style={secondaryButton} onClick={loadFacilities}>Refresh</button>
         </div>
       </div>
