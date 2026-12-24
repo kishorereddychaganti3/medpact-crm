@@ -480,53 +480,99 @@ export default function DoctorProfile() {
         .doctor-edit-form {
           display: grid;
           grid-template-columns: repeat(2, minmax(0, 1fr));
-          gap: 12px 16px;
+          grid-template-areas:
+            "name name"
+            "qualification specialty"
+            "experience ctc"
+            "phone city"
+            "email email"
+            "preferred availability"
+            "source source"
+            "remarks remarks"
+            "save save";
+          gap: 10px 14px;
+          padding: 18px !important;
+          background: linear-gradient(145deg, #ffffff 0%, #f8fbff 100%) !important;
+          border: 1px solid #dbeafe !important;
+          border-top: 4px solid #2563eb !important;
+          border-radius: 14px !important;
+        }
+        .doctor-edit-form > h2 {
+          grid-area: name;
+          margin: 0 0 2px !important;
+          padding: 0 0 8px;
+          color: #1d4ed8 !important;
+          border-bottom: 1px solid #dbeafe;
         }
         .doctor-edit-form > p {
           margin: 0;
           min-width: 0;
           color: #334155;
-          font-size: 13px;
-          font-weight: 600;
-          line-height: 1.45;
+          font-size: 12px;
+          font-weight: 700;
+          line-height: 1.35;
         }
+        .doctor-edit-form > p:nth-of-type(1) { grid-area: name; margin-top: 42px; }
+        .doctor-edit-form > p:nth-of-type(2) { grid-area: qualification; }
+        .doctor-edit-form > p:nth-of-type(3) { grid-area: specialty; }
+        .doctor-edit-form > p:nth-of-type(4) { grid-area: experience; }
+        .doctor-edit-form > p:nth-of-type(5) { grid-area: phone; }
+        .doctor-edit-form > p:nth-of-type(6) { grid-area: email; }
+        .doctor-edit-form > p:nth-of-type(7) { grid-area: city; }
+        .doctor-edit-form > p:nth-of-type(8) { grid-area: preferred; }
+        .doctor-edit-form > p:nth-of-type(9) { grid-area: ctc; }
+        .doctor-edit-form > p:nth-of-type(10) { grid-area: availability; }
+        .doctor-edit-form > p:nth-of-type(11) { grid-area: source; }
+        .doctor-edit-form > p:nth-of-type(12) { grid-area: remarks; }
         .doctor-edit-form input,
         .doctor-edit-form select,
         .doctor-edit-form textarea {
           width: 100% !important;
           box-sizing: border-box;
-          margin-top: 5px;
-          padding: 8px 10px !important;
-          min-height: 36px;
+          margin-top: 4px;
+          padding: 7px 9px !important;
+          min-height: 33px;
           border: 1px solid #cbd5e1 !important;
           border-radius: 7px !important;
           background: #fff;
           color: #0f172a;
           font: inherit;
+          font-size: 13px;
           font-weight: 400;
           outline: none;
+          transition: border-color .15s ease, box-shadow .15s ease;
         }
         .doctor-edit-form input:focus,
         .doctor-edit-form select:focus,
         .doctor-edit-form textarea:focus {
           border-color: #2563eb !important;
-          box-shadow: 0 0 0 3px rgba(37,99,235,.10);
+          box-shadow: 0 0 0 3px rgba(37,99,235,.11);
         }
-        .doctor-edit-form p:nth-last-of-type(1),
-        .doctor-edit-form > button {
-          grid-column: 1 / -1;
+        .doctor-edit-form textarea { min-height: 64px; resize: vertical; }
+        .doctor-edit-form small {
+          color: #64748b;
+          font-size: 10px;
+          font-weight: 500;
         }
-        .doctor-edit-form textarea { min-height: 76px; resize: vertical; }
         .doctor-edit-form > button {
+          grid-area: save;
           justify-self: start;
-          padding: 9px 18px !important;
-          border-radius: 7px !important;
-          font-weight: 700;
+          padding: 9px 20px !important;
+          border-radius: 8px !important;
+          background: linear-gradient(90deg, #2563eb, #0f766e) !important;
+          font-weight: 800;
+          box-shadow: 0 3px 8px rgba(37,99,235,.18);
         }
         @media (max-width: 680px) {
-          .doctor-edit-form { grid-template-columns: 1fr; padding: 15px !important; }
-          .doctor-edit-form > p:nth-last-of-type(1),
-          .doctor-edit-form > button { grid-column: 1; }
+          .doctor-edit-form {
+            grid-template-columns: 1fr;
+            grid-template-areas:
+              "name" "qualification" "specialty" "experience"
+              "phone" "city" "email" "preferred" "ctc"
+              "availability" "source" "remarks" "save";
+            padding: 14px !important;
+          }
+          .doctor-edit-form > p:nth-of-type(1) { margin-top: 42px; }
         }
       `}</style>
 
