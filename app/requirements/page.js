@@ -104,6 +104,19 @@ export default function RequirementsPage() {
       return
     }
 
+    // Resolve state from the canonical city directory when requirement/hospital state is blank.
+    const { data: cityDirectory, error: cityDirectoryError } = await supabase
+      .from("cities")
+      .select("name, states(name)")
+    if (cityDirectoryError) console.error("City/state directory lookup error:", cityDirectoryError)
+
+    const stateByCity = {}
+    ;(cityDirectory || []).forEach(item => {
+      if (item.name && item.states?.name) {
+        stateByCity[String(item.name).trim().toLowerCase()] = item.states.name
+      }
+    })
+
     /* MATCH COUNT */
 
     const { data: doctorCounts, error: doctorError } = await supabase
@@ -121,10 +134,15 @@ export default function RequirementsPage() {
         (countMap[d.specialty_id] || 0) + 1
     })
 
-    const finalData = (data || []).map(r => ({
-      ...r,
-      match_count: countMap[r.specialty_id] || 0
-    }))
+    const finalData = (data || []).map(r => {
+      const cityName = r.city || r.hospitals?.city || r.hospitals?.cities?.name || ""
+      const resolvedState = r.state || r.hospitals?.state || stateByCity[String(cityName).trim().toLowerCase()] || ""
+      return {
+        ...r,
+        state: resolvedState,
+        match_count: countMap[r.specialty_id] || 0
+      }
+    })
 
     setRequirements(finalData)
 
