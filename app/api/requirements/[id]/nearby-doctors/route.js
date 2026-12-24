@@ -1,4 +1,4 @@
-import { getNationalDoctorContext, safeText } from "../../../../lib/national-doctors-server"
+import { getNationalDoctorContext, safeText } from "../../../../../lib/national-doctors-server"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
