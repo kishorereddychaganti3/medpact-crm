@@ -83,6 +83,7 @@ export default function NearbyDoctorsPage() {
               {doctors.map(doctor => {
                 const key = doctor.source + ":" + doctor.id
                 const phone = doctor.phones?.[0] || ""
+                const waPhone = phone.replace(/\\D/g, "").length === 10 ? "91" + phone.replace(/\\D/g, "") : phone.replace(/\\D/g, "")
                 const currentStatus = doctor.interest?.status || "not_contacted"
                 return (
                   <tr key={key} style={{ borderTop: "1px solid #e2e8f0", verticalAlign: "top" }}>
@@ -91,7 +92,7 @@ export default function NearbyDoctorsPage() {
                     <td>{[doctor.current_workplace, doctor.current_city, doctor.current_state].filter(Boolean).join(", ") || "Not recorded"}</td>
                     <td>{doctor.current_distance_km !== null ? `${doctor.current_distance_km} km` : doctor.relocation_distance_km !== null ? `Relocation: ${doctor.relocation_distance_km} km` : doctor.location_note}</td>
                     <td>{doctor.relocation_preference || (doctor.source === "national" ? "Not recorded" : "Not specified")}</td>
-                    <td>{phone ? <><a href={`tel:${phone}`}>{phone}</a><div><a href={`https://wa.me/${phone.replace(/\\D/g, "")}`}>WhatsApp</a></div></> : "No published professional phone"}</td>
+                    <td>{phone ? <><a href={`tel:${phone}`}>{phone}</a><div><a href={`https://wa.me/${phone.replace(/\D/g, "")}`}>WhatsApp</a></div></> : "No published professional phone"}</td>
                     <td>{doctor.availability}</td>
                     <td style={{ minWidth: 150 }}>
                       <select value={currentStatus} disabled={saving === key} onChange={e => updateInterest(doctor, e.target.value)} style={{ width: "100%", padding: 7, border: "1px solid #cbd5e1", borderRadius: 6 }}>
