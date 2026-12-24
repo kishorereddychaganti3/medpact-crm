@@ -178,7 +178,7 @@ export default function NationalDoctorsPage() {
     } finally {
       setLoading(false)
     }
-  }, [api])
+  }, [api, sourcePage, jobPage, reviewPage])
 
   const loadDoctors = useCallback(async () => {
     setError("")
@@ -254,8 +254,6 @@ export default function NationalDoctorsPage() {
       setSaving(false)
     }
   }
-
-  const totalPages = Math.max(1, Math.ceil(totalDoctors / 25))
 
   return <main style={{ maxWidth: 1500, margin: "0 auto", color: "#0f172a" }}>
     <header style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 16, flexWrap: "wrap", marginBottom: 22 }}>
@@ -468,6 +466,7 @@ export default function NationalDoctorsPage() {
         <thead><tr>{["Doctor", "Speciality", "Location", "Review type", "Reason", "Status", "Created"].map(x => <th key={x} style={{ textAlign: "left", padding: 10, borderBottom: "1px solid #e2e8f0", color: "#64748b", fontSize: 11 }}>{x}</th>)}</tr></thead>
         <tbody>{reviews.map(item => <tr key={item.id}><td style={{ padding: 10, borderBottom: "1px solid #f1f5f9", fontWeight: 750 }}>{item.national_doctors?.full_name || "Unmatched record"}</td><td style={{ padding: 10, borderBottom: "1px solid #f1f5f9" }}>{item.national_doctors?.primary_specialty || "—"}</td><td style={{ padding: 10, borderBottom: "1px solid #f1f5f9" }}>{[item.national_doctors?.city, item.national_doctors?.state].filter(Boolean).join(", ") || "—"}</td><td style={{ padding: 10, borderBottom: "1px solid #f1f5f9" }}>{item.review_type}</td><td style={{ padding: 10, borderBottom: "1px solid #f1f5f9" }}>{item.reason}</td><td style={{ padding: 10, borderBottom: "1px solid #f1f5f9" }}><Status value={item.status}/></td><td style={{ padding: 10, borderBottom: "1px solid #f1f5f9" }}>{new Date(item.created_at).toLocaleDateString("en-IN")}</td></tr>)}</tbody>
       </table></div> : <Empty title="No records awaiting review" detail="Potential duplicates and uncertain records will appear here instead of being merged automatically."/>}
+      <Pagination page={reviewPage} total={totalReviews} onChange={setReviewPage}/>
     </section>}
 
     <footer style={{ color: "#94a3b8", fontSize: 11, marginTop: 18 }}>Internal Medpact data system · Public professional information only · Source evidence and verification status must be retained for every imported fact.</footer>
