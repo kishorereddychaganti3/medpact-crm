@@ -24,21 +24,22 @@ export default function PostersPage() {
     <div style={{ marginBottom: 20 }}>
       <div style={{ color: "#0e7490", fontWeight: 700, fontSize: 12, letterSpacing: 1.1, textTransform: "uppercase" }}>Automatic creative generation</div>
       <h1 style={{ fontSize: 28, margin: "6px 0" }}>Generated Posters</h1>
-      <p style={{ color: "#64748b", margin: 0 }}>Posters are created automatically when any authorized CRM user saves an eligible Open and Active requirement.</p>
+      <p style={{ color: "#64748b", margin: 0 }}>One portrait poster, ready for Facebook, Instagram and LinkedIn feed posts.</p>
     </div>
     {error && <div style={{ background: "#fef2f2", border: "1px solid #fecaca", color: "#b91c1c", borderRadius: 9, padding: 13 }}>{error}</div>}
     {loading && <div style={{ padding: 22, color: "#64748b" }}>Loading generated posters…</div>}
     {!loading && !error && posters.length === 0 && <div style={{ background: "#fff", border: "1px solid #e2e8f0", borderRadius: 12, padding: 24 }}>No posters generated yet. The next eligible requirement saved by any recruiter will automatically create one.</div>}
-    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(250px, 1fr))", gap: 18 }}>
+    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(250px, 340px))", gap: 18 }}>
       {posters.map((poster) => {
         const imageUrl = `/api/recruitment-marketing/posters/${poster.id}/image`
         return <article key={poster.id} style={{ background: "#fff", border: "1px solid #e2e8f0", borderRadius: 12, padding: 12, overflow: "hidden" }}>
-          <div style={{ background: "#eaf5fb", borderRadius: 8, overflow: "hidden", aspectRatio: "2 / 3" }}>
+          <div style={{ background: "#eaf5fb", borderRadius: 8, overflow: "hidden", aspectRatio: "4 / 5" }}>
             <iframe
               src={imageUrl}
               title={`Medpact recruitment poster for ${poster.specialty_name || "medical specialist"} in ${poster.city || poster.state || "India"}`}
               loading="lazy"
-              style={{ width: "100%", height: "100%", border: 0, display: "block", background: "#eaf5fb" }}
+              scrolling="no"
+              style={{ width: "100%", height: "100%", border: 0, display: "block", background: "#eaf5fb", overflow: "hidden" }}
             />
           </div>
           <div style={{ padding: "12px 3px 2px" }}>
