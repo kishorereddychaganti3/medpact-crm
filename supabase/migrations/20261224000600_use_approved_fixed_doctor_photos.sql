@@ -94,7 +94,7 @@ begin
           when 'PUDUCHERRY' then 'PY' when 'PONDICHERRY' then 'PY' when 'PY' then 'PY'
           else case when lower(coalesce(new.city, v_city, new.location, '')) = 'miryalaguda' then 'TS' else null end
         end),
-      'https://www.medpact.in' || v_image
+      'https://dashboard.medpact.in' || v_image
     ), now()
   )
   on conflict (requirement_id) do update set
@@ -120,7 +120,7 @@ set poster_image_path = case when poster_gender = 'female' then '/poster-doctors
       specialty_name, required_qualification,
       concat_ws(', ', city, case when upper(trim(coalesce(state,''))) in ('TELANGANA','TS') then 'TS'
         when upper(trim(coalesce(state,''))) in ('ANDHRA PRADESH','AP') then 'AP' else null end),
-      'https://www.medpact.in' || case when poster_gender = 'female' then '/poster-doctors/approved-female.jpg' else '/poster-doctors/approved-male.jpg' end
+      'https://dashboard.medpact.in' || case when poster_gender = 'female' then '/poster-doctors/approved-female.jpg' else '/poster-doctors/approved-male.jpg' end
     ),
     poster_generated_at = now()
 where requirement_id = 756;
