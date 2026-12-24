@@ -255,7 +255,7 @@ export default function DoctorProfile() {
         borderRadius: "12px",
         padding: "20px",
         width: "100%",
-        maxWidth: "760px",
+        maxWidth: "1040px",
         boxShadow: "0 2px 10px rgba(15,23,42,.04)"
       }}>
 
@@ -494,20 +494,18 @@ export default function DoctorProfile() {
       <style jsx global>{`
         .doctor-edit-form {
           display: grid;
-          grid-template-columns: repeat(2, minmax(0, 1fr));
+          grid-template-columns: repeat(3, minmax(0, 1fr));
           grid-template-areas:
-            "heading heading"
-            "name name"
-            "qualification specialty"
-            "experience ctc"
-            "phone city"
-            "email email"
-            "preferred availability"
-            "source source"
-            "remarks remarks"
-            "save save";
-          gap: 8px 12px;
-          padding: 14px !important;
+            "heading heading heading"
+            "name name name"
+            "qualification specialty experience"
+            "phone city ctc"
+            "email email email"
+            "preferred availability source"
+            "remarks remarks remarks"
+            "save save save";
+          gap: 7px 12px;
+          padding: 12px !important;
           background: linear-gradient(145deg, #ffffff 0%, #f8fbff 100%) !important;
           border: 1px solid #dbeafe !important;
           border-top: 4px solid #2563eb !important;
@@ -533,7 +531,7 @@ export default function DoctorProfile() {
         .doctor-edit-form > p:nth-of-type(1) { grid-area: name; }
         .doctor-edit-form > p:nth-of-type(2) { grid-area: qualification; }
         .doctor-edit-form > p:nth-of-type(3) { grid-area: specialty; }
-        .doctor-edit-form > p:nth-of-type(4) { grid-area: experience; }
+         .doctor-edit-form > p:nth-of-type(4) { grid-area: experience; }
         .doctor-edit-form > p:nth-of-type(5) { grid-area: phone; }
         .doctor-edit-form > p:nth-of-type(6) { grid-area: email; }
         .doctor-edit-form > p:nth-of-type(7) { grid-area: city; }
@@ -549,7 +547,7 @@ export default function DoctorProfile() {
           box-sizing: border-box;
           margin-top: 4px;
           padding: 7px 9px !important;
-          min-height: 33px;
+          min-height: 30px;
           border: 1px solid #cbd5e1 !important;
           border-radius: 7px !important;
           background: #fff;
@@ -575,7 +573,7 @@ export default function DoctorProfile() {
           border-color: #2563eb !important;
           box-shadow: 0 0 0 3px rgba(37,99,235,.11);
         }
-        .doctor-edit-form textarea { min-height: 64px; resize: vertical; }
+         .doctor-edit-form textarea { min-height: 42px; max-height: 54px; resize: vertical; }
         .doctor-edit-form small {
           color: #64748b;
           font-size: 10px;
