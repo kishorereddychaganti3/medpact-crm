@@ -183,11 +183,11 @@ export async function GET(request, { params }) {
     // reported as unknown rather than being assigned invented distances.
     let resolved = 0
     for (const [key, value] of locationValues) {
-      if (points.has(key) || resolved >= 18) continue
+      if (points.has(key) || resolved >= 5) continue
       const point = await geocode(supabase, value)
       resolved += 1
       if (point) points.set(key, point)
-      if (resolved < 18) await new Promise(resolve => setTimeout(resolve, 1050))
+      if (resolved < 5) await new Promise(resolve => setTimeout(resolve, 1050))
     }
 
     const grouped = { nearby: [], relocation: [], nationwide: [], locationUnknown: [] }
