@@ -43,6 +43,27 @@ export default function DoctorsPage() {
     fetchDoctors()
   }, [search, specialty, city, availability, page])
 
+  function getStateCode(state) {
+    if (!state) return ""
+    const value = String(state).trim()
+    const normalized = value.toLowerCase().replace(/[.]/g, "").replace(/\s+/g, " ")
+    const codes = {
+      "andhra pradesh": "AP", "arunachal pradesh": "AR", "assam": "AS",
+      "bihar": "BR", "chhattisgarh": "CG", "goa": "GA", "gujarat": "GJ",
+      "haryana": "HR", "himachal pradesh": "HP", "jharkhand": "JH",
+      "karnataka": "KA", "kerala": "KL", "madhya pradesh": "MP",
+      "maharashtra": "MH", "manipur": "MN", "meghalaya": "ML",
+      "mizoram": "MZ", "nagaland": "NL", "odisha": "OD", "punjab": "PB",
+      "rajasthan": "RJ", "sikkim": "SK", "tamil nadu": "TN",
+      "telangana": "TS", "tripura": "TR", "uttar pradesh": "UP",
+      "uttarakhand": "UK", "west bengal": "WB", "delhi": "DL",
+      "jammu and kashmir": "JK", "ladakh": "LA", "puducherry": "PY",
+      "chandigarh": "CH", "goa": "GA", "andaman and nicobar islands": "AN"
+    }
+    if (/^[A-Z]{2}$/i.test(value)) return value.toUpperCase()
+    return codes[normalized] || value
+  }
+
   function formatDate(date) {
     if (!date) return ""
     const d = new Date(date)
@@ -140,6 +161,9 @@ export default function DoctorsPage() {
         availability_status,
         specialty_id,
         preferred_location,
+        city,
+        state,
+        current_location,
         created_at,
         source,
         specialties(name)
@@ -372,7 +396,10 @@ export default function DoctorsPage() {
                   </td>
                   <td>{d.specialties?.name}</td>
                   <td>{d.experience_years} yrs</td>
-                  <td>{d.preferred_location}</td>
+                  <td>
+                    <div style={{ fontWeight: 600 }}>{d.preferred_location || d.city || d.current_location || "—"}</div>
+                    {d.state && <span style={{ display: "inline-block", marginTop: 3, padding: "2px 5px", borderRadius: 4, background: "#e0f2fe", color: "#075985", fontSize: 10, fontWeight: 800 }}>{getStateCode(d.state)}</span>}
+                  </td>
                   <td>
                     <span style={{
                       padding: "4px 10px",
