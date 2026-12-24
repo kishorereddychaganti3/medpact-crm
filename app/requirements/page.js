@@ -48,6 +48,29 @@ export default function RequirementsPage() {
     return `${day}/${month}/${year}`
   }
 
+  function getStateCode(state) {
+    if (!state) return ""
+    const value = String(state).trim()
+    const normalized = value.toLowerCase().replace(/[.]/g, "").replace(/\s+/g, " ")
+    const codes = {
+      "andhra pradesh": "AP", "arunachal pradesh": "AR", "assam": "AS",
+      "bihar": "BR", "chhattisgarh": "CG", "goa": "GA", "gujarat": "GJ",
+      "haryana": "HR", "himachal pradesh": "HP", "jharkhand": "JH",
+      "karnataka": "KA", "kerala": "KL", "madhya pradesh": "MP",
+      "maharashtra": "MH", "manipur": "MN", "meghalaya": "ML",
+      "mizoram": "MZ", "nagaland": "NL", "odisha": "OD",
+      "punjab": "PB", "rajasthan": "RJ", "sikkim": "SK",
+      "tamil nadu": "TN", "telangana": "TS", "tripura": "TR",
+      "uttar pradesh": "UP", "uttarakhand": "UK", "west bengal": "WB",
+      "andaman and nicobar islands": "AN", "chandigarh": "CH",
+      "dadra and nagar haveli and daman and diu": "DH", "delhi": "DL",
+      "jammu and kashmir": "JK", "ladakh": "LA", "lakshadweep": "LD",
+      "puducherry": "PY"
+    }
+    if (/^[A-Z]{2}$/i.test(value)) return value.toUpperCase()
+    return codes[normalized] || value
+  }
+
   /* LOAD REQUIREMENTS */
 
   async function loadRequirements() {
@@ -468,9 +491,10 @@ export default function RequirementsPage() {
                     </td>
 
                     <td>
-                      {reqs[0].city ||
-                        reqs[0].hospitals?.cities?.name ||
-                        "-"}
+                      {[
+                        reqs[0].city || reqs[0].hospitals?.cities?.name,
+                        getStateCode(reqs[0].state)
+                      ].filter(Boolean).join(", ") || "-"}
                     </td>
 
                     <td>{reqs.length}</td>
