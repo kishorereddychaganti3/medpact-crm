@@ -538,8 +538,13 @@ export default function DoctorProfile() {
             {matchingRequirements.map(req => (
               <div key={req.id} style={{ background: "#fff", border: "1px solid #bbf7d0", borderLeft: "4px solid #16a34a", borderRadius: 9, padding: 15 }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 8 }}>
-                  <strong style={{ fontSize: 15 }}>{req.hospitals?.hospital_name || "Hospital not recorded"}</strong>
-                  <span style={{ background: "#dcfce7", color: "#166534", padding: "3px 7px", borderRadius: 5, fontSize: 11, fontWeight: 700 }}>OPEN</span>
+                  <div style={{ display: "flex", flexDirection: "column", gap: 4, minWidth: 0 }}>
+                    <strong style={{ fontSize: 15 }}>{req.hospitals?.hospital_name || "Hospital not recorded"}</strong>
+                    <span style={{ color: "#64748b", fontSize: 11, fontWeight: 600 }}>
+                      Requirement date: {req.created_at ? new Date(req.created_at).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" }) : "Not recorded"}
+                    </span>
+                  </div>
+                  <span style={{ background: "#dcfce7", color: "#166534", padding: "3px 7px", borderRadius: 5, fontSize: 11, fontWeight: 700, flexShrink: 0 }}>OPEN</span>
                 </div>
                 <div style={{ color: "#475569", fontSize: 13, marginTop: 7 }}>📍 {[req.city || req.location || req.hospitals?.city, req.state || req.hospitals?.state].filter(Boolean).join(", ") || "Location not recorded"}</div>
                 <div style={{ display: "flex", flexWrap: "wrap", gap: 12, marginTop: 10, fontSize: 12, color: "#334155" }}>
