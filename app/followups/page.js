@@ -1,7 +1,6 @@
 "use client"
 
 import { useCallback, useEffect, useMemo, useState } from "react"
-import { supabase } from "../../lib/supabase"
 
 const CATEGORIES = [
   { value: "hospital", label: "Hospital follow-up" },
@@ -45,13 +44,10 @@ export default function FollowupsPage() {
   const load = useCallback(async () => {
     setLoading(true)
     try {
-      const { data, error } = await supabase
-        .from("followups")
-        .select("*")
-        .order("reminder_at", { ascending: true, nullsFirst: false })
-        .order("created_at", { ascending: false })
-      if (error) throw error
-      setItems(data || [])
+      const response = await fetch("/api/followups", { credentials: "same-origin", cache: "no-store" })
+      const result = await response.json()
+      if (!response.ok || !result.success) throw new Error(result.error || "Unable to load follow-ups")
+      setItems(result.items || [])
       setError("")
     } catch (e) { setError(e.message || "Unable to load follow-ups") } finally { setLoading(false) }
   }, [])
@@ -85,25 +81,14 @@ export default function FollowupsPage() {
     if (!title.trim()) { setError("Please enter a description."); return }
     setSaving(true); setError("")
     try {
-      const { data: created, error: insertError } = await supabase
-        .from("followups")
-        .insert({
-          category,
-          title: title.trim(),
-          description: description.trim() || null,
-          reminder_at: reminder ? new Date(reminder).toISOString() : null,
-          created_by: user,
-        })
-        .select("id")
-        .single()
-      if (insertError) throw insertError
-      const { error: historyError } = await supabase.from("followup_activity").insert({
-        followup_id: created.id,
-        action: "Created",
-        details: "Follow-up entry created",
-        performed_by: user,
+      const response = await fetch("/api/followups", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ category, title: title.trim(), description: description.trim(), reminder_at: reminder ? new Date(reminder).toISOString() : null })
       })
-      if (historyError) throw historyError
+      const result = await response.json()
+      if (!response.ok || !result.success) throw new Error(result.error || "Unable to save follow-up")
       setTitle(""); setDescription(""); setReminder(""); setCategory("hospital")
       await load()
     } catch (e) { setError(e.message) } finally { setSaving(false) }
@@ -111,20 +96,14 @@ export default function FollowupsPage() {
 
   async function updateItem(item, changes) {
     try {
-      const updatePayload = { ...changes, updated_by: user, updated_at: new Date().toISOString() }
-      const { error: updateError } = await supabase.from("followups").update(updatePayload).eq("id", item.id)
-      if (updateError) throw updateError
-      const action = changes.status ? (changes.status === "completed" ? "Completed" : "Reopened") : "Reminder rescheduled"
-      const details = changes.reminder_at !== undefined
-        ? (changes.reminder_at ? `Reminder changed to ${formatDate(changes.reminder_at)}` : "Reminder removed")
-        : `Status changed to ${changes.status}`
-      const { error: historyError } = await supabase.from("followup_activity").insert({
-        followup_id: item.id,
-        action,
-        details,
-        performed_by: user || "Unknown",
+      const response = await fetch("/api/followups", {
+        method: "PATCH",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: item.id, ...changes })
       })
-      if (historyError) throw historyError
+      const result = await response.json()
+      if (!response.ok || !result.success) throw new Error(result.error || "Unable to update follow-up")
       await load()
     } catch (e) { setError(e.message) }
   }
@@ -132,13 +111,10 @@ export default function FollowupsPage() {
   async function showActivity(item) {
     setActivityFor(item)
     try {
-      const { data, error } = await supabase
-        .from("followup_activity")
-        .select("*")
-        .eq("followup_id", item.id)
-        .order("created_at", { ascending: false })
-      if (error) throw error
-      setActivity(data || [])
+      const response = await fetch(`/api/followups?activityFor=${encodeURIComponent(item.id)}`, { credentials: "same-origin", cache: "no-store" })
+      const result = await response.json()
+      if (!response.ok || !result.success) throw new Error(result.error || "Unable to load follow-up history")
+      setActivity(result.activity || [])
     } catch (e) { setError(e.message); setActivity([]) }
   }
 
