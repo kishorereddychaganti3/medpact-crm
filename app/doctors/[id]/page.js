@@ -594,7 +594,7 @@ export default function DoctorProfile() {
           .doctor-edit-form {
             grid-template-columns: 1fr;
             grid-template-areas:
-              "name" "qualification" "specialty" "experience"
+              "heading" "name" "qualification" "specialty" "experience"
               "phone" "city" "email" "preferred" "ctc"
               "availability" "source" "remarks" "save";
             padding: 14px !important;
