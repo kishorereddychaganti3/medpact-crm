@@ -487,6 +487,9 @@ export default function RecruitmentHomePage({ vacancySection }) {
               <Link href="/contact" style={{ color: "inherit" }}>
                 Contact
               </Link>
+              <Link href="/privacy-policy" style={{ color: "inherit" }}>
+                Privacy Policy
+              </Link>
             </nav>
           </div>
         </div>
