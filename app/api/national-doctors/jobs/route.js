@@ -17,7 +17,6 @@ export async function GET(request) {
   const speciality = params.get("speciality") || ""
   let query = supabase
     .from("national_doctor_collection_jobs")
-    .from("national_doctor_collection_jobs")
     .select("id,source_id,job_type,state,speciality,status,records_found,records_processed,records_rejected,duplicates_found,attempts,scheduled_at,started_at,completed_at,error_message,created_at,national_doctor_sources(source_name)", { count: "exact" })
   if (state) query = query.ilike("state", `%${state}%`)
   if (jobType) query = query.eq("job_type", jobType)
