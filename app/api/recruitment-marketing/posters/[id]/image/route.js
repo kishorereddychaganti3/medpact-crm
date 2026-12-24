@@ -16,10 +16,10 @@ export async function GET(request, context) {
     if (error) throw error
     if (!data?.poster_svg) return new Response("Poster not found", { status: 404 })
 
-    // Make the SVG scale to the containing viewport instead of rendering at
-    // its 1080px intrinsic dimensions and creating nested scrollbars.
-    const responsiveSvg = data.poster_svg
-      .replace('<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1080" height="1080" viewBox="0 0 1080 1080">', '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="100%" height="100%" viewBox="0 0 1080 1080" preserveAspectRatio="xMidYMid meet">')
+    const responsiveSvg = data.poster_svg.replace(
+      '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1080" height="1350" viewBox="0 0 1080 1350">',
+      '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="100%" height="100%" viewBox="0 0 1080 1350" preserveAspectRatio="xMidYMid meet">'
+    )
 
     return new Response(responsiveSvg, {
       headers: {
