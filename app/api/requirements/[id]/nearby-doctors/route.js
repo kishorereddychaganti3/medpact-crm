@@ -264,7 +264,7 @@ export async function GET(request, { params }) {
       requirement: { id: req.id, city: req.city || req.location, state: req.state, specialty, radius },
       distance_method: "Haversine straight-line distance using OpenStreetMap city coordinates; not road distance.",
       coordinate_status: requirementPoint ? "Requirement location mapped" : "Requirement location could not be mapped",
-      groups,
+      groups: grouped,
       total: Object.values(grouped).reduce((sum, rows) => sum + rows.length, 0)
     })
   } catch (error) {
