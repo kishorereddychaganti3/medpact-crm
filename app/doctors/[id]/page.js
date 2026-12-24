@@ -27,6 +27,7 @@ export default function DoctorProfile() {
   const [doctor, setDoctor] = useState(null)
   const [specialties, setSpecialties] = useState([])
   const [saving, setSaving] = useState(false)
+  const [isEditing, setIsEditing] = useState(false)
   const [timeline, setTimeline] = useState([])
   const [matchingRequirements, setMatchingRequirements] = useState([])
   const [requirementsLoading, setRequirementsLoading] = useState(false)
@@ -221,6 +222,7 @@ export default function DoctorProfile() {
     }
 
     alert("Doctor updated successfully")
+    setIsEditing(false)
 
   }
 
@@ -252,17 +254,19 @@ export default function DoctorProfile() {
         border: "1px solid #e2e8f0",
         borderRadius: "12px",
         padding: "20px",
-        maxWidth: "1000px",
+        width: "100%",
+        maxWidth: "760px",
         boxShadow: "0 2px 10px rgba(15,23,42,.04)"
       }}>
 
-        <h2 style={{ margin: "0 0 16px", fontSize: 22, color: "#0f172a" }}>Edit Doctor</h2>
+        <div className="doctor-edit-heading"><div><h2 style={{ margin: 0, fontSize: 21, color: "#1d4ed8" }}>Doctor Profile</h2><span style={{ color: "#64748b", fontSize: 11 }}>{isEditing ? "Editing doctor details" : "Profile details · Read only"}</span></div>{isEditing ? <button type="button" onClick={() => { loadDoctor(); setIsEditing(false) }} style={{ padding: "7px 12px", border: "1px solid #cbd5e1", borderRadius: 7, background: "#fff", color: "#475569", fontWeight: 700 }}>Cancel</button> : <button type="button" onClick={() => setIsEditing(true)} style={{ padding: "8px 15px", border: 0, borderRadius: 8, background: "linear-gradient(90deg,#2563eb,#0f766e)", color: "#fff", fontWeight: 800, cursor: "pointer" }}>✎ Edit Details</button>}</div>
 
         {/* Name */}
 
         <p>
           <b>Name</b><br />
           <input
+            disabled={!isEditing}
             value={doctor.name || ""}
             onChange={(e) => updateField("name", e.target.value)}
             style={{ width: "100%", padding: "8px" }}
@@ -274,6 +278,7 @@ export default function DoctorProfile() {
         <p>
           <b>Qualification</b><br />
           <input
+            disabled={!isEditing}
             value={doctor.qualification || ""}
             onChange={(e) => updateField("qualification", e.target.value)}
             style={{ width: "100%", padding: "8px" }}
@@ -285,6 +290,7 @@ export default function DoctorProfile() {
         <p>
           <b>Specialty</b><br />
           <select
+            disabled={!isEditing}
             value={doctor.specialty_id || ""}
             onChange={(e) =>
               updateField(
@@ -311,6 +317,7 @@ export default function DoctorProfile() {
         <p>
           <b>Experience (Years)</b><br />
           <input
+            disabled={!isEditing}
             type="number"
             value={doctor.experience_years ?? ""}
             onChange={(e) => updateField("experience_years", e.target.value)}
@@ -323,6 +330,7 @@ export default function DoctorProfile() {
         <p>
           <b>Phone</b><br />
           <input
+            disabled={!isEditing}
             value={doctor.phone || ""}
             onChange={(e) => updateField("phone", e.target.value)}
             style={{ width: "100%", padding: "8px" }}
@@ -334,6 +342,7 @@ export default function DoctorProfile() {
         <p>
           <b>Email</b><br />
           <input
+            disabled={!isEditing}
             value={doctor.email || ""}
             onChange={(e) => updateField("email", e.target.value)}
             style={{ width: "100%", padding: "8px" }}
@@ -345,6 +354,7 @@ export default function DoctorProfile() {
         <p>
           <b>City</b><br />
           <input
+            disabled={!isEditing}
             value={doctor.city || ""}
             onChange={(e) => updateField("city", e.target.value)}
             style={{ width: "100%", padding: "8px" }}
@@ -356,6 +366,7 @@ export default function DoctorProfile() {
         <p>
           <b>Preferred Relocation City</b><br />
           <input
+            disabled={!isEditing}
             value={doctor.preferred_location || ""}
             onChange={(e) => updateField("preferred_location", e.target.value)}
             style={{ width: "100%", padding: "8px" }}
@@ -367,6 +378,7 @@ export default function DoctorProfile() {
         <p>
           <b>Expected CTC</b><br />
           <input
+            disabled={!isEditing}
             type="number"
             value={doctor.expected_ctc ?? ""}
             onChange={(e) => updateField("expected_ctc", e.target.value)}
@@ -379,6 +391,7 @@ export default function DoctorProfile() {
         <p>
           <b>Availability</b><br />
           <select
+            disabled={!isEditing}
             value={doctor.availability_status || ""}
             onChange={(e) => updateField("availability_status", e.target.value)}
             style={{ width: "100%", padding: "8px" }}
@@ -397,6 +410,7 @@ export default function DoctorProfile() {
           <b>Source</b><br />
 
           <select
+            disabled={!isEditing}
             value={
               sourceIsCustom
                 ? "__custom__"
@@ -445,6 +459,7 @@ export default function DoctorProfile() {
         <p>
           <b>Remarks</b><br />
           <textarea
+            disabled={!isEditing}
             value={doctor.remarks || ""}
             onChange={(e) => updateField("remarks", e.target.value)}
             rows="4"
@@ -458,7 +473,7 @@ export default function DoctorProfile() {
 
         {/* Save */}
 
-        <button
+        {isEditing && <button
           onClick={saveDoctor}
           disabled={saving}
           style={{
@@ -472,7 +487,7 @@ export default function DoctorProfile() {
           }}
         >
           {saving ? "Saving..." : "Save Changes"}
-        </button>
+        </button>}
 
       </div>
 
@@ -491,18 +506,20 @@ export default function DoctorProfile() {
             "source source"
             "remarks remarks"
             "save save";
-          gap: 10px 14px;
-          padding: 18px !important;
+          gap: 8px 12px;
+          padding: 14px !important;
           background: linear-gradient(145deg, #ffffff 0%, #f8fbff 100%) !important;
           border: 1px solid #dbeafe !important;
           border-top: 4px solid #2563eb !important;
           border-radius: 14px !important;
         }
-        .doctor-edit-form > h2 {
+        .doctor-edit-heading {
           grid-area: heading;
-          margin: 0 0 2px !important;
-          padding: 0 0 8px;
-          color: #1d4ed8 !important;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 12px;
+          padding-bottom: 7px;
           border-bottom: 1px solid #dbeafe;
         }
         .doctor-edit-form > p {
@@ -542,6 +559,15 @@ export default function DoctorProfile() {
           font-weight: 400;
           outline: none;
           transition: border-color .15s ease, box-shadow .15s ease;
+        }
+        .doctor-edit-form input:disabled,
+        .doctor-edit-form select:disabled,
+        .doctor-edit-form textarea:disabled {
+          background: #f1f5f9 !important;
+          color: #334155 !important;
+          border-color: #e2e8f0 !important;
+          opacity: 1;
+          cursor: default;
         }
         .doctor-edit-form input:focus,
         .doctor-edit-form select:focus,
