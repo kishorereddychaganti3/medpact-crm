@@ -59,12 +59,13 @@ function getServerSupabase() {
 }
 
 export async function generateMetadata({ params }) {
+  const { slug } = await params;
   const supabase = getServerSupabase();
 
   const { data } = await supabase
     .from("medical_treatments")
     .select("name, description, specialty")
-    .eq("slug", params.slug)
+    .eq("slug", slug)
     .eq("is_published", true)
     .maybeSingle();
 
@@ -85,12 +86,13 @@ export async function generateMetadata({ params }) {
 }
 
 export default async function TreatmentDetailPage({ params }) {
+  const { slug } = await params;
   const supabase = getServerSupabase();
 
   const { data: treatment, error } = await supabase
     .from("medical_treatments")
     .select("*")
-    .eq("slug", params.slug)
+    .eq("slug", slug)
     .eq("is_published", true)
     .maybeSingle();
 
