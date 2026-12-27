@@ -25,7 +25,7 @@ export async function GET() {
     if (!data?.poster_svg) return new Response("Poster not found", { status: 404 })
 
     let svg = data.poster_svg
-    const urls = [...new Set([...svg.matchAll(/(?:href|xlink:href)="(https?:\\/\\/[^"]+)"/g)].map(match => match[1]))]
+    const urls = [...new Set([...svg.matchAll(/(?:href|xlink:href)="(https?:[^"]+)"/g)].map(match => match[1]))]
     for (const url of urls) svg = await embedImage(svg, url)
 
     svg = svg.replaceAll("Arial, sans-serif", "DejaVu Sans, sans-serif")
