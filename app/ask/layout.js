@@ -24,13 +24,13 @@ export const metadata = {
     siteName: "Medpact Ask",
     title: "Medpact Ask | Healthcare Discovery in India",
     description: "Explore medical specialties, doctors and hospitals in India in English, Telugu and Hindi.",
-    images: [{ url: "/medpact-recruitment-logo.png", width: 600, height: 240, alt: "Medpact Healthcare Private Limited" }],
+    images: [{ url: "/medpact-recruitment-logo-transparent.svg", width: 600, height: 240, alt: "Medpact Healthcare Private Limited" }],
   },
   twitter: {
     card: "summary",
     title: "Medpact Ask | Healthcare Discovery in India",
     description: "Explore medical specialties, doctors and hospitals with Medpact Ask.",
-    images: ["/medpact-recruitment-logo.png"],
+    images: ["/medpact-recruitment-logo-transparent.svg"],
   },
   robots: {
     index: true,
@@ -46,7 +46,7 @@ function AskStructuredData() {
       "@type": "Organization",
       name: "Medpact Healthcare Private Limited",
       url: "https://ask.medpact.in/",
-      logo: "https://ask.medpact.in/medpact-recruitment-logo.png",
+      logo: "https://ask.medpact.in/medpact-recruitment-logo-transparent.svg",
       sameAs: [
         "https://www.instagram.com/medpact2026/",
         "https://www.facebook.com/profile.php?id=100063756290281",
