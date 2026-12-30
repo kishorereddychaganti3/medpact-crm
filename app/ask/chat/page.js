@@ -84,7 +84,7 @@ export default function AskChatPage() {
   return (
     <main className="chat-app">
       <aside className="sidebar">
-        <Link href="/" className="brand" aria-label="Medpact home"><img src="/medpact-recruitment-logo.png" alt="Medpact Healthcare Private Limited" width="190" height="76" /></Link>
+        <Link href="/" className="brand" aria-label="Medpact home"><img src="/medpact-recruitment-logo-transparent.svg" alt="Medpact Healthcare Private Limited" width="190" height="76" /></Link>
         <button type="button" className="new-chat" onClick={startNewConversation}>＋ <span>New conversation</span></button>
         <div className="side-caption">YOUR HEALTHCARE JOURNEY</div>
         <div className="side-info"><span className="side-icon">✧</span><p>Start with a question. Explore the right direction for your care.</p></div>
@@ -93,7 +93,7 @@ export default function AskChatPage() {
 
       <section className="conversation">
         <header className="chat-header">
-          <span className="mobile-brand"><img src="/medpact-recruitment-logo.png" alt="Medpact Healthcare Private Limited" width="150" height="56" /></span>
+          <span className="mobile-brand"><img src="/medpact-recruitment-logo-transparent.svg" alt="Medpact Healthcare Private Limited" width="150" height="56" /></span>
           <div className="header-title"><span className="live-dot" /> YOUR HEALTHCARE ASSISTANT</div>
           <label className="language-picker"><span className="sr-only">Choose language</span><select value={language} onChange={(e) => setLanguage(e.target.value)}><option>English</option><option>తెలుగు</option><option>हिन्दी</option></select></label>
         </header>
