@@ -203,10 +203,10 @@ export default function AskHomePage() {
         .hero-visual{height:min(650px,74vh);min-height:470px;position:relative;display:grid;place-items:center;perspective:1100px;isolation:isolate}
 
         .visual-aura{position:absolute;width:78%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,rgba(66,220,185,.24),rgba(29,112,127,.12) 43%,transparent 72%);filter:blur(14px);animation:auraPulse 6s ease-in-out infinite}
-        .visual-core{width:min(86%,510px);height:96%;position:relative;display:grid;place-items:center;z-index:2;animation:figureFloat 7s ease-in-out infinite;transform-style:preserve-3d}
-        .visual-core img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 0 28px rgba(74,226,205,.22));transform:translateZ(30px)}
-        .anatomy-label{position:absolute;z-index:6;display:inline-flex;align-items:center;gap:6px;padding:6px 9px;border:1px solid rgba(156,235,214,.48);border-radius:20px;background:rgba(4,27,35,.92);color:#d8fff4!important;font-size:9px;font-weight:700;letter-spacing:.2px;white-space:nowrap;box-shadow:0 4px 18px rgba(0,0,0,.22);backdrop-filter:blur(8px);transition:background .2s,border-color .2s,transform .2s}
-        .anatomy-label:before{content:"";width:6px;height:6px;flex:0 0 6px;border-radius:50%;background:#9cebd6;box-shadow:0 0 8px #9cebd6}
+        .visual-core{width:min(86%,510px);height:96%;position:relative;display:grid;place-items:center;z-index:8;isolation:isolate;animation:figureFloat 7s ease-in-out infinite;transform-style:preserve-3d;pointer-events:none}
+        .visual-core img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 0 28px rgba(74,226,205,.22));transform:translateZ(30px);pointer-events:none}
+        .anatomy-label{position:absolute;z-index:20;pointer-events:auto;display:inline-flex;align-items:center;gap:6px;padding:6px 9px;border:1px solid rgba(156,235,214,.48);border-radius:20px;background:rgba(4,27,35,.92);color:#d8fff4!important;font-size:9px;font-weight:700;letter-spacing:.2px;white-space:nowrap;box-shadow:0 4px 18px rgba(0,0,0,.22);backdrop-filter:blur(8px);transition:background .2s,border-color .2s,transform .2s}
+        .anatomy-label:focus-visible{outline:3px solid #e2fff8;outline-offset:3px}.anatomy-label:before{content:"";width:6px;height:6px;flex:0 0 6px;border-radius:50%;background:#9cebd6;box-shadow:0 0 8px #9cebd6}
         .anatomy-label:hover{background:#14504c;border-color:#b5f8e4;transform:scale(1.07)}
         .label-brain{top:5%;left:2%}.label-lungs{top:28%;left:-3%}.label-heart{top:35%;right:-2%}.label-liver{top:43%;left:-5%}.label-stomach{top:46%;right:-7%}.label-kidneys{top:51%;right:-5%}.label-intestines{top:57%;left:-5%}
 
@@ -215,7 +215,7 @@ export default function AskHomePage() {
         .orbit-one{width:91%;height:38%;transform:translate(-50%,-50%) rotate(-24deg) rotateY(62deg);animation:orbitSpin 22s linear infinite}
         .orbit-two{width:104%;height:56%;transform:translate(-50%,-50%) rotate(61deg) rotateY(58deg);border-color:rgba(114,202,211,.2);animation:orbitSpinReverse 29s linear infinite}
         .orbit-three{width:77%;height:91%;transform:translate(-50%,-50%) rotate(78deg) rotateY(64deg);border-style:dashed;border-color:rgba(145,231,211,.16);animation:orbitSpin 36s linear infinite}
-        .orbit-node{position:absolute;z-index:4;padding:11px 13px;border:1px solid rgba(133,235,218,.23);border-radius:5px;background:rgba(5,35,44,.78);backdrop-filter:blur(14px);color:#b8e8dc;font-size:8px;letter-spacing:1.1px;box-shadow:0 12px 30px rgba(0,0,0,.18);white-space:nowrap}
+        .orbit-node{position:absolute;z-index:4;pointer-events:none;padding:11px 13px;border:1px solid rgba(133,235,218,.23);border-radius:5px;background:rgba(5,35,44,.78);backdrop-filter:blur(14px);color:#b8e8dc;font-size:8px;letter-spacing:1.1px;box-shadow:0 12px 30px rgba(0,0,0,.18);white-space:nowrap}
         .orbit-node span{display:inline-block;width:6px;height:6px;margin-right:8px;border-radius:50%;background:#9cebd6;box-shadow:0 0 12px #9cebd6}
         .node-one{top:17%;right:1%}.node-two{bottom:21%;right:-1%}.node-three{bottom:13%;left:0}
         .visual-index{position:absolute;bottom:1%;right:3%;font-size:8px;letter-spacing:1.7px;color:#71999a}.visual-index i{display:inline-block;width:28px;height:1px;background:#699a94;vertical-align:middle;margin:0 9px}
