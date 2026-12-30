@@ -51,7 +51,6 @@ export default function AskHomePage() {
           <Link href="/find-hospitals">Find hospitals</Link>
         </nav>
 
-        <Link href="/chat" className="header-cta">Start asking <span>↗</span></Link>
       </header>
 
       <section className="hero">
