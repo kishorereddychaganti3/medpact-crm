@@ -1,7 +1,27 @@
+import { z } from "zod"
+
 export const runtime = "nodejs"
 
 const MAX_MESSAGE_LENGTH = 2000
 const MAX_HISTORY_MESSAGES = 8
+const MAX_REQUEST_BYTES = 64 * 1024
+const RATE_LIMIT_WINDOW_MS = 60 * 1000
+const RATE_LIMIT_MAX_REQUESTS = 12
+
+// Best-effort per-instance protection. For a hard global limit across Vercel
+// instances, pair this with a Vercel Firewall rate-limit rule.
+const rateLimitBuckets = new Map()
+
+const requestSchema = z.object({
+  message: z.string().trim().min(1, "Please enter your question.").max(MAX_MESSAGE_LENGTH),
+  language: z.enum(["English", "తెలుగు", "हिन्दी"]).optional().default("English"),
+  history: z.array(
+    z.object({
+      role: z.enum(["user", "assistant"]),
+      content: z.string().trim().min(1).max(MAX_MESSAGE_LENGTH),
+    }).strict()
+  ).max(MAX_HISTORY_MESSAGES).optional().default([]),
+}).strict()
 
 const instructions = `You are Medpact Ask, a healthcare discovery assistant for people in India.
 
@@ -28,6 +48,48 @@ Strict boundaries:
 Do not collect personal identifiers, medical record numbers, passwords, payment details, or unnecessary sensitive information.
 `
 
+function jsonResponse(payload, status = 200, headers = {}) {
+  return Response.json(payload, {
+    status,
+    headers: {
+      "Cache-Control": "no-store, max-age=0",
+      "X-Content-Type-Options": "nosniff",
+      ...headers,
+    },
+  })
+}
+
+function getClientKey(request) {
+  const forwarded = request.headers.get("x-real-ip")
+    || request.headers.get("x-forwarded-for")?.split(",")[0]?.trim()
+    || "unknown"
+
+  return forwarded.slice(0, 80)
+}
+
+function checkRateLimit(key) {
+  const now = Date.now()
+  let bucket = rateLimitBuckets.get(key)
+
+  if (!bucket || bucket.resetAt <= now) {
+    bucket = { count: 0, resetAt: now + RATE_LIMIT_WINDOW_MS }
+  }
+
+  bucket.count += 1
+  rateLimitBuckets.set(key, bucket)
+
+  if (rateLimitBuckets.size > 5000) {
+    for (const [storedKey, storedBucket] of rateLimitBuckets) {
+      if (storedBucket.resetAt <= now) rateLimitBuckets.delete(storedKey)
+    }
+  }
+
+  return {
+    allowed: bucket.count <= RATE_LIMIT_MAX_REQUESTS,
+    retryAfter: Math.max(1, Math.ceil((bucket.resetAt - now) / 1000)),
+  }
+}
+
 function extractText(data) {
   if (typeof data.output_text === "string" && data.output_text.trim()) {
     return data.output_text.trim()
@@ -43,104 +105,127 @@ function extractText(data) {
 }
 
 export async function POST(request) {
+  const origin = request.headers.get("origin")
+  if (origin) {
+    try {
+      if (new URL(origin).origin !== new URL(request.url).origin) {
+        return jsonResponse({ error: "This request could not be accepted." }, 403)
+      }
+    } catch {
+      return jsonResponse({ error: "This request could not be accepted." }, 403)
+    }
+  }
+
+  const rateLimit = checkRateLimit(getClientKey(request))
+  if (!rateLimit.allowed) {
+    return jsonResponse(
+      { error: "You're sending messages too quickly. Please wait a moment and try again.", code: "RATE_LIMITED" },
+      429,
+      { "Retry-After": String(rateLimit.retryAfter) }
+    )
+  }
+
+  const contentLength = Number(request.headers.get("content-length") || 0)
+  if (contentLength > MAX_REQUEST_BYTES) {
+    return jsonResponse({ error: "Your request is too large. Please shorten it and try again." }, 413)
+  }
+
+  let body
   try {
-    const apiKey = process.env.OPENAI_API_KEY
-    if (!apiKey) {
-      return Response.json(
-        { error: "The Medpact Ask AI service is not configured yet. Please try again later." },
-        { status: 503 }
-      )
+    const rawBody = await request.text()
+    if (new TextEncoder().encode(rawBody).byteLength > MAX_REQUEST_BYTES) {
+      return jsonResponse({ error: "Your request is too large. Please shorten it and try again." }, 413)
     }
+    body = JSON.parse(rawBody)
+  } catch {
+    return jsonResponse({ error: "Please send a valid message and try again." }, 400)
+  }
 
-    const body = await request.json()
-    const message = typeof body.message === "string" ? body.message.trim() : ""
-    const language = ["English", "తెలుగు", "हिन्दी"].includes(body.language)
-      ? body.language
-      : "English"
+  const parsed = requestSchema.safeParse(body)
+  if (!parsed.success) {
+    const issue = parsed.error.issues[0]
+    const tooLong = issue?.code === "too_big"
+    return jsonResponse(
+      { error: tooLong ? "Please keep each message under 2,000 characters." : "Please check your message and try again." },
+      tooLong ? 413 : 400
+    )
+  }
 
-    if (!message) {
-      return Response.json({ error: "Please enter your question." }, { status: 400 })
-    }
+  const { message, language, history } = parsed.data
+  const apiKey = process.env.OPENAI_API_KEY
+  if (!apiKey) {
+    return jsonResponse(
+      { error: "The Medpact Ask service is temporarily unavailable. Please try again later." },
+      503
+    )
+  }
 
-    if (message.length > MAX_MESSAGE_LENGTH) {
-      return Response.json(
-        { error: "Please keep your message under 2,000 characters." },
-        { status: 413 }
-      )
-    }
-
-    const history = Array.isArray(body.history)
-      ? body.history
-          .filter((item) =>
-            item &&
-            ["user", "assistant"].includes(item.role) &&
-            typeof item.content === "string"
-          )
-          .slice(-MAX_HISTORY_MESSAGES)
-          .map((item) => ({
-            role: item.role,
-            content: item.content.slice(0, MAX_MESSAGE_LENGTH)
-          }))
-      : []
-
+  try {
     const input = [
-      ...history,
-      { role: "user", content: message }
+      ...history.slice(-MAX_HISTORY_MESSAGES),
+      { role: "user", content: message },
     ]
 
     const upstream = await fetch("https://api.openai.com/v1/responses", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        Authorization: `Bearer ${apiKey}`
+        Authorization: `Bearer ${apiKey}`,
       },
       body: JSON.stringify({
         model: process.env.MEDPACT_ASK_MODEL || "gpt-4o-mini",
         instructions: `${instructions}\n\nPreferred interface language: ${language}.`,
         input,
         max_output_tokens: 450,
-        store: false
+        store: false,
       }),
-      signal: AbortSignal.timeout(30000)
+      signal: AbortSignal.timeout(30000),
     })
 
-    const data = await upstream.json()
+    let data
+    try {
+      data = await upstream.json()
+    } catch {
+      console.error("Medpact Ask AI returned an unreadable response:", upstream.status)
+      return jsonResponse({ error: "The AI service is temporarily unavailable. Please try again." }, 502)
+    }
 
     if (!upstream.ok) {
       const upstreamCode = data?.error?.code || data?.error?.type || "unknown"
       console.error("Medpact Ask AI request failed:", upstream.status, upstreamCode)
 
-      let error = "The AI service could not process your request. Please try again."
-      let code = "AI_REQUEST_FAILED"
-
-      if (upstream.status === 401 || upstream.status === 403) {
-        error = "The AI service rejected its API key. Please ask the site administrator to check the OPENAI_API_KEY setting in Vercel."
-        code = "AI_KEY_REJECTED"
-      } else if (upstream.status === 429) {
-        error = "The AI service has reached its usage limit or needs billing attention. Please try again later."
-        code = "AI_QUOTA_OR_RATE_LIMIT"
-      } else if (upstream.status === 404) {
-        error = "The configured AI model was not found. Please ask the site administrator to check the Medpact Ask model setting."
-        code = "AI_MODEL_NOT_FOUND"
+      if (upstream.status === 429) {
+        return jsonResponse(
+          { error: "The AI service is busy right now. Please try again shortly.", code: "AI_BUSY" },
+          503,
+          { "Retry-After": "30" }
+        )
       }
 
-      return Response.json({ error, code }, { status: 502 })
+      return jsonResponse(
+        { error: "The AI service could not complete your request. Please try again.", code: "AI_REQUEST_FAILED" },
+        502
+      )
     }
 
     const reply = extractText(data)
     if (!reply) {
-      return Response.json(
+      return jsonResponse(
         { error: "I couldn't prepare a response. Please try asking in a different way." },
-        { status: 502 }
+        502
       )
     }
 
-    return Response.json({ reply })
+    return jsonResponse({ reply })
   } catch (error) {
+    if (error?.name === "TimeoutError" || error?.name === "AbortError") {
+      return jsonResponse(
+        { error: "The response is taking longer than expected. Please try again.", code: "AI_TIMEOUT" },
+        504
+      )
+    }
+
     console.error("Medpact Ask route error:", error?.name || "unknown")
-    return Response.json(
-      { error: "Something went wrong. Please try again." },
-      { status: 500 }
-    )
+    return jsonResponse({ error: "Something went wrong. Please try again." }, 500)
   }
 }
