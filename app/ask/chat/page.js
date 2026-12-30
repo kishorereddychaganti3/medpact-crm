@@ -57,7 +57,7 @@ export default function AskChatPage() {
         body: JSON.stringify({
           message: clean,
           language,
-          history: previousMessages.map((item) => ({ role: item.role, content: item.text }))
+          history: previousMessages.slice(-8).map((item) => ({ role: item.role, content: item.text }))
         })
       })
       const data = await response.json()
