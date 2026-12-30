@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 1200" fill="none">
+<defs>
+ <radialGradient id="halo"><stop stop-color="#53e8dc" stop-opacity=".24"/><stop offset=".7" stop-color="#0b5a68" stop-opacity=".07"/><stop offset="1" stop-color="#06151d" stop-opacity="0"/></radialGradient>
+ <linearGradient id="glass" x1="300" y1="120" x2="600" y2="1120" gradientUnits="userSpaceOnUse"><stop stop-color="#bafff4" stop-opacity=".22"/><stop offset=".5" stop-color="#3bd8d0" stop-opacity=".10"/><stop offset="1" stop-color="#36a6cb" stop-opacity=".06"/></linearGradient>
+ <linearGradient id="edge" x1="260" y1="100" x2="650" y2="1120" gradientUnits="userSpaceOnUse"><stop stop-color="#d9fff9"/><stop offset=".48" stop-color="#70f4e4"/><stop offset="1" stop-color="#4bb9e0"/></linearGradient>
+ <filter id="glow" x="-70%" y="-50%" width="240%" height="210%"><feGaussianBlur stdDeviation="8" result="blur"/><feColorMatrix in="blur" values="0 0 0 0 .12 0 0 0 0 .88 0 0 0 0 .82 0 0 0 .9 0" result="light"/><feMerge><feMergeNode in="light"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+ <filter id="blur"><feGaussianBlur stdDeviation="35"/></filter>
+</defs>
+<ellipse cx="450" cy="590" rx="390" ry="560" fill="url(#halo)"/>
+<ellipse cx="450" cy="590" rx="290" ry="475" stroke="#6be9df" stroke-opacity=".13" stroke-width="1.5" stroke-dasharray="3 14"/>
+<g filter="url(#glow)" stroke="url(#edge)" stroke-width="4" stroke-linejoin="round" fill="url(#glass)">
+ <path d="M418 176 C387 181 354 199 331 224 C302 257 281 306 265 360 L204 536 C193 565 205 589 228 597 C250 605 267 591 278 564 L329 431 L314 587 C311 617 319 643 337 663 L312 1004 C309 1038 329 1062 355 1063 C381 1064 396 1045 400 1017 L450 730 L500 1017 C504 1045 519 1064 545 1063 C571 1062 591 1038 588 1004 L563 663 C581 643 589 617 586 587 L571 431 L622 564 C633 591 650 605 672 597 C695 589 707 565 696 536 L635 360 C619 306 598 257 569 224 C546 199 513 181 482 176 C470 169 462 165 450 165 C438 165 430 169 418 176Z"/>
+ <path d="M402 172 C388 146 383 124 389 97 C397 62 421 42 450 42 C479 42 503 62 511 97 C517 124 512 146 498 172 C484 190 466 199 450 199 C434 199 416 190 402 172Z"/>
+ <path d="M408 204 C423 220 437 228 450 228 C463 228 477 220 492 204 L510 244 L450 278 L390 244Z" opacity=".6"/>
+</g>
+<g stroke="#8ef9ed" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" opacity=".86">
+ <path d="M450 222V330 M450 330L423 360 M450 330L477 360"/>
+ <path d="M450 277V600 M450 600L416 690 M450 600L484 690"/>
+ <path d="M450 242C420 252 391 272 374 303L344 387 M450 242C480 252 509 272 526 303L556 387"/>
+ <path d="M450 275L420 318L400 350 M450 275L480 318L500 350"/>
+ <path d="M450 600L390 650L364 760 M450 600L510 650L536 760"/>
+ <path d="M390 650L348 706L338 820 M510 650L552 706L562 820"/>
+ <path d="M450 690L420 785L404 930 M450 690L480 785L496 930"/>
+ <path d="M450 690L450 1018"/>
+</g>
+<g filter="url(#glow)" stroke="#9afff0" stroke-width="3" fill="#46e2d4" fill-opacity=".12">
+ <!-- brain -->
+ <path d="M427 82C410 70 398 83 402 98C387 108 395 126 407 128C404 145 422 153 434 143C444 158 461 155 466 142C482 151 499 139 493 125C509 116 502 99 490 95C493 78 475 70 463 82C452 68 435 70 427 82Z"/>
+ <!-- lungs -->
+ <path d="M438 342C412 319 382 327 369 355C355 384 361 438 383 468C400 490 423 482 437 458C447 438 444 374 438 342Z"/>
+ <path d="M462 342C488 319 518 327 531 355C545 384 539 438 517 468C500 490 477 482 463 458C453 438 456 374 462 342Z"/>
+ <!-- heart -->
+ <path d="M450 387C432 360 403 369 405 397C407 425 438 450 450 461C462 450 493 425 495 397C497 369 468 360 450 387Z"/>
+ <!-- liver -->
+ <path d="M378 495C397 476 427 478 448 491C453 513 441 539 418 548C393 555 369 540 365 521C363 510 368 502 378 495Z"/>
+ <!-- stomach -->
+ <path d="M476 485C494 479 515 492 515 512C515 533 501 544 501 560C500 579 481 590 466 580C452 570 459 550 469 537C480 522 463 503 476 485Z"/>
+ <!-- kidneys -->
+ <path d="M389 565C371 555 357 571 361 593C365 614 381 621 394 607C404 594 403 574 389 565Z"/>
+ <path d="M511 565C529 555 543 571 539 593C535 614 519 621 506 607C496 594 497 574 511 565Z"/>
+ <!-- intestines -->
+ <path d="M386 623C373 612 365 629 372 645L370 681C370 697 387 706 400 696C412 707 425 700 428 688C442 701 457 701 466 688C479 701 492 707 500 695C515 707 531 697 530 680L528 645C535 629 527 612 514 623C503 612 491 615 484 628C472 615 459 616 450 630C441 616 428 615 416 628C409 615 397 612 386 623Z"/>
+</g>
+<g stroke="#a9fff4" stroke-width="2" opacity=".65">
+ <path d="M375 360C390 380 396 411 393 445M525 360C510 380 504 411 507 445"/>
+ <path d="M450 470C435 489 433 510 450 526C467 510 465 489 450 470Z"/>
+ <path d="M384 652C402 640 417 650 414 666C411 682 390 682 390 666C390 651 414 652 426 669C438 686 415 700 401 686C388 672 410 657 426 673C443 691 462 692 477 675C491 658 510 658 510 675C510 692 487 697 480 682C472 665 493 649 508 662"/>
+ <path d="M342 431L309 520M558 431L591 520M344 742L328 955M556 742L572 955"/>
+</g>
+<g fill="#c5fff7" filter="url(#glow)">
+ <circle cx="450" cy="42" r="4"/><circle cx="450" cy="388" r="4"/><circle cx="450" cy="690" r="3"/><circle cx="450" cy="1030" r="4"/>
+ <circle cx="204" cy="536" r="3"/><circle cx="696" cy="536" r="3"/><circle cx="312" cy="1004" r="3"/><circle cx="588" cy="1004" r="3"/>
+</g>
+<g stroke="#64e6dc" stroke-opacity=".4" stroke-width="1.5">
+ <ellipse cx="450" cy="1110" rx="220" ry="22"/><ellipse cx="450" cy="1110" rx="290" ry="38" stroke-dasharray="4 12"/>
+</g>
+</svg>
