@@ -40,7 +40,7 @@ export default function AskHomePage() {
     <main className="ask-home">
       <header className="site-header">
         <Link href="/" className="brand" aria-label="Ask Medpact home">
-          <img className="brand-logo" src="/medpact-recruitment-logo.png" alt="Medpact Healthcare" />
+          <img className="brand-logo" src="/medpact-recruitment-logo-transparent.svg" alt="Medpact Healthcare" />
         </Link>
 
         <nav className="desktop-nav" aria-label="Main navigation">
@@ -96,10 +96,11 @@ export default function AskHomePage() {
           <div className="visual-index">01 <i /> HEALTHCARE, REIMAGINED</div>
         </div>
 
-        <div className="hero-bottom">
-          <span>ASK MEDPACT <b>®</b></span>
-          <span className="bottom-center">A BETTER QUESTION CAN BE A BETTER BEGINNING.</span>
-          <a href="#how-it-helps">SCROLL TO EXPLORE <span>↓</span></a>
+        <div className="hero-bottom feature-ribbon">
+          <div className="ribbon-feature"><span className="ribbon-icon">⬡</span><span><strong>Trusted Information</strong><small>from reliable sources</small></span></div>
+          <div className="ribbon-feature"><span className="ribbon-icon">ϟ</span><span><strong>Instant Answers</strong><small>in simple language</small></span></div>
+          <div className="ribbon-feature"><span className="ribbon-icon">♡</span><span><strong>Better Decisions</strong><small>for a healthier tomorrow</small></span></div>
+          <div className="ribbon-feature"><span className="ribbon-icon">✚</span><span><strong>Powered by Medpact</strong><small>Healthcare Intelligence</small></span></div>
         </div>
       </section>
 
@@ -150,7 +151,7 @@ export default function AskHomePage() {
       <footer className="site-footer">
         <div className="footer-main">
           <Link href="/" className="brand footer-brand" aria-label="Ask Medpact home">
-            <img className="brand-logo" src="/medpact-recruitment-logo.png" alt="Medpact Healthcare" />
+            <img className="brand-logo" src="/medpact-recruitment-logo-transparent.svg" alt="Medpact Healthcare" />
           </Link>
           <p>Healthcare intelligence, made more human.</p>
           <Link href="/chat" className="footer-cta">Ask Medpact AI ↗</Link>
@@ -169,21 +170,21 @@ export default function AskHomePage() {
         :global(.ask-home a),:global(.ask-home a:visited){color:inherit;text-decoration:none;-webkit-tap-highlight-color:transparent}
         :global(.ask-home a:hover){text-decoration:none}
         :global(.ask-home a:focus-visible){outline:2px solid #9cebd6;outline-offset:4px;border-radius:3px}
-        .ask-home{--ink:#f3f8f6;--muted:#9ab0b3;--mint:#9cebd6;--line:rgba(177,222,216,.14);min-height:100vh;background:#06151d;color:var(--ink);overflow:hidden}
-        .site-header{height:88px;padding:0 clamp(22px,7vw,112px);display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);position:relative;z-index:10;background:rgba(5,19,27,.88);backdrop-filter:blur(18px)}
+        .ask-home{--ink:#f3f8f6;--muted:#a9c3d2;--mint:#16e5ed;--line:rgba(74,208,235,.22);min-height:100vh;background:radial-gradient(ellipse at 76% 43%,rgba(0,145,177,.25),transparent 40%),linear-gradient(115deg,#00111d 0%,#031c2b 53%,#002434 100%);color:var(--ink);overflow:hidden}
+        .site-header{height:88px;padding:0 clamp(22px,4vw,66px);display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);position:relative;z-index:10;background:rgba(0,13,24,.78);backdrop-filter:blur(18px)}
         .brand{display:flex;align-items:center;text-decoration:none;flex-shrink:0}
-        .brand-logo{display:block;width:156px;height:auto;max-height:58px;object-fit:contain;object-position:left center}
+        .brand-logo{display:block;width:205px;height:auto;max-height:66px;object-fit:contain;object-position:left center;filter:drop-shadow(0 0 12px rgba(0,220,237,.12))}
         .footer-brand .brand-logo{width:166px;max-height:62px}
         .desktop-nav{display:flex;align-items:center;gap:clamp(16px,2.2vw,34px)}
-        .desktop-nav a,.desktop-nav a:visited{font-size:11px;color:#a9bec0!important;text-decoration:none;transition:color .2s;white-space:nowrap}
+        .desktop-nav a,.desktop-nav a:visited{font-size:12px;color:#d5e9f0!important;text-decoration:none;transition:color .2s;white-space:nowrap}
         .desktop-nav a:hover{color:#a4f1dc}
         .header-cta{font-size:11px;font-weight:750;text-decoration:none;color:#071e25!important;background:#a1ead7;border-radius:5px;padding:13px 17px;white-space:nowrap;box-shadow:0 7px 24px rgba(106,221,190,.12)}
         .header-cta span{margin-left:12px;font-size:15px}
         .hero{min-height:690px;height:min(790px,calc(100svh - 88px));max-height:850px;display:grid;grid-template-columns:1.02fr .98fr;align-items:center;gap:2%;position:relative;padding:50px clamp(22px,7vw,112px) 92px;isolation:isolate}
-        .hero-grid{position:absolute;inset:0;z-index:-2;opacity:.17;background-image:linear-gradient(rgba(137,206,194,.12) 1px,transparent 1px),linear-gradient(90deg,rgba(137,206,194,.12) 1px,transparent 1px);background-size:66px 66px;mask-image:radial-gradient(ellipse at 70% 47%,#000,transparent 72%)}
+        .hero-grid{position:absolute;inset:0;z-index:-2;opacity:.28;background-image:linear-gradient(rgba(137,206,194,.12) 1px,transparent 1px),linear-gradient(90deg,rgba(137,206,194,.12) 1px,transparent 1px);background-size:66px 66px;mask-image:radial-gradient(ellipse at 70% 47%,#000,transparent 72%)}
         .hero-glow{position:absolute;z-index:-1;pointer-events:none;border-radius:50%;filter:blur(5px)}
-        .glow-left{width:540px;height:540px;left:-350px;bottom:-340px;background:radial-gradient(circle,rgba(30,105,117,.24),transparent 70%)}
-        .glow-right{width:680px;height:680px;right:-160px;top:-100px;background:radial-gradient(circle,rgba(37,161,143,.18),transparent 68%)}
+        .glow-left{width:540px;height:540px;left:-350px;bottom:-340px;background:radial-gradient(circle,rgba(0,144,194,.24),transparent 70%)}
+        .glow-right{width:760px;height:760px;right:-160px;top:-100px;background:radial-gradient(circle,rgba(0,205,237,.30),rgba(0,111,160,.12) 42%,transparent 68%)}
         .hero-copy{position:relative;z-index:3;max-width:660px;padding-bottom:30px}
         .eyebrow,.section-kicker{font-size:9px;font-weight:750;letter-spacing:2px;color:#92d9c8;display:flex;align-items:center;gap:10px}
         .eyebrow-pulse,.assistant-dot{width:7px;height:7px;display:inline-block;border-radius:50%;background:#9cebd6;box-shadow:0 0 14px #9cebd6}
@@ -191,7 +192,7 @@ export default function AskHomePage() {
         .title-period{color:#9cebd6}
         .hero-lede{font-size:15px;line-height:1.9;color:#9db4b6;max-width:490px;margin:0}
         .hero-actions{display:flex;align-items:center;gap:27px;flex-wrap:wrap;margin-top:34px}
-        .primary-cta{display:inline-flex;align-items:center;justify-content:space-between;gap:30px;background:linear-gradient(120deg,#b2f4df,#82d9c4);color:#06232a;padding:16px 19px;border-radius:5px;text-decoration:none;font-size:12px;font-weight:800;box-shadow:0 12px 35px rgba(97,217,183,.16);transition:transform .25s,box-shadow .25s}
+        .primary-cta{display:inline-flex;align-items:center;justify-content:space-between;gap:30px;background:linear-gradient(105deg,#11e2cf,#00a9ed);color:#002332;padding:16px 19px;border-radius:5px;text-decoration:none;font-size:12px;font-weight:800;box-shadow:0 12px 35px rgba(97,217,183,.16);transition:transform .25s,box-shadow .25s}
         .primary-cta:hover{transform:translateY(-3px);box-shadow:0 17px 40px rgba(97,217,183,.25)}
         .primary-cta span{font-size:18px}
         .secondary-cta,.secondary-cta:visited{font-size:11px;color:#b4c9c7!important;text-decoration:none}.secondary-cta span{margin-left:9px;color:#9cebd6}
@@ -202,25 +203,25 @@ export default function AskHomePage() {
         .trust-row strong,.trust-row small{display:block}.trust-row strong{font-size:10px;color:#c8d9d5}.trust-row small{font-size:9px;color:#789699;margin-top:5px}
         .hero-visual{height:min(650px,74vh);min-height:470px;position:relative;display:grid;place-items:center;perspective:1100px;isolation:isolate}
 
-        .visual-aura{position:absolute;width:78%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,rgba(66,220,185,.24),rgba(29,112,127,.12) 43%,transparent 72%);filter:blur(14px);animation:auraPulse 6s ease-in-out infinite}
+        .visual-aura{position:absolute;width:88%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,rgba(0,224,246,.34),rgba(0,105,171,.18) 43%,transparent 72%);filter:blur(14px);animation:auraPulse 6s ease-in-out infinite}
         .visual-core{width:min(86%,510px);height:96%;position:relative;display:grid;place-items:center;z-index:8;isolation:isolate;animation:figureFloat 7s ease-in-out infinite;transform-style:preserve-3d;pointer-events:none}
         .visual-core img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 0 28px rgba(74,226,205,.22));transform:translateZ(30px);pointer-events:none}
-        .anatomy-label{position:absolute;z-index:20;pointer-events:auto;display:inline-flex;align-items:center;gap:6px;padding:6px 9px;border:1px solid rgba(156,235,214,.48);border-radius:20px;background:rgba(4,27,35,.92);color:#d8fff4!important;font-size:9px;font-weight:700;letter-spacing:.2px;white-space:nowrap;box-shadow:0 4px 18px rgba(0,0,0,.22);backdrop-filter:blur(8px);transition:background .2s,border-color .2s,transform .2s}
-        .anatomy-label:focus-visible{outline:3px solid #e2fff8;outline-offset:3px}.anatomy-label:before{content:"";width:6px;height:6px;flex:0 0 6px;border-radius:50%;background:#9cebd6;box-shadow:0 0 8px #9cebd6}
+        .anatomy-label{position:absolute;z-index:20;pointer-events:auto;display:inline-flex;align-items:center;gap:7px;padding:9px 14px;border:1px solid rgba(0,220,242,.76);border-radius:24px;background:rgba(0,25,40,.94);color:#e7fdff!important;font-size:11px;font-weight:700;letter-spacing:.2px;white-space:nowrap;box-shadow:0 4px 18px rgba(0,0,0,.22);backdrop-filter:blur(8px);transition:background .2s,border-color .2s,transform .2s}
+        .anatomy-label:focus-visible{outline:3px solid #e2fff8;outline-offset:3px}.anatomy-label:before{content:"";width:7px;height:7px;flex:0 0 7px;border-radius:50%;background:#31f4f2;box-shadow:0 0 10px #31f4f2}
         .anatomy-label:hover{background:#14504c;border-color:#b5f8e4;transform:scale(1.07)}
         .label-brain{top:5%;left:2%}.label-lungs{top:28%;left:-3%}.label-heart{top:35%;right:-2%}.label-liver{top:43%;left:-5%}.label-stomach{top:46%;right:-7%}.label-kidneys{top:51%;right:-5%}.label-intestines{top:57%;left:-5%}
 
         .core-glass{position:absolute;width:55%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,rgba(112,241,206,.13),transparent 68%);filter:blur(8px)}
         .orbit{position:absolute;left:50%;top:50%;border:1px solid rgba(148,242,215,.25);border-radius:50%;pointer-events:none;transform-style:preserve-3d}
-        .orbit-one{width:91%;height:38%;transform:translate(-50%,-50%) rotate(-24deg) rotateY(62deg);animation:orbitSpin 22s linear infinite}
-        .orbit-two{width:104%;height:56%;transform:translate(-50%,-50%) rotate(61deg) rotateY(58deg);border-color:rgba(114,202,211,.2);animation:orbitSpinReverse 29s linear infinite}
+        .orbit-one{width:100%;height:40%;transform:translate(-50%,-50%) rotate(-24deg) rotateY(62deg);border-color:rgba(0,224,246,.48);animation:orbitSpin 22s linear infinite}
+        .orbit-two{width:110%;height:58%;transform:translate(-50%,-50%) rotate(61deg) rotateY(58deg);border-color:rgba(0,175,224,.32);animation:orbitSpinReverse 29s linear infinite}
         .orbit-three{width:77%;height:91%;transform:translate(-50%,-50%) rotate(78deg) rotateY(64deg);border-style:dashed;border-color:rgba(145,231,211,.16);animation:orbitSpin 36s linear infinite}
         .orbit-node{position:absolute;z-index:4;pointer-events:none;padding:11px 13px;border:1px solid rgba(133,235,218,.23);border-radius:5px;background:rgba(5,35,44,.78);backdrop-filter:blur(14px);color:#b8e8dc;font-size:8px;letter-spacing:1.1px;box-shadow:0 12px 30px rgba(0,0,0,.18);white-space:nowrap}
         .orbit-node span{display:inline-block;width:6px;height:6px;margin-right:8px;border-radius:50%;background:#9cebd6;box-shadow:0 0 12px #9cebd6}
         .node-one{top:17%;right:1%}.node-two{bottom:21%;right:-1%}.node-three{bottom:13%;left:0}
         .visual-index{position:absolute;bottom:1%;right:3%;font-size:8px;letter-spacing:1.7px;color:#71999a}.visual-index i{display:inline-block;width:28px;height:1px;background:#699a94;vertical-align:middle;margin:0 9px}
-        .hero-bottom{position:absolute;bottom:0;left:clamp(22px,7vw,112px);right:clamp(22px,7vw,112px);height:55px;border-top:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;color:#709093;font-size:8px;letter-spacing:1.5px}
-        .hero-bottom b{font-size:7px;color:#a0e7d4}.hero-bottom a{color:#9db9b6;text-decoration:none}.hero-bottom a span{color:#9cebd6;margin-left:9px}
+        .hero-bottom{position:absolute;bottom:12px;left:clamp(22px,3.3vw,54px);right:clamp(22px,3.3vw,54px);height:76px;border:1px solid rgba(71,197,225,.25);border-radius:42px;display:flex;align-items:center;justify-content:space-around;color:#d8f3f8;font-size:8px;letter-spacing:0;background:rgba(0,19,34,.64);backdrop-filter:blur(18px);box-shadow:0 10px 45px rgba(0,0,0,.18)}
+        .feature-ribbon{gap:10px}.ribbon-feature{display:flex;align-items:center;gap:13px;min-width:0;padding:0 clamp(8px,2vw,30px);border-right:1px solid rgba(116,206,224,.34);flex:1}.ribbon-feature:last-child{border:0}.ribbon-icon{font-size:30px;line-height:1;color:#20e4e4;text-shadow:0 0 16px rgba(0,220,242,.6)}.ribbon-feature strong,.ribbon-feature small{display:block;white-space:nowrap}.ribbon-feature strong{font-size:12px;color:#f0fbff}.ribbon-feature small{font-size:10px;color:#a9c8d3;margin-top:4px}
         .intro-section{padding:112px clamp(22px,9vw,145px) 118px;background:#f0f6f3;color:#12323a;position:relative}
         .intro-section .section-kicker{color:#397f77}
         .intro-grid{display:grid;grid-template-columns:1fr .72fr;gap:8%;align-items:end;margin-top:24px}
