@@ -82,13 +82,16 @@ export default function AskHomePage() {
           <div className="visual-core">
             <div className="core-glass" />
             <img src="https://content.dashtoon.ai/user-uploaded-files/ccd31a7d-7d5e-4038-8e6b-5eddb5dfc029.png" alt="Full-body cyan medical hologram with visible internal organs" fetchPriority="high" />
-            <Link className="anatomy-label label-brain" href="/chat?part=Brain">Brain</Link>
-            <Link className="anatomy-label label-lungs" href="/chat?part=Lungs">Lungs</Link>
-            <Link className="anatomy-label label-heart" href="/chat?part=Heart">Heart</Link>
-            <Link className="anatomy-label label-liver" href="/chat?part=Liver">Liver</Link>
-            <Link className="anatomy-label label-stomach" href="/chat?part=Stomach">Stomach</Link>
-            <Link className="anatomy-label label-kidneys" href="/chat?part=Kidneys">Kidneys</Link>
-            <Link className="anatomy-label label-intestines" href="/chat?part=Intestines">Intestines</Link>
+
+          </div>
+          <div className="anatomy-hotspots" aria-label="Choose an organ to ask a question">
+            <Link className="anatomy-label label-brain" href="/chat?part=Brain"><span className="organ-symbol">◉</span>Brain <b>›</b></Link>
+            <Link className="anatomy-label label-lungs" href="/chat?part=Lungs"><span className="organ-symbol">◉</span>Lungs <b>›</b></Link>
+            <Link className="anatomy-label label-heart" href="/chat?part=Heart"><span className="organ-symbol">♥</span>Heart <b>›</b></Link>
+            <Link className="anatomy-label label-liver" href="/chat?part=Liver"><span className="organ-symbol">◈</span>Liver <b>›</b></Link>
+            <Link className="anatomy-label label-stomach" href="/chat?part=Stomach"><span className="organ-symbol">◔</span>Stomach <b>›</b></Link>
+            <Link className="anatomy-label label-kidneys" href="/chat?part=Kidneys"><span className="organ-symbol">◉</span>Kidneys <b>›</b></Link>
+            <Link className="anatomy-label label-intestines" href="/chat?part=Intestines"><span className="organ-symbol">▤</span>Intestines <b>›</b></Link>
           </div>
           <div className="orbit-node node-one"><span /> AI-POWERED DISCOVERY</div>
           <div className="orbit-node node-two"><span /> HUMAN-CENTERED CARE</div>
@@ -206,10 +209,16 @@ export default function AskHomePage() {
         .visual-aura{position:absolute;width:88%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,rgba(0,224,246,.34),rgba(0,105,171,.18) 43%,transparent 72%);filter:blur(14px);animation:auraPulse 6s ease-in-out infinite}
         .visual-core{width:min(82%,500px);height:98%;position:relative;display:grid;place-items:center;z-index:8;isolation:isolate;animation:figureFloat 7s ease-in-out infinite;transform-style:preserve-3d;pointer-events:none}
         .visual-core img{width:100%;height:100%;object-fit:contain;object-position:center center;filter:drop-shadow(0 0 28px rgba(0,225,247,.34)) drop-shadow(0 0 58px rgba(0,160,220,.18));transform:translateZ(30px);pointer-events:none}
-        .anatomy-label{position:absolute;z-index:20;pointer-events:auto;display:inline-flex;align-items:center;gap:7px;padding:9px 14px;border:1px solid rgba(0,220,242,.76);border-radius:24px;background:rgba(0,25,40,.94);color:#e7fdff!important;font-size:11px;font-weight:700;letter-spacing:.2px;white-space:nowrap;box-shadow:0 4px 18px rgba(0,0,0,.22);backdrop-filter:blur(8px);transition:background .2s,border-color .2s,transform .2s}
-        .anatomy-label:focus-visible{outline:3px solid #e2fff8;outline-offset:3px}.anatomy-label:before{content:"";width:7px;height:7px;flex:0 0 7px;border-radius:50%;background:#31f4f2;box-shadow:0 0 10px #31f4f2}
-        .anatomy-label:hover{background:#07536a;border-color:#b5f8e4;transform:scale(1.07)}.anatomy-label:after{content:"";position:absolute;top:50%;width:clamp(24px,4vw,62px);height:1px;background:linear-gradient(90deg,rgba(45,235,245,.95),rgba(45,235,245,.12));box-shadow:0 0 7px rgba(45,235,245,.65)}.label-brain:after,.label-heart:after,.label-stomach:after,.label-intestines:after{right:100%}.label-lungs:after,.label-liver:after,.label-kidneys:after{left:100%}
-        .label-brain{top:5%;right:-12%}.label-lungs{top:27%;left:-16%}.label-heart{top:34%;right:-17%}.label-liver{top:43%;left:-17%}.label-stomach{top:46%;right:-18%}.label-kidneys{top:53%;left:-15%}.label-intestines{top:59%;right:-18%}
+        .anatomy-hotspots{position:absolute;inset:0;z-index:30;pointer-events:none;overflow:visible}
+        .anatomy-label,.anatomy-label:visited{position:absolute;z-index:31;pointer-events:auto;display:flex;align-items:center;gap:9px;min-height:42px;padding:9px 15px;border:1px solid rgba(38,232,245,.85);border-radius:28px;background:rgba(0,22,37,.96);color:#efffff!important;font-size:12px;font-weight:700;letter-spacing:.1px;white-space:nowrap;box-shadow:0 0 0 1px rgba(20,188,224,.10),0 0 20px rgba(0,213,242,.18);backdrop-filter:blur(12px);text-decoration:none;cursor:pointer;transition:background .18s,border-color .18s,box-shadow .18s,transform .18s}
+        .anatomy-label:hover,.anatomy-label:focus-visible{background:#07536a;border-color:#c3ffff;box-shadow:0 0 24px rgba(0,225,245,.5);transform:scale(1.06);outline:2px solid #9ffff5;outline-offset:3px}
+        .anatomy-label:after{content:"";position:absolute;top:50%;width:clamp(32px,4.2vw,72px);height:1px;background:#35e8f3;box-shadow:0 0 8px #35e8f3;pointer-events:none}
+        .label-brain:after,.label-heart:after,.label-stomach:after,.label-intestines:after{right:100%}
+        .label-lungs:after,.label-liver:after,.label-kidneys:after{left:100%}
+        .organ-symbol{display:grid;place-items:center;width:20px;height:20px;color:#4df7f1;font-size:17px;line-height:1}
+        .anatomy-label b{font-size:19px;line-height:12px;color:#55f4f3;margin-left:3px}
+        .label-brain{top:7%;right:-5%}.label-lungs{top:27%;left:-5%}.label-heart{top:34%;right:-8%}.label-liver{top:43%;left:-7%}.label-stomach{top:46%;right:-9%}.label-kidneys{top:53%;left:-7%}.label-intestines{top:59%;right:-9%}
+
 
         .core-glass{position:absolute;width:55%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,rgba(112,241,206,.13),transparent 68%);filter:blur(8px)}
         .orbit{position:absolute;left:50%;top:50%;border:1px solid rgba(148,242,215,.25);border-radius:50%;pointer-events:none;transform-style:preserve-3d}
