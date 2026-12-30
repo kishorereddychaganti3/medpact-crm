@@ -6,7 +6,7 @@ const MAX_MESSAGE_LENGTH = 2000
 const MAX_HISTORY_MESSAGES = 8
 const MAX_REQUEST_BYTES = 64 * 1024
 const RATE_LIMIT_WINDOW_MS = 60 * 1000
-const RATE_LIMIT_MAX_REQUESTS = 12
+const RATE_LIMIT_MAX_REQUESTS = 20
 
 // Best-effort per-instance protection. For a hard global limit across Vercel
 // instances, pair this with a Vercel Firewall rate-limit rule.
