@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { useState } from "react"
+import { useEffect, useRef, useState } from "react"
 
 const copy = {
   English: {
@@ -34,7 +34,17 @@ export default function AskChatPage() {
   const [showNotice, setShowNotice] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
   const [sendError, setSendError] = useState("")
+  const startedFromAnatomy = useRef(false)
   const t = copy[language]
+
+  useEffect(() => {
+    if (startedFromAnatomy.current) return
+    const params = new URLSearchParams(window.location.search)
+    const part = params.get("part")
+    if (!part) return
+    startedFromAnatomy.current = true
+    setQuestion(`I have a question about my ${part.toLowerCase()}.`)
+  }, [])
 
   function startNewConversation() {
     setMessages([])
