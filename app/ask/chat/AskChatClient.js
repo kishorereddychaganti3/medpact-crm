@@ -164,7 +164,7 @@ export default function AskChatPage() {
         return
       }
       if (!response.ok) throw new Error(data.error || "Unable to send your message.")
-      setMessages(current => [...current, { role: "user", text: clean }, { role: "assistant", text: data.reply }])
+      const nextMessages = [...messages, { role: "user", text: clean }, { role: "assistant", text: data.reply }]\n      setMessages(nextMessages)\n      window.sessionStorage.setItem("medpact_ask_messages", JSON.stringify(nextMessages))
       setQuestion("")
       setProviderResults(null)
       setShowHandoff(false)
