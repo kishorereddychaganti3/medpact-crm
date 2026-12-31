@@ -50,6 +50,8 @@ export default function AskChatPage() {
   const [providerResults, setProviderResults] = useState(null)
   const [providerLoading, setProviderLoading] = useState(false)
   const [needsLocation, setNeedsLocation] = useState(false)
+  const [detectedLocation, setDetectedLocation] = useState(null)
+  const [awaitingProviderConsent, setAwaitingProviderConsent] = useState(false)
   const [showHandoff, setShowHandoff] = useState(false)
   const [handoff, setHandoff] = useState({ name: "", phone: "", city: "", contactMethod: "phone", consent: false })
   const [handoffBusy, setHandoffBusy] = useState(false)
@@ -112,6 +114,8 @@ export default function AskChatPage() {
     setQuestion("")
     setProviderResults(null)
     setNeedsLocation(false)
+    setDetectedLocation(null)
+    setAwaitingProviderConsent(false)
     setShowHandoff(false)
     setHandoffDone("")
     window.localStorage.setItem("medpact_ask_session", window.crypto.randomUUID())
@@ -179,7 +183,15 @@ export default function AskChatPage() {
       setQuestion("")
       setProviderResults(null)
       setShowHandoff(false)
-      await searchProviders([...messages.filter(item => item.role === "user").map(item => item.text), clean].join(" "))
+      const conversationText = [...messages.filter(item => item.role === "user").map(item => item.text), clean].join(" ")
+      const affirmative = /^(yes|yeah|yep|please|sure|okay|ok|go ahead|find (me )?(a )?(doctor|hospital)|show (me )?(doctors|hospitals)|suggest (me )?(doctors|hospitals))([.! ]|$)/i.test(clean.trim())
+      const explicitProviderRequest = /\b(doctor|doctors|hospital|hospitals|specialist|specialists|clinic|clinics)\b/i.test(clean) && !/\b(don.t|do not|not looking for|no need)\b/i.test(clean)
+      if (awaitingProviderConsent && affirmative && detectedLocation) {
+        setAwaitingProviderConsent(false)
+        await searchProviders(conversationText, detectedLocation)
+      } else if (explicitProviderRequest && !awaitingProviderConsent) {
+        await searchProviders(conversationText, detectedLocation || undefined)
+      }
     } catch (error) {
       setSendError(error.message || "Something went wrong. Please try again.")
     } finally {
@@ -204,6 +216,7 @@ export default function AskChatPage() {
   }
 
   async function searchNearMe() {
+    setSendError("")
     if (!navigator.geolocation) {
       setSendError("Location services are not available in this browser. Please enter your city.")
       return
@@ -211,9 +224,18 @@ export default function AskChatPage() {
     setProviderLoading(true)
     navigator.geolocation.getCurrentPosition(
       position => {
-        const conversation = messages.filter(item => item.role === "user").map(item => item.text).join(" ")
-        if (conversation) searchProviders(conversation, { latitude: position.coords.latitude, longitude: position.coords.longitude })
-        else setProviderLoading(false)
+        const coords = { latitude: position.coords.latitude, longitude: position.coords.longitude }
+        setDetectedLocation(coords)
+        setAwaitingProviderConsent(true)
+        setProviderResults(null)
+        setNeedsLocation(false)
+        setProviderLoading(false)
+        const prompt = "I’ve identified your current location. Would you like me to suggest nearby doctors or hospitals based on the health concern you described?"
+        setMessages(current => {
+          const next = [...current, { role: "assistant", text: prompt }]
+          window.sessionStorage.setItem("medpact_ask_messages", JSON.stringify(next))
+          return next
+        })
       },
       () => {
         setProviderLoading(false)
