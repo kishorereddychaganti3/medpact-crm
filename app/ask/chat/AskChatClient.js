@@ -200,8 +200,8 @@ export default function AskChatPage() {
     setProviderLoading(true)
     navigator.geolocation.getCurrentPosition(
       position => {
-        const lastUser = [...messages].reverse().find(item => item.role === "user")
-        if (lastUser) searchProviders(lastUser.text, { latitude: position.coords.latitude, longitude: position.coords.longitude })
+        const conversation = messages.filter(item => item.role === "user").map(item => item.text).join(" ")
+        if (conversation) searchProviders(conversation, { latitude: position.coords.latitude, longitude: position.coords.longitude })
         else setProviderLoading(false)
       },
       () => {
