@@ -41,9 +41,14 @@ export default function AskChatPage() {
     if (startedFromAnatomy.current) return
     const params = new URLSearchParams(window.location.search)
     const part = params.get("part")
-    if (!part) return
+    const specialty = params.get("specialty")
+    if (!part && !specialty) return
     startedFromAnatomy.current = true
-    setQuestion(`I have a question about my ${part.toLowerCase()}.`)
+    if (part) {
+      setQuestion(`I have a question about my ${part.toLowerCase()}.`)
+    } else {
+      setQuestion(`I would like to understand what a ${specialty} specialist treats and when someone may need to consult one.`)
+    }
   }, [])
 
   function startNewConversation() {
