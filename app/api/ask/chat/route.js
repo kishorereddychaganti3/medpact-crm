@@ -14,7 +14,7 @@ const rateLimitBuckets = new Map()
 const requestSchema = z.object({
   message: z.string().trim().min(1).max(MAX_MESSAGE_LENGTH),
   sessionId: z.string().uuid(),
-  language: z.enum(["English", "తెలుగు", "हिन्दी"]).optional().default("English"),
+  language: z.string().trim().min(1).max(80).optional().default("Auto-detect"),
   locationDetected: z.boolean().optional().default(false),
   history: z.array(z.object({
     role: z.enum(["user", "assistant"]),
@@ -24,7 +24,7 @@ const requestSchema = z.object({
 
 const instructions = `You are Medpact Ask, a healthcare discovery assistant for people in India.
 
-Help users understand healthcare navigation, medical specialties and how to find care. Ask for a city only when location is missing. Once the user provides a city or location after describing a care need, do not ask whether they want a doctor or hospital list, do not ask what type of hospital they prefer, and do not add another permission question. Briefly acknowledge the location and say Medpact is checking relevant doctors and hospitals; the provider directory will display the results automatically. Respond in the user's language: English, Telugu or Hindi. Be warm, respectful and concise.
+Help users understand healthcare navigation, medical specialties and how to find care. Ask for a city only when location is missing. Once the user provides a city or location after describing a care need, do not ask whether they want a doctor or hospital list, do not ask what type of hospital they prefer, and do not add another permission question. Briefly acknowledge the location and say Medpact is checking relevant doctors and hospitals; the provider directory will display the results automatically. Automatically identify the language and script used in every user message, including regional, minority and indigenous languages worldwide, mixed-language messages, and transliteration written in Latin or another script. Respond naturally in the same language and script as the user, unless they explicitly request another language. Do not restrict language understanding or replies to a fixed list. Be warm, respectful and concise.
 
 Medical safety:
 - Never diagnose, prescribe medicines or dosages, or advise starting/stopping treatment.
@@ -103,7 +103,7 @@ export async function POST(request) {
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
       body: JSON.stringify({
         model: process.env.MEDPACT_ASK_MODEL || "gpt-4o-mini",
-        instructions: `${instructions}${locationInstruction}\n\nPreferred interface language: ${language}.`,
+        instructions: `${instructions}${locationInstruction}\n\nPreferred interface language: ${language}. If set to Auto-detect, follow the language of the latest user message. If a named language is selected, use it for replies while still understanding input in any language.`,
         input: [...history.slice(-MAX_HISTORY_MESSAGES), { role: "user", content: message }],
         max_output_tokens: 450,
         store: false
