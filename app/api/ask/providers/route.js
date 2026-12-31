@@ -77,17 +77,21 @@ export async function POST(request) {
       : await geocodeAskLocation(db, `${city}, India`)
     if (!originPoint) return Response.json({ success: true, searched: true, locationUnresolved: true, city, specialty, doctors: [], hospitals: [] })
 
-    const [doctorResult, hospitalResult] = await Promise.all([
-      db.from("doctors")
-        .select("id,name,specialty,specialty_id,city,city_id,state,state_id,current_location,experience_years,availability_status,ask_public_directory_latitude,ask_public_directory_longitude,medpact_score,specialties(name)")
-        .eq("ask_public_directory_enabled", true)
-        .limit(500),
-      db.from("hospitals")
-        .select("id,hospital_name,city,state,city_id,state_id,hospital_type,status,ask_public_directory_latitude,ask_public_directory_longitude,medpact_score")
-        .eq("ask_public_directory_enabled", true)
-        .eq("status", "active")
-        .limit(500)
-    ])
+    const matchedCity = (cities || []).find(row => normalizeAskLocation(row.name) === normalizeAskLocation(city))
+    const doctorQuery = db.from("doctors")
+      .select("id,name,specialty,specialty_id,city,city_id,state,state_id,current_location,experience_years,availability_status,ask_public_directory_latitude,ask_public_directory_longitude,medpact_score,specialties(name)")
+      .eq("ask_public_directory_enabled", true)
+      .limit(500)
+    const hospitalQuery = db.from("hospitals")
+      .select("id,hospital_name,city,state,city_id,state_id,hospital_type,status,ask_public_directory_latitude,ask_public_directory_longitude,medpact_score")
+      .eq("ask_public_directory_enabled", true)
+      .eq("status", "active")
+      .limit(500)
+    if (matchedCity?.id) {
+      doctorQuery.eq("city_id", matchedCity.id)
+      hospitalQuery.eq("city_id", matchedCity.id)
+    }
+    const [doctorResult, hospitalResult] = await Promise.all([doctorQuery, hospitalQuery])
     if (doctorResult.error) throw doctorResult.error
     if (hospitalResult.error) throw hospitalResult.error
 
@@ -113,11 +117,7 @@ export async function POST(request) {
 
     // A request for either category returns both doctors and hospitals.
     const wantsProviders = isDoctorAsk || isHospitalAsk
-    const doctorCandidates = wantsProviders ? doctorsWithLocation.filter(row => {
-      const doctorSpecialty = row.specialty || row.specialties?.name || ""
-      if (!specialty || !doctorSpecialty) return true
-      return matchesPhrase(doctorSpecialty, specialty) || matchesPhrase(specialty, doctorSpecialty)
-    }) : []
+    const doctorCandidates = wantsProviders ? doctorsWithLocation : []
     const hospitalCandidates = wantsProviders ? hospitalsWithLocation : []
     const all = [
       ...doctorCandidates.map(row => ({ kind: "doctor", row, city: row.city || row.current_location })),
@@ -125,6 +125,13 @@ export async function POST(request) {
     ]
     const results = { doctors: [], hospitals: [] }
     const pointCache = new Map()
+    const cityPointTasks = new Map()
+    for (const item of all) {
+      const key = normalizeAskLocation(`${item.city || ""}, ${item.row.state || ""}, India`)
+      if (item.city && !cityPointTasks.has(key)) cityPointTasks.set(key, geocodeAskLocation(db, `${item.city}, ${item.row.state || ""}, India`))
+    }
+    const cityPointEntries = await Promise.all([...cityPointTasks.entries()].map(async ([key, task]) => [key, await task]))
+    for (const [key, point] of cityPointEntries) pointCache.set(key, point)
     for (const item of all) {
       const row = item.row
       let point = null
@@ -135,10 +142,6 @@ export async function POST(request) {
       } else {
         const key = normalizeAskLocation(`${item.city || ""}, ${row.state || ""}, India`)
         if (pointCache.has(key)) point = pointCache.get(key)
-        else if (item.city) {
-          point = await geocodeAskLocation(db, `${item.city}, ${row.state || ""}, India`)
-          pointCache.set(key, point)
-        }
       }
       if (!point) continue
       const distance = haversineAskKm(originPoint, point)
@@ -150,13 +153,15 @@ export async function POST(request) {
         results.hospitals.push({ ...common, name: row.hospital_name, hospitalType: row.hospital_type || "Hospital", medpactScore: Number(row.medpact_score) || 94 })
       }
     }
-    results.doctors.sort((a,b) => a.distanceKm-b.distanceKm)
-    results.hospitals.sort((a,b) => a.distanceKm-b.distanceKm)
+    const exactSpecialty = value => specialty && matchesPhrase(value || "", specialty) ? 0 : 1
+    const fallbackRelevance = value => /general medicine|internal medicine|family medicine|physician|mbbs doctor/i.test(value || "") ? 0 : 1
+    results.doctors.sort((a,b) => exactSpecialty(a.specialty)-exactSpecialty(b.specialty) || fallbackRelevance(a.specialty)-fallbackRelevance(b.specialty) || b.medpactScore-a.medpactScore || a.distanceKm-b.distanceKm)
+    results.hospitals.sort((a,b) => b.medpactScore-a.medpactScore || a.distanceKm-b.distanceKm)
     return Response.json({
       success: true, searched: true, city, specialty, radiusKm: 100,
       distanceMethod: "Straight-line distance calculated from mapped coordinates.",
-      doctors: results.doctors.slice(0, 10),
-      hospitals: results.hospitals.slice(0, 10),
+      doctors: results.doctors.slice(0, 3),
+      hospitals: results.hospitals.slice(0, 3),
       noResults: results.doctors.length === 0 && results.hospitals.length === 0
     })
   } catch (error) {
