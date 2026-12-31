@@ -152,6 +152,17 @@ export default function AskChatPage() {
     const clean = value.trim()
     if (!clean || isLoading || !sessionId) return
     setSendError("")
+    const conversationText = [...messages.map(item => item.text), clean].join(" ")
+    const explicitProviderRequest = /\\b(doctor|doctors|hospital|hospitals|specialist|specialists|clinic|clinics|surgeon|surgery|physician|who can treat me|who should i consult)\\b/i.test(conversationText)
+    if (explicitProviderRequest) {
+      const nextMessages = [...messages, { role: "user", text: clean }]
+      setMessages(nextMessages)
+      window.sessionStorage.setItem("medpact_ask_messages", JSON.stringify(nextMessages))
+      setQuestion("")
+      setShowHandoff(false)
+      await searchProviders(conversationText, detectedLocation || undefined)
+      return
+    }
     setIsLoading(true)
     try {
       const currentSession = session || (await getSupabaseBrowserClient().auth.getSession()).data.session
@@ -185,13 +196,6 @@ export default function AskChatPage() {
       setQuestion("")
       setProviderResults(null)
       setShowHandoff(false)
-      // Include the full conversation so a short city reply retains the care need
-      // and specialty already discussed with Medpact Ask.
-      const conversationText = [...messages.map(item => item.text), clean].join(" ")
-      const explicitProviderRequest = /\b(doctor|doctors|hospital|hospitals|specialist|specialists|clinic|clinics|surgeon|surgery|physician)\b/i.test(conversationText) && !/\b(don.t|do not|not looking for|no need)\b/i.test(clean)
-      if (explicitProviderRequest) {
-        await searchProviders(conversationText, detectedLocation || undefined)
-      }
     } catch (error) {
       setSendError(error.message || "Something went wrong. Please try again.")
     } finally {
@@ -235,12 +239,8 @@ export default function AskChatPage() {
         setProviderResults(null)
         setNeedsLocation(false)
         setProviderLoading(false)
-        const prompt = "Your location has been detected."
-        setMessages(current => {
-          const next = [...current, { role: "assistant", text: prompt }]
-          window.sessionStorage.setItem("medpact_ask_messages", JSON.stringify(next))
-          return next
-        })
+        const context = messages.map(item => item.text).join(" ")
+        if (context) searchProviders(context, coords)
       },
       () => {
         setProviderLoading(false)
