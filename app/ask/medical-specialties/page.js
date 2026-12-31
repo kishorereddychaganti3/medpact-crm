@@ -10,6 +10,21 @@ export const metadata = {
   robots:{index:true,follow:true}
 }
 
+const specialtyNames = ["General Medicine","Family Medicine","Pediatrics","Geriatrics","Cardiology","Cardiothoracic Surgery","Vascular Surgery","Neurology","Neurosurgery","Psychiatry","Clinical Psychology","Orthopedics","Rheumatology","Physical Medicine & Rehabilitation","Dermatology","Ophthalmology","Otolaryngology (ENT)","Audiology","Endocrinology","Diabetology","Gastroenterology","Hepatology","Nephrology","Urology","Obstetrics & Gynecology","Reproductive Medicine","Pulmonology / Respiratory Medicine","Critical Care Medicine","Medical Oncology","Surgical Oncology","Radiation Oncology","Hematology","Clinical Immunology & Rheumatology","Infectious Diseases","Emergency Medicine","Anesthesiology","Pain Medicine","Palliative Medicine","Radiology / Radiodiagnosis","Pathology","Nuclear Medicine","General Surgery","Plastic & Reconstructive Surgery","Pediatric Surgery","Neonatology","Pediatric Cardiology","Pediatric Neurology","Dental & Maxillofacial Surgery","Public Health & Community Medicine"]
+
+function StructuredData() {
+  const data = {
+    "@context":"https://schema.org",
+    "@type":"CollectionPage",
+    name:"Medical Specialties Directory | Medpact Ask",
+    description:"Explore medical specialties and areas of care.",
+    url:site+"/medical-specialties",
+    isPartOf:{"@type":"WebSite","name":"Medpact Ask","url":site},
+    mainEntity:{"@type":"ItemList","name":"Medical specialties","numberOfItems":specialtyNames.length,"itemListElement":specialtyNames.map((name,i)=>({"@type":"ListItem",position:i+1,name}))}
+  }
+  return <script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify(data)}} />
+}
+
 export default function MedicalSpecialtiesPage() {
-  return <MedicalSpecialtiesPageClient />
+  return <><StructuredData /><MedicalSpecialtiesPageClient /></>
 }
