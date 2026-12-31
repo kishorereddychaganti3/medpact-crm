@@ -237,6 +237,9 @@ export default function AddDoctor() {
           onChange={(e) => setExperience(e.target.value)}
           style={inputStyle}
         />
+        <small style={{ display: "block", marginTop: "5px", color: "#64748b" }}>
+          Experience automatically increases by 1 year every April 1.
+        </small>
       </div>
 
       <div style={fieldStyle}>
