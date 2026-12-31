@@ -8,7 +8,7 @@ export default function MedicalSpecialtiesPageClient() {
     <main className="specialties-page">
       <header className="specialties-header">
         <Link href="/" className="specialties-brand" aria-label="Medpact Ask home"><img src="/medpact-recruitment-logo.png" alt="Medpact Healthcare" width="220" height="72"/></Link>
-        <nav aria-label="Main navigation"><Link href="/" className="home-tab">Home</Link></nav>
+        <nav aria-label="Main navigation"><Link href="/" className="home-tab" style={{display:"inline-flex",alignItems:"center",justifyContent:"center",minWidth:"86px",padding:"12px 24px",border:"1px solid #5af5ed",borderRadius:"999px",background:"linear-gradient(115deg,#087f8b 0%,#0871a1 100%)",color:"#ffffff",WebkitTextFillColor:"#ffffff",textDecoration:"none",fontSize:"13px",fontWeight:800,lineHeight:1.2,boxShadow:"0 0 0 3px rgba(30,224,222,.12),0 7px 24px rgba(0,205,220,.25)"}}>Home</Link></nav>
       </header>
       <section className="specialties-hero">
         <div className="hero-glow" />
