@@ -134,10 +134,12 @@ export async function POST(request) {
     if (specialtyError) throw specialtyError
 
     const cityAliases = { "గుంటూరు": "Guntur", "गुंटूर": "Guntur", "విజయవాడ": "Vijayawada", "विजयवाड़ा": "Vijayawada", "హైదరాబాద్": "Hyderabad", "हैदराबाद": "Hyderabad", "చెన్నై": "Chennai", "चेन्नई": "Chennai", "బెంగళూరు": "Bengaluru", "बेंगलुरु": "Bengaluru", "ఢిల్లీ": "Delhi", "दिल्ली": "Delhi" }
-    const city = [...(cities || [])].map(row => row.name).filter(name => matchesPhrase(text, name)).sort((a,b) => b.length-a.length)[0] || Object.entries(cityAliases).find(([alias]) => normalizeAskLocation(text).includes(normalizeAskLocation(alias)))?.[1] || ""
-    const specialty = inferSpecialty(text, specialties)
-    const isHospitalAsk = /\b(hospital|hospitals|cardiac hospital|maternity hospital|emergency hospital)\b|ఆసుపత్రి|హాస్పిటల్|अस्पताल/i.test(text)
-    const isDoctorAsk = /\b(doctor|doctors|specialist|specialists|cardiologist|orthopedic|orthopaedic|gynecologist|gynaecologist|neurologist|surgeon|physician)\b|డాక్టర్|వైద్యుడు|డాక్టర్లు|डॉक्टर|चिकित्सक/i.test(text)
+    const interpreted = await interpretProviderRequest(text, cities, specialties)
+    const city = interpreted?.city || [...(cities || [])].map(row => row.name).filter(name => matchesPhrase(text, name)).sort((a,b) => b.length-a.length)[0] || Object.entries(cityAliases).find(([alias]) => normalizeAskLocation(text).includes(normalizeAskLocation(alias)))?.[1] || ""
+    const specialty = interpreted?.specialty || inferSpecialty(text, specialties)
+    const isHospitalAsk = interpreted ? interpreted.wantsHospitals : /\b(hospital|hospitals|cardiac hospital|maternity hospital|emergency hospital)\b|ఆసుపత్రి|హాస్పిటల్|अस्पताल/i.test(text)
+    const isDoctorAsk = interpreted ? interpreted.wantsDoctors : /\b(doctor|doctors|specialist|specialists|cardiologist|orthopedic|orthopaedic|gynecologist|gynaecologist|neurologist|surgeon|physician)\b|డాక్టర్|వైద్యుడు|డాక్టర్లు|डॉक्टर|चिकित्सक/i.test(text)
+    if (!isDoctorAsk && !isHospitalAsk && !interpreted?.wantsProviders) return Response.json({ success: true, searched: false, doctors: [], hospitals: [] })
     if (!city && !(Number.isFinite(body.latitude) && Number.isFinite(body.longitude))) {
       return Response.json({ success: true, searched: true, needsLocation: true, specialty, doctors: [], hospitals: [] })
     }
