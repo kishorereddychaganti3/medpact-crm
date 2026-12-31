@@ -58,7 +58,7 @@ export async function POST(request) {
   try {
     const db = getAskAdminSupabase()
     const [{ data: cities, error: cityError }, { data: specialties, error: specialtyError }] = await Promise.all([
-      db.from("cities").select("name").order("name"),
+      db.from("cities").select("id,name").order("name"),
       db.from("specialties").select("name").order("name")
     ])
     if (cityError) throw cityError
