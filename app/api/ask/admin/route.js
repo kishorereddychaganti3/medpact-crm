@@ -1,4 +1,5 @@
-import { getAdminCookieName, getAdminSupabase, verifyAdminToken } from "../../../../lib/medpact-admin"\nimport { geocodeAskLocation } from "../../../../lib/ask-server"
+import { getAdminCookieName, getAdminSupabase, verifyAdminToken } from "../../../../lib/medpact-admin"
+import { geocodeAskLocation } from "../../../../lib/ask-server"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
