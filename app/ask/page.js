@@ -184,7 +184,7 @@ export default function AskHomePage() {
         .brand-logo{display:block;width:220px;height:72px;max-height:72px;object-fit:contain;object-position:left center;filter:drop-shadow(0 0 10px rgba(0,220,237,.18));mix-blend-mode:screen}
         .footer-brand .brand-logo{width:166px;max-height:62px}
         .desktop-nav{display:flex;align-items:center;gap:clamp(16px,2.2vw,34px)}
-        .desktop-nav a,.desktop-nav a:visited{font-size:12px;color:#d5e9f0!important;text-decoration:none;transition:color .2s;white-space:nowrap}
+        .desktop-nav a,.desktop-nav a:visited{display:inline-flex;align-items:center;font-family:inherit;font-size:13px!important;font-weight:600;line-height:1.25;color:#d5e9f0!important;text-decoration:none;transition:color .2s;white-space:nowrap}
         .desktop-nav a:hover{color:#a4f1dc}
         .header-cta{font-size:11px;font-weight:750;text-decoration:none;color:#071e25!important;background:#a1ead7;border-radius:5px;padding:13px 17px;white-space:nowrap;box-shadow:0 7px 24px rgba(106,221,190,.12)}
         .header-cta span{margin-left:12px;font-size:15px}
