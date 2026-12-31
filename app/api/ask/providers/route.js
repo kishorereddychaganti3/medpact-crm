@@ -10,6 +10,31 @@ const schema = z.object({
   longitude: z.number().min(-180).max(180).optional()
 }).strict()
 
+function inferSpecialty(text, specialties) {
+  const synonyms = [
+    ["orthoped", ["orthopaedics", "orthopedic", "orthopaedic", "orthopaedic surgery"]],
+    ["cardio", ["cardiology", "cardiologist", "cardiac"]],
+    ["gyne", ["gynecology", "gynaecology", "obstetrics and gynecology", "obstetrician"]],
+    ["neuro", ["neurology", "neurologist"]],
+    ["pediatric", ["paediatrics", "pediatrics", "pediatrician"]],
+    ["dermat", ["dermatology", "dermatologist"]],
+    ["ophthalm", ["ophthalmology", "ophthalmologist", "eye specialist"]],
+    ["urolog", ["urology", "urologist"]],
+    ["psychiatr", ["psychiatry", "psychiatrist"]],
+    ["oncolog", ["oncology", "oncologist"]],
+    ["ent", ["otorhinolaryngology", "ent specialist"]],
+    ["general surgery", ["general surgery", "surgeon"]],
+    ["internal medicine", ["internal medicine", "physician"]]
+  ]
+  const normalized = normalizeAskLocation(text)
+  const matched = synonyms.find(([, terms]) => terms.some(term => normalized.includes(normalizeAskLocation(term))))
+  if (matched) {
+    const term = matched[1].map(normalizeAskLocation)
+    return (specialties || []).find(row => term.some(value => normalizeAskLocation(row.name).includes(value) || value.includes(normalizeAskLocation(row.name))))?.name || matched[1][0]
+  }
+  return [...(specialties || [])].map(row => row.name).filter(name => matchesPhrase(text, name)).sort((a,b) => b.length-a.length)[0] || ""
+}
+
 function matchesPhrase(text, value) {
   const a = normalizeAskLocation(text)
   const b = normalizeAskLocation(value)
@@ -40,7 +65,7 @@ export async function POST(request) {
     if (specialtyError) throw specialtyError
 
     const city = [...(cities || [])].map(row => row.name).filter(name => matchesPhrase(text, name)).sort((a,b) => b.length-a.length)[0] || ""
-    const specialty = [...(specialties || [])].map(row => row.name).filter(name => matchesPhrase(text, name)).sort((a,b) => b.length-a.length)[0] || ""
+    const specialty = inferSpecialty(text, specialties)
     const isHospitalAsk = /\b(hospital|hospitals|cardiac hospital|maternity hospital|emergency hospital)\b/i.test(text)
     const isDoctorAsk = /\b(doctor|doctors|specialist|specialists|cardiologist|orthopedic|orthopaedic|gynecologist|gynaecologist|neurologist|surgeon|physician)\b/i.test(text)
     if (!city && !(Number.isFinite(body.latitude) && Number.isFinite(body.longitude))) {
@@ -54,7 +79,7 @@ export async function POST(request) {
 
     const [doctorResult, hospitalResult] = await Promise.all([
       db.from("doctors")
-        .select("id,name,specialty,city,state,current_location,experience_years,availability_status,ask_public_directory_latitude,ask_public_directory_longitude")
+        .select("id,name,specialty,city,state,current_location,experience_years,availability_status,ask_public_directory_latitude,ask_public_directory_longitude,specialties(name)")
         .eq("ask_public_directory_enabled", true)
         .limit(500),
       db.from("hospitals")
@@ -66,7 +91,7 @@ export async function POST(request) {
     if (doctorResult.error) throw doctorResult.error
     if (hospitalResult.error) throw hospitalResult.error
 
-    const doctorCandidates = isDoctorAsk ? (doctorResult.data || []).filter(row => !specialty || matchesPhrase(row.specialty, specialty) || matchesPhrase(specialty, row.specialty)) : []
+    const doctorCandidates = isDoctorAsk ? (doctorResult.data || []).filter(row => !specialty || matchesPhrase(row.specialty || row.specialties?.name, specialty) || matchesPhrase(specialty, row.specialty || row.specialties?.name)) : []
     const hospitalCandidates = isHospitalAsk ? (hospitalResult.data || []) : []
     const all = [
       ...doctorCandidates.map(row => ({ kind: "doctor", row, city: row.city || row.current_location })),
@@ -94,7 +119,7 @@ export async function POST(request) {
       if (distance > 100) continue
       const common = { id: row.id, city: item.city || "", state: row.state || "", distanceKm: Math.round(distance * 10) / 10 }
       if (item.kind === "doctor") {
-        results.doctors.push({ ...common, name: row.name, specialty: row.specialty || specialty || "Medical specialist", experienceYears: row.experience_years })
+        results.doctors.push({ ...common, name: row.name, specialty: row.specialty || row.specialties?.name || specialty || "Medical specialist", experienceYears: row.experience_years })
       } else {
         results.hospitals.push({ ...common, name: row.hospital_name, hospitalType: row.hospital_type || "Hospital" })
       }
