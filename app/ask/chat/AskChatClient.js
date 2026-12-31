@@ -63,6 +63,12 @@ export default function AskChatPage() {
 
   useEffect(() => {
     setSessionId(createSessionId())
+    try {
+      const savedMessages = JSON.parse(window.sessionStorage.getItem("medpact_ask_messages") || "[]")
+      if (Array.isArray(savedMessages)) setMessages(savedMessages)
+    } catch {
+      window.sessionStorage.removeItem("medpact_ask_messages")
+    }
     const params = new URLSearchParams(window.location.search)
     const part = params.get("part")
     const specialty = params.get("specialty")
@@ -101,6 +107,8 @@ export default function AskChatPage() {
 
   const startNewConversation = useCallback(() => {
     setMessages([])
+    window.sessionStorage.removeItem("medpact_ask_messages")
+    window.sessionStorage.removeItem("medpact_ask_pending_message")
     setQuestion("")
     setProviderResults(null)
     setNeedsLocation(false)
@@ -158,13 +166,16 @@ export default function AskChatPage() {
       const data = await response.json()
       if (response.status === 401 && data.code === "AUTH_REQUIRED") {
         window.sessionStorage.setItem("medpact_ask_pending_message", clean)
+        window.sessionStorage.setItem("medpact_ask_messages", JSON.stringify(messages))
         setQuestion("")
         setLoginError("")
         setShowLogin(true)
         return
       }
       if (!response.ok) throw new Error(data.error || "Unable to send your message.")
-      const nextMessages = [...messages, { role: "user", text: clean }, { role: "assistant", text: data.reply }]\n      setMessages(nextMessages)\n      window.sessionStorage.setItem("medpact_ask_messages", JSON.stringify(nextMessages))
+      const nextMessages = [...messages, { role: "user", text: clean }, { role: "assistant", text: data.reply }]
+      setMessages(nextMessages)
+      window.sessionStorage.setItem("medpact_ask_messages", JSON.stringify(nextMessages))
       setQuestion("")
       setProviderResults(null)
       setShowHandoff(false)
