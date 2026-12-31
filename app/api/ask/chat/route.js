@@ -15,6 +15,7 @@ const requestSchema = z.object({
   message: z.string().trim().min(1).max(MAX_MESSAGE_LENGTH),
   sessionId: z.string().uuid(),
   language: z.enum(["English", "తెలుగు", "हिन्दी"]).optional().default("English"),
+  locationDetected: z.boolean().optional().default(false),
   history: z.array(z.object({
     role: z.enum(["user", "assistant"]),
     content: z.string().trim().min(1).max(MAX_MESSAGE_LENGTH),
@@ -93,13 +94,16 @@ export async function POST(request) {
 
     const apiKey = process.env.OPENAI_API_KEY
     if (!apiKey) return jsonResponse({ error: "The Medpact Ask service is temporarily unavailable. Please try again later." }, 503)
-    const { message, language, history } = parsed.data
+    const { message, language, history, locationDetected } = parsed.data
+    const locationInstruction = locationDetected
+      ? " The user's current location has already been detected. Never ask them to provide their city or location again in this conversation."
+      : ""
     const upstream = await fetch("https://api.openai.com/v1/responses", {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
       body: JSON.stringify({
         model: process.env.MEDPACT_ASK_MODEL || "gpt-4o-mini",
-        instructions: `${instructions}\n\nPreferred interface language: ${language}.`,
+        instructions: `${instructions}${locationInstruction}\n\nPreferred interface language: ${language}.`,
         input: [...history.slice(-MAX_HISTORY_MESSAGES), { role: "user", content: message }],
         max_output_tokens: 450,
         store: false
