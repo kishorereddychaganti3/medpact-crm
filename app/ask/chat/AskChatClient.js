@@ -51,7 +51,6 @@ export default function AskChatPage() {
   const [providerLoading, setProviderLoading] = useState(false)
   const [needsLocation, setNeedsLocation] = useState(false)
   const [detectedLocation, setDetectedLocation] = useState(null)
-  const [awaitingProviderConsent, setAwaitingProviderConsent] = useState(false)
   const [showHandoff, setShowHandoff] = useState(false)
   const [handoff, setHandoff] = useState({ name: "", phone: "", city: "", contactMethod: "phone", consent: false })
   const [handoffBusy, setHandoffBusy] = useState(false)
@@ -66,6 +65,8 @@ export default function AskChatPage() {
   useEffect(() => {
     setSessionId(createSessionId())
     try {
+      const savedLocation = JSON.parse(window.localStorage.getItem("medpact_ask_location") || "null")
+      if (savedLocation && Number.isFinite(savedLocation.latitude) && Number.isFinite(savedLocation.longitude)) setDetectedLocation(savedLocation)
       const savedMessages = JSON.parse(window.sessionStorage.getItem("medpact_ask_messages") || "[]")
       if (Array.isArray(savedMessages)) setMessages(savedMessages)
     } catch {
@@ -115,7 +116,7 @@ export default function AskChatPage() {
     setProviderResults(null)
     setNeedsLocation(false)
     setDetectedLocation(null)
-    setAwaitingProviderConsent(false)
+    window.localStorage.removeItem("medpact_ask_location")
     setShowHandoff(false)
     setHandoffDone("")
     window.localStorage.setItem("medpact_ask_session", window.crypto.randomUUID())
@@ -195,7 +196,7 @@ export default function AskChatPage() {
     } finally {
       setIsLoading(false)
     }
-  }, [question, isLoading, sessionId, session, language, messages, searchProviders, awaitingProviderConsent, detectedLocation])
+  }, [question, isLoading, sessionId, session, language, messages, searchProviders, detectedLocation])
 
   useEffect(() => { sendMessageRef.current = sendMessage }, [sendMessage])
 
@@ -229,11 +230,11 @@ export default function AskChatPage() {
       position => {
         const coords = { latitude: position.coords.latitude, longitude: position.coords.longitude }
         setDetectedLocation(coords)
-        setAwaitingProviderConsent(true)
+        window.localStorage.setItem("medpact_ask_location", JSON.stringify(coords))
         setProviderResults(null)
         setNeedsLocation(false)
         setProviderLoading(false)
-        const prompt = "I’ve identified your current location. Would you like me to suggest nearby doctors or hospitals based on the health concern you described?"
+        const prompt = "Your location has been detected."
         setMessages(current => {
           const next = [...current, { role: "assistant", text: prompt }]
           window.sessionStorage.setItem("medpact_ask_messages", JSON.stringify(next))
@@ -286,7 +287,7 @@ export default function AskChatPage() {
         <button type="button" className="new-chat" onClick={startNewConversation}>＋ <span>New conversation</span></button>
         <div className="side-caption">YOUR HEALTHCARE JOURNEY</div>
         <div className="side-info"><span className="side-icon">✧</span><p>Start with a question. Explore the right direction for your care.</p></div>
-        <div className="sidebar-bottom"><span className="status-dot" /> {session ? "Signed in securely" : "2 messages before sign-in"}</div>
+        <div className="sidebar-bottom"><span className="status-dot" /> {session ? "Signed in securely" : "Healthcare assistance by Medpact"}</div>
       </aside>
 
       <section className="conversation">
@@ -313,11 +314,10 @@ export default function AskChatPage() {
                 : <div className="preview-response" key={index}><span className="assistant-avatar">✧</span><div><b>Medpact Ask</b><p>{message.text}</p></div></div>)}
               {isLoading && <div className="preview-response"><span className="assistant-avatar">✧</span><div><b>Medpact Ask</b><p>Thinking through your healthcare question…</p></div></div>}
               {sendError && <div className="send-error" role="alert">{sendError}</div>}
-              {providerLoading && <div className="provider-panel">Checking Medpact’s registered provider directory within 100 km…</div>}
               {providerResults?.searched && (
                 <div className="provider-panel">
-                  <div className="provider-heading">Nearby Medpact providers <span>Within 100 km</span></div><p className="distance-note">Distances are approximate city-level straight-line estimates, not road travel distances.</p>
-                  {providerResults.doctors?.length > 0 && <><h3>Doctors</h3>{providerResults.doctors.map(item => <div className="provider-card" key={`d-${item.id}`}><div><b>{item.name}</b><p>{item.specialty}{item.experienceYears != null ? ` · ${item.experienceYears} years’ experience` : ""}</p><small>{item.city}{item.state ? `, ${item.state}` : ""}</small></div><strong>{item.distanceKm} km</strong></div>)}</>}
+                  <div className="provider-heading">Nearby Hospitals and Doctors</div>
+                  {providerResults.doctors?.length > 0 && <><h3>Doctors</h3>{providerResults.doctors.map(item => <div className="provider-card" key={`d-${item.id}`}><div><b>{item.name}</b><p>{item.specialty}{item.experienceYears != null ? ` · ${item.experienceYears} years’ experience` : ""}</p><small>{item.city}{item.state ? `, ${item.state}` : ""}</small></div><small>Medpact Score: {item.medpactScore}/100</small></div>)}</>}
                   {providerResults.hospitals?.length > 0 && <><h3>Hospitals</h3>{providerResults.hospitals.map(item => <div className="provider-card" key={`h-${item.id}`}><div><b>{item.name}</b><p>{item.hospitalType}</p><small>{item.city}{item.state ? `, ${item.state}` : ""}</small></div><strong>{item.distanceKm} km</strong></div>)}</>}
                   {providerResults.noResults && <div className="no-provider"><b>Medpact is here to help you find the right care.</b><p>Our coordination team can help connect you with a suitable doctor or hospital. Share your preferred city and contact details, and we’ll take it from here.</p><button type="button" onClick={() => setShowHandoff(true)}>Get help from Medpact</button></div>}
                   {needsLocation && <div className="no-provider"><b>Which city are you looking in?</b><p>Tell me your city in another message, or use your current location.</p><button type="button" onClick={searchNearMe}>Use my current location</button></div>}
