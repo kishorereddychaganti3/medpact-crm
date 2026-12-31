@@ -1,4 +1,4 @@
-import { getAdminCookieName, getAdminSupabase, verifyAdminToken } from "../../../../lib/medpact-admin"
+import { getAdminCookieName, getAdminSupabase, verifyAdminToken } from "../../../../lib/medpact-admin"\nimport { geocodeAskLocation } from "../../../../lib/ask-server"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
@@ -33,7 +33,16 @@ export async function PATCH(request) {
       const id = Number(body.id)
       if (!Number.isInteger(id) || id <= 0 || typeof body.enabled !== "boolean") return Response.json({ error: "Invalid provider update." }, { status: 400 })
       const table = body.type === "doctor" ? "doctors" : "hospitals"
-      const payload = { ask_public_directory_enabled: body.enabled, ask_public_directory_approved_at: body.enabled ? new Date().toISOString() : null }
+      const { data: provider, error: lookupError } = await db.from(table).select("city,current_location,state").eq("id", id).single()
+      if (lookupError) throw lookupError
+      const city = provider.city || provider.current_location || ""
+      const point = body.enabled && city ? await geocodeAskLocation(db, `${city}, ${provider.state || ""}, India`) : null
+      const payload = {
+        ask_public_directory_enabled: body.enabled,
+        ask_public_directory_approved_at: body.enabled ? new Date().toISOString() : null,
+        ask_public_directory_latitude: point?.latitude ?? null,
+        ask_public_directory_longitude: point?.longitude ?? null
+      }
       const { error } = await db.from(table).update(payload).eq("id", id)
       if (error) throw error
       return Response.json({ success: true })
