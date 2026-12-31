@@ -211,7 +211,12 @@ export default function AskChatPage() {
       })
       if (error) throw error
     } catch (error) {
-      setLoginError(error.message || "Google sign-in could not be started. Please try again.")
+      const message = String(error?.message || "")
+      if (/unsupported provider|provider is not enabled/i.test(message)) {
+        setLoginError("Google sign-in is not enabled in Medpact Ask yet. Please contact the Medpact administrator.")
+      } else {
+        setLoginError("Google sign-in could not be started. Please try again.")
+      }
     }
   }
 
@@ -355,7 +360,7 @@ export default function AskChatPage() {
           <div className="login-mark">✧</div>
           <div className="welcome-kicker">CONTINUE YOUR HEALTHCARE JOURNEY</div>
           <h2 id="login-title">A quick sign-in to continue</h2>
-          <p>You’ve used your two free messages. Sign in securely with Google to continue your conversation with Medpact Ask.</p>
+          <p>Sign in securely with Google to continue your conversation with Medpact Ask.</p>
           <button type="button" className="google-button" onClick={signInWithGoogle}><span className="google-g">G</span> Continue with Google</button>
           {loginError && <p className="login-error" role="alert">{loginError}</p>}
           <small>We only use your sign-in to keep your conversation secure.</small>
