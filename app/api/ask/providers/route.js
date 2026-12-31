@@ -16,7 +16,7 @@ function inferSpecialty(text, specialties) {
   const pathways = [
     ["General Surgery", ["gall bladder", "gallbladder", "gall stones", "gallstones", "cholecystectomy", "पित्त की थैली", "पित्त की पथरी", "गॉलब्लैडर", "గాల్ బ్లాడర్", "పిత్తాశయం", "పిత్తాశయంలో రాళ్లు", "appendix", "appendicitis", "hernia", "piles", "hemorrhoids", "fistula", "fissure", "lipoma removal", "cyst removal", "abscess surgery", "intestinal obstruction"]],
     ["Surgical Gastroenterology", ["liver surgery", "pancreas surgery", "pancreatic surgery", "stomach cancer surgery", "intestinal surgery", "colon surgery", "rectal cancer surgery", "gi cancer surgery"]],
-    ["Medical Gastroenterology", ["acid reflux", "gerd", "ulcer", "gastritis", "indigestion", "ibd", "crohn", "ulcerative colitis", "jaundice", "पीलिया", "फैटी लिवर", "కామెర్లు", "కాలేయ సమస్య", "fatty liver", "hepatitis", "liver disease", "pancreatitis"]],
+    ["Medical Gastroenterology", ["pancreatic", "pancreas", "pancreatic doctor", "pancreatic disease", "acid reflux", "gerd", "ulcer", "gastritis", "indigestion", "ibd", "crohn", "ulcerative colitis", "jaundice", "पीलिया", "फैटी लिवर", "కామెర్లు", "కాలేయ సమస్య", "fatty liver", "hepatitis", "liver disease", "pancreatitis"]],
     ["Gastroenterology", ["stomach pain", "abdominal pain", "digestive problem", "digestive issues", "bowel problem", "constipation", "diarrhea", "loose motions", "vomiting"]],
     ["Cardiology", ["heart pain", "chest pain", "heart attack", "heart disease", "palpitations", "सीने में दर्द", "दिल में दर्द", "గుండె నొప్పి", "ఛాతి నొప్పి", "irregular heartbeat", "high blood pressure", "hypertension", "cardiac"]],
     ["Interventional Cardiologist", ["angioplasty", "stent", "coronary intervention"]],
@@ -138,8 +138,10 @@ export async function POST(request) {
     const interpreted = await interpretProviderRequest(text, cities, specialties)
     const city = interpreted?.city || [...(cities || [])].map(row => row.name).filter(name => matchesPhrase(text, name)).sort((a,b) => b.length-a.length)[0] || Object.entries(cityAliases).find(([alias]) => normalizeAskLocation(text).includes(normalizeAskLocation(alias)))?.[1] || ""
     const specialty = interpreted?.specialty || inferSpecialty(text, specialties)
-    const isHospitalAsk = interpreted ? interpreted.wantsHospitals : /\b(hospital|hospitals|cardiac hospital|maternity hospital|emergency hospital)\b|ఆసుపత్రి|హాస్పిటల్|अस्पताल/i.test(text)
-    const isDoctorAsk = interpreted ? interpreted.wantsDoctors : /\b(doctor|doctors|specialist|specialists|cardiologist|orthopedic|orthopaedic|gynecologist|gynaecologist|neurologist|surgeon|physician)\b|డాక్టర్|వైద్యుడు|డాక్టర్లు|डॉक्टर|चिकित्सक/i.test(text)
+    const regexHospitalAsk = /\b(hospital|hospitals|cardiac hospital|maternity hospital|emergency hospital)\b|ఆసుపత్రి|హాస్పిటల్|अस्पताल/i.test(text)
+    const regexDoctorAsk = /\b(doctor|doctors|specialist|specialists|cardiologist|orthopedic|orthopaedic|gynecologist|gynaecologist|neurologist|surgeon|physician)\b|డాక్టర్|వైద్యుడు|డాక్టర్లు|डॉक्टर|चिकित्सक/i.test(text)
+    const isHospitalAsk = Boolean(interpreted?.wantsHospitals || regexHospitalAsk)
+    const isDoctorAsk = Boolean(interpreted?.wantsDoctors || regexDoctorAsk)
     if (!isDoctorAsk && !isHospitalAsk && !interpreted?.wantsProviders) return Response.json({ success: true, searched: false, doctors: [], hospitals: [] })
     if (!city && !(Number.isFinite(body.latitude) && Number.isFinite(body.longitude))) {
       return Response.json({ success: true, searched: true, needsLocation: true, specialty, doctors: [], hospitals: [] })
