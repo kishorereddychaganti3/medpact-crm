@@ -14,26 +14,26 @@ function inferSpecialty(text, specialties) {
   // Patient language -> the exact specialty labels used in Medpact's database.
   // Keep specific clinical pathways ahead of broad/general matches.
   const pathways = [
-    ["General Surgery", ["gall bladder", "gallbladder", "gall stones", "gallstones", "cholecystectomy", "appendix", "appendicitis", "hernia", "piles", "hemorrhoids", "fistula", "fissure", "lipoma removal", "cyst removal", "abscess surgery", "intestinal obstruction"]],
+    ["General Surgery", ["gall bladder", "gallbladder", "gall stones", "gallstones", "cholecystectomy", "पित्त की थैली", "पित्त की पथरी", "गॉलब्लैडर", "గాల్ బ్లాడర్", "పిత్తాశయం", "పిత్తాశయంలో రాళ్లు", "appendix", "appendicitis", "hernia", "piles", "hemorrhoids", "fistula", "fissure", "lipoma removal", "cyst removal", "abscess surgery", "intestinal obstruction"]],
     ["Surgical Gastroenterology", ["liver surgery", "pancreas surgery", "pancreatic surgery", "stomach cancer surgery", "intestinal surgery", "colon surgery", "rectal cancer surgery", "gi cancer surgery"]],
-    ["Medical Gastroenterology", ["acid reflux", "gerd", "ulcer", "gastritis", "indigestion", "ibd", "crohn", "ulcerative colitis", "jaundice", "fatty liver", "hepatitis", "liver disease", "pancreatitis"]],
+    ["Medical Gastroenterology", ["acid reflux", "gerd", "ulcer", "gastritis", "indigestion", "ibd", "crohn", "ulcerative colitis", "jaundice", "पीलिया", "फैटी लिवर", "కామెర్లు", "కాలేయ సమస్య", "fatty liver", "hepatitis", "liver disease", "pancreatitis"]],
     ["Gastroenterology", ["stomach pain", "abdominal pain", "digestive problem", "digestive issues", "bowel problem", "constipation", "diarrhea", "loose motions", "vomiting"]],
-    ["Cardiology", ["heart pain", "chest pain", "heart attack", "heart disease", "palpitations", "irregular heartbeat", "high blood pressure", "hypertension", "cardiac"]],
+    ["Cardiology", ["heart pain", "chest pain", "heart attack", "heart disease", "palpitations", "सीने में दर्द", "दिल में दर्द", "గుండె నొప్పి", "ఛాతి నొప్పి", "irregular heartbeat", "high blood pressure", "hypertension", "cardiac"]],
     ["Interventional Cardiologist", ["angioplasty", "stent", "coronary intervention"]],
     ["Cardiothoracic Surgery", ["bypass surgery", "heart valve surgery", "open heart surgery", "lung surgery"]],
-    ["Neurology", ["headache", "headaches", "migraine", "seizure", "epilepsy", "stroke", "parkinson", "tremor", "numbness", "neuropathy", "memory loss", "vertigo"]],
+    ["Neurology", ["headache", "headaches", "सिरदर्द", "माइग्रेन", "తలనొప్పి", "మైగ్రేన్", "migraine", "seizure", "epilepsy", "stroke", "parkinson", "tremor", "numbness", "neuropathy", "memory loss", "vertigo"]],
     ["Neurosurgery", ["brain tumor surgery", "brain surgery", "spine surgery", "slipped disc surgery", "spinal surgery"]],
-    ["Orthopedics", ["joint pain", "knee pain", "hip pain", "back pain", "neck pain", "fracture", "broken bone", "arthritis", "sports injury", "ligament tear", "shoulder pain", "bone pain"]],
-    ["Gynecology", ["period problem", "irregular periods", "menstrual", "pcos", "ovarian cyst", "uterine fibroid", "vaginal infection", "endometriosis", "women health", "pregnancy check"]],
-    ["Obstetrics", ["pregnancy", "pregnant", "antenatal", "prenatal", "delivery", "labor pain", "childbirth"]],
-    ["Pediatrics", ["child fever", "baby fever", "child doctor", "children", "infant", "newborn", "baby health", "vaccination"]],
-    ["Dermatology", ["skin rash", "skin allergy", "acne", "pimples", "eczema", "psoriasis", "hair fall", "hair loss", "fungal infection", "itching", "skin disease"]],
+    ["Orthopedics", ["joint pain", "घुटने में दर्द", "जोड़ों का दर्द", "మోకాలి నొప్పి", "కీళ్ల నొప్పులు", "knee pain", "hip pain", "back pain", "neck pain", "fracture", "broken bone", "arthritis", "sports injury", "ligament tear", "shoulder pain", "bone pain"]],
+    ["Gynecology", ["period problem", "irregular periods", "अनियमित पीरियड", "मासिक धर्म", "నెలసరి సమస్య", "పీరియడ్స్ సమస్య", "menstrual", "pcos", "ovarian cyst", "uterine fibroid", "vaginal infection", "endometriosis", "women health", "pregnancy check"]],
+    ["Obstetrics", ["pregnancy", "गर्भावस्था", "गर्भवती", "గర్భిణి", "గర్భం", "pregnant", "antenatal", "prenatal", "delivery", "labor pain", "childbirth"]],
+    ["Pediatrics", ["child fever", "बच्चे को बुखार", "बच्चों का डॉक्टर", "పిల్లలకు జ్వరం", "పిల్లల డాక్టర్", "baby fever", "child doctor", "children", "infant", "newborn", "baby health", "vaccination"]],
+    ["Dermatology", ["skin rash", "त्वचा पर दाने", "खुजली", "చర్మంపై దద్దుర్లు", "దురద", "skin allergy", "acne", "pimples", "eczema", "psoriasis", "hair fall", "hair loss", "fungal infection", "itching", "skin disease"]],
     ["Ophthalmology", ["eye pain", "eye infection", "vision problem", "blurry vision", "cataract", "glaucoma", "retina", "eyesight"]],
     ["ENT", ["ear pain", "ear infection", "hearing loss", "sinus", "sinusitis", "sore throat", "tonsils", "tonsillitis", "nose bleed", "nasal blockage", "voice problem"]],
-    ["Urology", ["kidney stone", "urinary infection", "uti", "urine problem", "prostate", "bladder problem", "blood in urine", "urinary", "erectile dysfunction"]],
+    ["Urology", ["kidney stone", "गुर्दे की पथरी", "पेशाब में जलन", "కిడ్నీలో రాళ్లు", "మూత్రంలో మంట", "urinary infection", "uti", "urine problem", "prostate", "bladder problem", "blood in urine", "urinary", "erectile dysfunction"]],
     ["Nephrology", ["kidney disease", "kidney failure", "dialysis", "creatinine", "nephrotic"]],
-    ["Pulmonology", ["asthma", "breathing problem", "shortness of breath", "copd", "pneumonia", "lung disease", "chronic cough", "tuberculosis", "tb"]],
-    ["Endocrinology", ["diabetes", "thyroid", "hormone problem", "hormonal imbalance", "goiter", "pituitary"]],
+    ["Pulmonology", ["asthma", "दमा", "सांस लेने में दिक्कत", "ఆస్తమా", "ఊపిరి తీసుకోవడంలో ఇబ్బంది", "breathing problem", "shortness of breath", "copd", "pneumonia", "lung disease", "chronic cough", "tuberculosis", "tb"]],
+    ["Endocrinology", ["diabetes", "मधुमेह", "शुगर", "थायराइड", "మధుమేహం", "షుగర్", "థైరాయిడ్", "thyroid", "hormone problem", "hormonal imbalance", "goiter", "pituitary"]],
     ["Psychiatry", ["depression", "anxiety", "panic attack", "mental health", "insomnia", "bipolar", "schizophrenia", "stress counselling"]],
     ["Oncology Medical", ["chemotherapy", "cancer treatment", "cancer care", "tumor treatment"]],
     ["Oncology Surgical", ["cancer surgery", "tumor removal", "mastectomy"]],
@@ -83,7 +83,7 @@ export async function POST(request) {
   catch { return Response.json({ success: false, error: "Please provide a valid provider search request." }, { status: 400 }) }
 
   const text = body.message
-  const asksProvider = /\b(doctor|doctors|hospital|hospitals|clinic|specialist|specialists|cardiologist|orthopedic|orthopaedic|gynecologist|gynaecologist|neurologist|surgeon|physician|nearby|near me|where can i go|who can i consult)\b/i.test(text)
+  const asksProvider = /\b(doctor|doctors|hospital|hospitals|clinic|specialist|specialists|cardiologist|orthopedic|orthopaedic|gynecologist|gynaecologist|neurologist|surgeon|physician|nearby|near me|where can i go|who can i consult)\b|డాక్టర్|వైద్యుడు|ఆసుపత్రి|హాస్పిటల్|డాక్టర్లు|अस्पताल|चिकित्सक|डॉक्टर/i.test(text)
   if (!asksProvider) return Response.json({ success: true, searched: false, doctors: [], hospitals: [] })
 
   try {
@@ -95,10 +95,11 @@ export async function POST(request) {
     if (cityError) throw cityError
     if (specialtyError) throw specialtyError
 
-    const city = [...(cities || [])].map(row => row.name).filter(name => matchesPhrase(text, name)).sort((a,b) => b.length-a.length)[0] || ""
+    const cityAliases = { "గుంటూరు": "Guntur", "गुंटूर": "Guntur", "విజయవాడ": "Vijayawada", "विजयवाड़ा": "Vijayawada", "హైదరాబాద్": "Hyderabad", "हैदराबाद": "Hyderabad", "చెన్నై": "Chennai", "चेन्नई": "Chennai", "బెంగళూరు": "Bengaluru", "बेंगलुरु": "Bengaluru", "ఢిల్లీ": "Delhi", "दिल्ली": "Delhi" }
+    const city = [...(cities || [])].map(row => row.name).filter(name => matchesPhrase(text, name)).sort((a,b) => b.length-a.length)[0] || Object.entries(cityAliases).find(([alias]) => normalizeAskLocation(text).includes(normalizeAskLocation(alias)))?.[1] || ""
     const specialty = inferSpecialty(text, specialties)
-    const isHospitalAsk = /\b(hospital|hospitals|cardiac hospital|maternity hospital|emergency hospital)\b/i.test(text)
-    const isDoctorAsk = /\b(doctor|doctors|specialist|specialists|cardiologist|orthopedic|orthopaedic|gynecologist|gynaecologist|neurologist|surgeon|physician)\b/i.test(text)
+    const isHospitalAsk = /\b(hospital|hospitals|cardiac hospital|maternity hospital|emergency hospital)\b|ఆసుపత్రి|హాస్పిటల్|अस्पताल/i.test(text)
+    const isDoctorAsk = /\b(doctor|doctors|specialist|specialists|cardiologist|orthopedic|orthopaedic|gynecologist|gynaecologist|neurologist|surgeon|physician)\b|డాక్టర్|వైద్యుడు|డాక్టర్లు|डॉक्टर|चिकित्सक/i.test(text)
     if (!city && !(Number.isFinite(body.latitude) && Number.isFinite(body.longitude))) {
       return Response.json({ success: true, searched: true, needsLocation: true, specialty, doctors: [], hospitals: [] })
     }
