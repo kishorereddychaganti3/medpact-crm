@@ -140,7 +140,9 @@ export default function AskChatPage() {
         setNeedsLocation(Boolean(data.needsLocation || data.locationUnresolved))
         if (data.city) setHandoff(current => ({ ...current, city: current.city || data.city }))
         if (data.specialty) setHandoff(current => ({ ...current, specialty: data.specialty }))
+        return true
       }
+      return false
     } catch (error) {
       setSendError(error.message || "Unable to search nearby providers.")
     } finally {
@@ -153,14 +155,13 @@ export default function AskChatPage() {
     if (!clean || isLoading || !sessionId) return
     setSendError("")
     const conversationText = [...messages.map(item => item.text), clean].join(" ")
-    const explicitProviderRequest = /\\b(doctor|doctors|hospital|hospitals|specialist|specialists|clinic|clinics|surgeon|surgery|physician|who can treat me|who should i consult)\\b/i.test(conversationText)
-    if (explicitProviderRequest) {
+    const providerSearch = await searchProviders(conversationText, detectedLocation || undefined)
+    if (providerSearch) {
       const nextMessages = [...messages, { role: "user", text: clean }]
       setMessages(nextMessages)
       window.sessionStorage.setItem("medpact_ask_messages", JSON.stringify(nextMessages))
       setQuestion("")
       setShowHandoff(false)
-      await searchProviders(conversationText, detectedLocation || undefined)
       return
     }
     setIsLoading(true)
