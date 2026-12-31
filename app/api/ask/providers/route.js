@@ -66,7 +66,48 @@ function inferSpecialty(text, specialties) {
   }
   return [...(specialties || [])].map(row => row.name).filter(name => matchesPhrase(text, name)).sort((a,b) => b.length-a.length)[0] || ""
 }
-function matchesPhrase(text, value) {
+
+async function interpretProviderRequest(message, cities, specialties) {
+  const apiKey = process.env.OPENAI_API_KEY
+  if (!apiKey) return null
+  const cityNames = (cities || []).map(row => row.name)
+  const specialtyNames = (specialties || []).map(row => row.name)
+  try {
+    const response = await fetch("https://api.openai.com/v1/responses", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
+      body: JSON.stringify({
+        model: process.env.MEDPACT_ASK_MODEL || "gpt-4o-mini",
+        instructions: "Interpret this healthcare provider search request in ANY language worldwide. Understand native scripts, dialects, code-switching, spelling variations and transliteration. Do not diagnose. Identify whether the user wants to find a doctor, hospital, or both; map the described care need to the closest exact specialty from the supplied Medpact catalogue; and map the location to an exact city from the supplied list. Never invent a city or specialty. If unclear, return empty strings and false flags. Return only a JSON object with keys wantsProviders, wantsDoctors, wantsHospitals, city, specialty.",
+        input: JSON.stringify({ message, availableCities: cityNames, availableSpecialties: specialtyNames }),
+        text: { format: { type: "json_object" } },
+        max_output_tokens: 220,
+        store: false
+      }),
+      signal: AbortSignal.timeout(7000),
+      cache: "no-store"
+    })
+    if (!response.ok) return null
+    const data = await response.json()
+    let output = data.output_text || ""
+    if (!output) {
+      for (const item of data.output || []) for (const part of item.content || []) if (part.type === "output_text") output = part.text || ""
+    }
+    const parsed = JSON.parse(output)
+    const city = cityNames.find(name => normalizeAskLocation(name) === normalizeAskLocation(parsed.city)) || ""
+    const specialty = specialtyNames.find(name => normalizeAskLocation(name) === normalizeAskLocation(parsed.specialty)) || ""
+    return {
+      wantsProviders: parsed.wantsProviders === true,
+      wantsDoctors: parsed.wantsDoctors === true,
+      wantsHospitals: parsed.wantsHospitals === true,
+      city,
+      specialty
+    }
+  } catch {
+    return null
+  }
+}
+\nfunction matchesPhrase(text, value) {
   const a = normalizeAskLocation(text)
   const b = normalizeAskLocation(value)
   return !!b && (a.includes(b) || b.split(" ").every(word => a.includes(word)))
