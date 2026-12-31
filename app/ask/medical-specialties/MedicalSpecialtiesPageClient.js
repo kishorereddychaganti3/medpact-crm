@@ -3,23 +3,9 @@
 import Link from "next/link"
 import SpecialtyExplorer from "./SpecialtyExplorer"
 
-function StructuredData() {
-  const data = {
-    "@context":"https://schema.org",
-    "@type":"CollectionPage",
-    name:"Medical Specialties Directory | Medpact Ask",
-    description:"Explore medical specialties, their areas of care and ways to ask Medpact about finding the right specialist.",
-    url:site+"/medical-specialties",
-    isPartOf:{"@type":"WebSite","name":"Medpact Ask","url":site},
-    mainEntity:{"@type":"ItemList","name":"Medical specialties","numberOfItems":specialtyNames.length,"itemListElement":specialtyNames.map((name,i)=>({"@type":"ListItem",position:i+1,name}))}
-  }
-  return <script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify(data)}} />
-}
-
 export default function MedicalSpecialtiesPageClient() {
   return (
     <main className="specialties-page">
-      <StructuredData />
       <header className="specialties-header">
         <Link href="/" className="specialties-brand" aria-label="Medpact Ask home"><img src="/medpact-recruitment-logo-transparent.svg" alt="Medpact Healthcare" width="205" height="82"/></Link>
         <nav aria-label="Main navigation"><Link href="/">Home</Link><Link href="/find-doctors">Find doctors</Link><Link href="/find-hospitals">Find hospitals</Link><Link href="/chat" className="header-ask">Ask Medpact <span>↗</span></Link></nav>
