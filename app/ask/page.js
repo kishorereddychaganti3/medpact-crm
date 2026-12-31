@@ -64,7 +64,7 @@ export default function AskHomePage() {
           <p className="hero-lede">Good healthcare decisions begin with understanding. Ask questions, explore medical specialties and find a clearer direction — with Ask Medpact.</p>
 
           <div className="hero-actions">
-            <Link href="/chat" className="primary-cta">Explore with Ask AI <span>↗</span></Link>
+            <a href="https://ask.medpact.in/chat" className="primary-cta"><span className="cta-chat-icon" aria-hidden="true">✦</span><span className="cta-label">Start your conversation</span><span className="cta-arrow" aria-hidden="true">→</span></a>
             <a href="#how-it-helps" className="secondary-cta">Discover how it works <span>↓</span></a>
           </div>
 
@@ -82,6 +82,11 @@ export default function AskHomePage() {
 
           </div>
           <nav className="anatomy-hotspots" aria-label="Choose an organ to ask about">
+            <a className="anatomy-label label-eyes" href="https://ask.medpact.in/chat?part=Eyes" style={{top:"11%",left:"0%"}}><span className="organ-symbol">◉</span><span>Eyes</span><b aria-hidden="true">›</b></a>
+            <a className="anatomy-label label-ears" href="https://ask.medpact.in/chat?part=Ears" style={{top:"16%",right:"0%"}}><span className="organ-symbol">◖</span><span>Ears</span><b aria-hidden="true">›</b></a>
+            <a className="anatomy-label label-nose" href="https://ask.medpact.in/chat?part=Nose" style={{top:"20%",left:"0%"}}><span className="organ-symbol">◉</span><span>Nose</span><b aria-hidden="true">›</b></a>
+            <a className="anatomy-label label-throat" href="https://ask.medpact.in/chat?part=Throat" style={{top:"31%",left:"0%"}}><span className="organ-symbol">✧</span><span>Throat</span><b aria-hidden="true">›</b></a>
+            <a className="anatomy-label label-sinuses" href="https://ask.medpact.in/chat?part=Sinuses" style={{top:"7%",left:"0%"}}><span className="organ-symbol">✣</span><span>Sinuses</span><b aria-hidden="true">›</b></a>
             <a className="anatomy-label label-brain" href="https://ask.medpact.in/chat?part=Brain" style={{top:"3%",right:"1%"}}><span className="organ-symbol">♧</span><span>Brain</span><b aria-hidden="true">›</b></a>
             <a className="anatomy-label label-lungs" href="https://ask.medpact.in/chat?part=Lungs" style={{top:"23%",left:"1%"}}><span className="organ-symbol">♧</span><span>Lungs</span><b aria-hidden="true">›</b></a>
             <a className="anatomy-label label-heart" href="https://ask.medpact.in/chat?part=Heart" style={{top:"27%",right:"0%"}}><span className="organ-symbol">♥</span><span>Heart</span><b aria-hidden="true">›</b></a>
@@ -194,11 +199,14 @@ export default function AskHomePage() {
         .title-period{color:#9cebd6}
         .hero-lede{font-size:15px;line-height:1.9;color:#9db4b6;max-width:490px;margin:0}
         .hero-actions{display:flex;align-items:center;gap:27px;flex-wrap:wrap;margin-top:38px}
-        .primary-cta{position:relative;isolation:isolate;display:inline-flex;align-items:center;justify-content:center;gap:22px;min-height:62px;padding:0 30px;border:1px solid rgba(135,255,250,.92);border-radius:999px;background:linear-gradient(112deg,#12d9cf 0%,#08bce5 52%,#087de0 100%);color:#00202e!important;text-decoration:none!important;font-size:15px;font-weight:750;letter-spacing:-.015em;box-shadow:0 0 0 4px rgba(0,205,232,.08),0 12px 34px rgba(0,183,226,.24),inset 0 1px 0 rgba(255,255,255,.45);transition:transform .22s ease,box-shadow .22s ease,filter .22s ease;overflow:hidden}
-        .primary-cta:before{content:"";position:absolute;inset:1px;border-radius:inherit;background:linear-gradient(110deg,rgba(255,255,255,.22),transparent 38%,rgba(255,255,255,.08));z-index:-1;pointer-events:none}
+        .primary-cta,.primary-cta:link,.primary-cta:visited{position:relative;isolation:isolate;display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:15px!important;min-width:285px;min-height:68px;padding:0 29px!important;border:1px solid rgba(145,255,251,.98)!important;border-radius:999px!important;background:linear-gradient(110deg,#16e3cf 0%,#08bce8 55%,#087ce5 100%)!important;color:#00202e!important;text-decoration:none!important;font-family:inherit;font-size:16px!important;font-weight:800!important;letter-spacing:-.015em;line-height:1!important;box-shadow:0 0 0 5px rgba(0,205,232,.10),0 15px 38px rgba(0,183,226,.34),inset 0 2px 0 rgba(255,255,255,.52)!important;transition:transform .22s ease,box-shadow .22s ease,filter .22s ease;overflow:hidden;cursor:pointer;white-space:nowrap}
+        .primary-cta:before{content:"";position:absolute;inset:1px;border-radius:inherit;background:linear-gradient(110deg,rgba(255,255,255,.28),transparent 38%,rgba(255,255,255,.10));z-index:-1;pointer-events:none}
+        .cta-chat-icon{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:rgba(0,35,58,.15);font-size:20px;box-shadow:inset 0 1px 2px rgba(255,255,255,.2)}
+        .cta-label{font-size:16px;font-weight:800;letter-spacing:-.02em}
+        .cta-arrow{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:rgba(0,35,58,.16);font-size:23px;line-height:1}
         .primary-cta:hover{transform:translateY(-3px);filter:saturate(1.12);box-shadow:0 0 0 5px rgba(0,205,232,.11),0 18px 44px rgba(0,183,226,.36),inset 0 1px 0 rgba(255,255,255,.5)}
         .primary-cta:focus-visible{outline:3px solid #b9fff8;outline-offset:5px}
-        .primary-cta span{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:rgba(0,35,58,.14);font-size:22px;line-height:1}
+        .primary-cta:focus-visible{outline:3px solid #b9fff8;outline-offset:5px}
         .secondary-cta,.secondary-cta:visited{font-size:11px;color:#b4c9c7!important;text-decoration:none}.secondary-cta span{margin-left:9px;color:#9cebd6}
         
         .hero-visual{height:min(650px,74vh);min-height:470px;position:relative;display:grid;place-items:center;perspective:1100px;isolation:isolate;overflow:visible}
