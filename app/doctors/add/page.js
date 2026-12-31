@@ -114,6 +114,11 @@ export default function AddDoctor() {
       return
     }
 
+    if (experience.trim() === "") {
+      alert("Please enter doctor experience")
+      return
+    }
+
     setSaving(true)
 
     const { error } = await supabase
@@ -225,6 +230,9 @@ export default function AddDoctor() {
         <label>Experience (Years)</label>
         <input
           type="number"
+          min="0"
+          step="1"
+          required
           value={experience}
           onChange={(e) => setExperience(e.target.value)}
           style={inputStyle}
