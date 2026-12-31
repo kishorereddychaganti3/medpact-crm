@@ -92,6 +92,8 @@ export default function AskHomePage() {
             <a className="anatomy-label label-stomach" href="https://ask.medpact.in/chat?part=Stomach" style={{top:"46%",right:"0%"}}><span className="organ-symbol">◔</span><span>Stomach</span><b aria-hidden="true">›</b></a>
             <a className="anatomy-label label-kidneys" href="https://ask.medpact.in/chat?part=Kidneys" style={{top:"60%",left:"0%"}}><span className="organ-symbol">◉</span><span>Kidneys</span><b aria-hidden="true">›</b></a>
             <a className="anatomy-label label-intestines" href="https://ask.medpact.in/chat?part=Intestines" style={{top:"63%",right:"0%"}}><span className="organ-symbol">▤</span><span>Intestines</span><b aria-hidden="true">›</b></a>
+            <a className="anatomy-label label-bones" href="https://ask.medpact.in/chat?part=Bones" style={{top:"76%",left:"8%"}}><span className="organ-symbol">♟</span><span>Bones &amp; joints</span><b aria-hidden="true">›</b></a>
+            <a className="anatomy-label label-legs" href="https://ask.medpact.in/chat?part=Legs%20and%20feet" style={{top:"88%",right:"3%"}}><span className="organ-symbol">↟</span><span>Legs &amp; feet</span><b aria-hidden="true">›</b></a>
           </nav>
           <div className="orbit-node node-one"><span /> AI-POWERED DISCOVERY</div>
           <div className="orbit-node node-two"><span /> HUMAN-CENTERED CARE</div>
@@ -207,7 +209,7 @@ export default function AskHomePage() {
         .hero-visual{height:min(650px,74vh);min-height:470px;position:relative;display:grid;place-items:center;perspective:1100px;isolation:isolate;overflow:visible}
 
         .visual-aura{position:absolute;width:88%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,rgba(0,224,246,.34),rgba(0,105,171,.18) 43%,transparent 72%);filter:blur(14px);animation:auraPulse 6s ease-in-out infinite}
-        .visual-core{width:min(82%,500px);height:98%;position:relative;display:grid;place-items:center;z-index:8;isolation:isolate;animation:figureFloat 7s ease-in-out infinite;transform-style:preserve-3d;pointer-events:none}
+        .visual-core{width:min(76%,470px);height:100%;position:relative;display:grid;place-items:center;z-index:8;isolation:isolate;animation:figureFloat 7s ease-in-out infinite;transform-style:preserve-3d;pointer-events:none}
         .visual-core img{width:100%;height:100%;object-fit:contain;object-position:center center;filter:drop-shadow(0 0 28px rgba(0,225,247,.34)) drop-shadow(0 0 58px rgba(0,160,220,.18));transform:translateZ(30px);pointer-events:none}
         .anatomy-hotspots{position:absolute;inset:0;width:100%;height:100%;z-index:9999;pointer-events:none;overflow:visible;display:block}
         .anatomy-label,.anatomy-label:visited{position:absolute;z-index:10000;pointer-events:auto;display:flex;align-items:center;gap:9px;min-height:42px;padding:9px 15px;border:1px solid rgba(38,232,245,.95);border-radius:28px;background:rgba(0,22,37,.98);color:#efffff!important;font-size:12px;font-weight:700;letter-spacing:.1px;white-space:nowrap;box-shadow:0 0 0 1px rgba(20,188,224,.18),0 0 22px rgba(0,213,242,.32);backdrop-filter:blur(12px);text-decoration:none!important;cursor:pointer;transition:background .18s,border-color .18s,box-shadow .18s,transform .18s}
@@ -217,7 +219,7 @@ export default function AskHomePage() {
         .label-lungs:after,.label-liver:after,.label-kidneys:after{left:100%}
         .organ-symbol{display:grid;place-items:center;width:20px;height:20px;color:#4df7f1;font-size:17px;line-height:1}
         .anatomy-label b{font-size:19px;line-height:12px;color:#55f4f3;margin-left:3px}
-        .label-brain:after,.label-heart:after,.label-stomach:after,.label-intestines:after{right:100%}.label-lungs:after,.label-liver:after,.label-kidneys:after{left:100%}
+        .label-brain:after,.label-heart:after,.label-stomach:after,.label-intestines:after,.label-legs:after{right:100%}.label-lungs:after,.label-liver:after,.label-kidneys:after,.label-bones:after{left:100%}
 
 
         .core-glass{position:absolute;width:55%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,rgba(112,241,206,.13),transparent 68%);filter:blur(8px)}
