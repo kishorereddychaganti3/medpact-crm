@@ -68,10 +68,7 @@ export default function AskHomePage() {
             <a href="#how-it-helps" className="secondary-cta">Discover how it works <span>↓</span></a>
           </div>
 
-          <div className="trust-row">
-            <div className="trust-avatars" aria-hidden="true"><span>EN</span><span>తె</span><span>हि</span></div>
-            <div><strong>Speak naturally. Feel understood.</strong><small>Designed for English · తెలుగు · हिन्दी</small></div>
-          </div>
+
         </div>
 
         <div className="hero-visual" aria-label="Animated medical hologram illustration">
@@ -193,19 +190,17 @@ export default function AskHomePage() {
         .hero-copy{position:relative;z-index:3;max-width:660px;padding-bottom:30px}
         .eyebrow,.section-kicker{font-size:9px;font-weight:750;letter-spacing:2px;color:#92d9c8;display:flex;align-items:center;gap:10px}
         .eyebrow-pulse,.assistant-dot{width:7px;height:7px;display:inline-block;border-radius:50%;background:#9cebd6;box-shadow:0 0 14px #9cebd6}
-        h1{font-size:clamp(55px,6.6vw,91px);line-height:.99;letter-spacing:-5.8px;font-weight:520;margin:31px 0 24px;color:#f4f9f7}
+        h1{font-family:Inter,"Segoe UI",Arial,sans-serif;font-size:clamp(54px,6.15vw,86px);line-height:1.015;letter-spacing:-.065em;font-weight:680;margin:31px 0 26px;color:#f5fbff;text-wrap:balance;text-shadow:0 2px 24px rgba(93,226,244,.07)}
         .title-period{color:#9cebd6}
         .hero-lede{font-size:15px;line-height:1.9;color:#9db4b6;max-width:490px;margin:0}
-        .hero-actions{display:flex;align-items:center;gap:27px;flex-wrap:wrap;margin-top:34px}
-        .primary-cta{display:inline-flex;align-items:center;justify-content:space-between;gap:30px;background:linear-gradient(105deg,#11e2cf,#00a9ed);color:#002332;padding:16px 19px;border-radius:5px;text-decoration:none;font-size:12px;font-weight:800;box-shadow:0 12px 35px rgba(97,217,183,.16);transition:transform .25s,box-shadow .25s}
-        .primary-cta:hover{transform:translateY(-3px);box-shadow:0 17px 40px rgba(97,217,183,.25)}
-        .primary-cta span{font-size:18px}
+        .hero-actions{display:flex;align-items:center;gap:27px;flex-wrap:wrap;margin-top:38px}
+        .primary-cta{position:relative;isolation:isolate;display:inline-flex;align-items:center;justify-content:center;gap:22px;min-height:62px;padding:0 30px;border:1px solid rgba(135,255,250,.92);border-radius:999px;background:linear-gradient(112deg,#12d9cf 0%,#08bce5 52%,#087de0 100%);color:#00202e!important;text-decoration:none!important;font-size:15px;font-weight:750;letter-spacing:-.015em;box-shadow:0 0 0 4px rgba(0,205,232,.08),0 12px 34px rgba(0,183,226,.24),inset 0 1px 0 rgba(255,255,255,.45);transition:transform .22s ease,box-shadow .22s ease,filter .22s ease;overflow:hidden}
+        .primary-cta:before{content:"";position:absolute;inset:1px;border-radius:inherit;background:linear-gradient(110deg,rgba(255,255,255,.22),transparent 38%,rgba(255,255,255,.08));z-index:-1;pointer-events:none}
+        .primary-cta:hover{transform:translateY(-3px);filter:saturate(1.12);box-shadow:0 0 0 5px rgba(0,205,232,.11),0 18px 44px rgba(0,183,226,.36),inset 0 1px 0 rgba(255,255,255,.5)}
+        .primary-cta:focus-visible{outline:3px solid #b9fff8;outline-offset:5px}
+        .primary-cta span{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:rgba(0,35,58,.14);font-size:22px;line-height:1}
         .secondary-cta,.secondary-cta:visited{font-size:11px;color:#b4c9c7!important;text-decoration:none}.secondary-cta span{margin-left:9px;color:#9cebd6}
-        .trust-row{display:flex;align-items:center;gap:13px;margin-top:52px}
-        .trust-avatars{display:flex;align-items:center}
-        .trust-avatars span{width:31px;height:31px;border-radius:50%;display:grid;place-items:center;border:1px solid #214c51;background:#0d3039;color:#baf3df;font-size:8px;font-weight:750;margin-left:-5px}
-        .trust-avatars span:first-child{margin-left:0}
-        .trust-row strong,.trust-row small{display:block}.trust-row strong{font-size:10px;color:#c8d9d5}.trust-row small{font-size:9px;color:#789699;margin-top:5px}
+        
         .hero-visual{height:min(650px,74vh);min-height:470px;position:relative;display:grid;place-items:center;perspective:1100px;isolation:isolate;overflow:visible}
 
         .visual-aura{position:absolute;width:88%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,rgba(0,224,246,.34),rgba(0,105,171,.18) 43%,transparent 72%);filter:blur(14px);animation:auraPulse 6s ease-in-out infinite}
