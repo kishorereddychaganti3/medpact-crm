@@ -67,6 +67,7 @@ contact_person,
 contact_designation,
 phone,
 email,
+medpact_score,
 status
 `)
 .eq("id",id)
@@ -131,6 +132,7 @@ contact_person:hospital.contact_person,
 contact_designation:hospital.contact_designation,
 phone:hospital.phone,
 email:hospital.email,
+medpact_score:Number(hospital.medpact_score),
 status:hospital.status
 })
 .eq("id",id)
@@ -313,6 +315,22 @@ style={{width:"100%",padding:"8px"}}
 <input
 value={hospital.email || ""}
 onChange={(e)=>updateField("email",e.target.value)}
+style={{width:"100%",padding:"8px"}}
+/>
+</p>
+
+
+{/* MEDPACT SCORE */}
+
+<p>
+<b>Medpact Score (out of 100)</b><br/>
+<input
+type="number"
+min="0"
+max="100"
+step="0.01"
+value={hospital.medpact_score ?? 94}
+onChange={(e)=>updateField("medpact_score",e.target.value)}
 style={{width:"100%",padding:"8px"}}
 />
 </p>
