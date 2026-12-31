@@ -165,6 +165,7 @@ export default function AskChatPage() {
           message: clean,
           sessionId,
           language,
+          locationDetected: Boolean(detectedLocation),
           history: messages.slice(-8).map(item => ({ role: item.role, content: item.text }))
         })
       })
@@ -318,7 +319,7 @@ export default function AskChatPage() {
                 <div className="provider-panel">
                   <div className="provider-heading">Nearby Hospitals and Doctors</div>
                   {providerResults.doctors?.length > 0 && <><h3>Doctors</h3>{providerResults.doctors.map(item => <div className="provider-card" key={`d-${item.id}`}><div><b>{item.name}</b><p>{item.specialty}{item.experienceYears != null ? ` · ${item.experienceYears} years’ experience` : ""}</p><small>{item.city}{item.state ? `, ${item.state}` : ""}</small></div><small>Medpact Score: {item.medpactScore}/100</small></div>)}</>}
-                  {providerResults.hospitals?.length > 0 && <><h3>Hospitals</h3>{providerResults.hospitals.map(item => <div className="provider-card" key={`h-${item.id}`}><div><b>{item.name}</b><p>{item.hospitalType}</p><small>{item.city}{item.state ? `, ${item.state}` : ""}</small></div><strong>{item.distanceKm} km</strong></div>)}</>}
+                  {providerResults.hospitals?.length > 0 && <><h3>Hospitals</h3>{providerResults.hospitals.map(item => <div className="provider-card" key={`h-${item.id}`}><div><b>{item.name}</b><p>{item.hospitalType}</p><small>{item.city}{item.state ? `, ${item.state}` : ""}</small></div><small>Medpact Score: {item.medpactScore}/100</small></div>)}</>}
                   {providerResults.noResults && <div className="no-provider"><b>Medpact is here to help you find the right care.</b><p>Our coordination team can help connect you with a suitable doctor or hospital. Share your preferred city and contact details, and we’ll take it from here.</p><button type="button" onClick={() => setShowHandoff(true)}>Get help from Medpact</button></div>}
                   {needsLocation && <div className="no-provider"><b>Which city are you looking in?</b><p>Tell me your city in another message, or use your current location.</p><button type="button" onClick={searchNearMe}>Use my current location</button></div>}
                 </div>
