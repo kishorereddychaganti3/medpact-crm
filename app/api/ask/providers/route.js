@@ -124,9 +124,6 @@ export async function POST(request) {
   catch { return Response.json({ success: false, error: "Please provide a valid provider search request." }, { status: 400 }) }
 
   const text = body.message
-  const asksProvider = /\b(doctor|doctors|hospital|hospitals|clinic|specialist|specialists|cardiologist|orthopedic|orthopaedic|gynecologist|gynaecologist|neurologist|surgeon|physician|nearby|near me|where can i go|who can i consult)\b|డాక్టర్|వైద్యుడు|ఆసుపత్రి|హాస్పిటల్|డాక్టర్లు|अस्पताल|चिकित्सक|डॉक्टर/i.test(text)
-  if (!asksProvider) return Response.json({ success: true, searched: false, doctors: [], hospitals: [] })
-
   try {
     const db = getAskAdminSupabase()
     const [{ data: cities, error: cityError }, { data: specialties, error: specialtyError }] = await Promise.all([
