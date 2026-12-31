@@ -15,7 +15,7 @@ function inferSpecialty(text, specialties) {
     ["orthoped", ["orthopaedics", "orthopedic", "orthopaedic", "orthopaedic surgery"]],
     ["cardio", ["cardiology", "cardiologist", "cardiac"]],
     ["gyne", ["gynecology", "gynaecology", "obstetrics and gynecology", "obstetrician"]],
-    ["neuro", ["neurology", "neurologist"]],
+    ["neuro", ["headache", "headaches", "migraine", "neurology", "neurologist", "dizziness"]],
     ["pediatric", ["paediatrics", "pediatrics", "pediatrician"]],
     ["dermat", ["dermatology", "dermatologist"]],
     ["ophthalm", ["ophthalmology", "ophthalmologist", "eye specialist"]],
