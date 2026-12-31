@@ -107,7 +107,8 @@ async function interpretProviderRequest(message, cities, specialties) {
     return null
   }
 }
-\nfunction matchesPhrase(text, value) {
+
+function matchesPhrase(text, value) {
   const a = normalizeAskLocation(text)
   const b = normalizeAskLocation(value)
   return !!b && (a.includes(b) || b.split(" ").every(word => a.includes(word)))
