@@ -39,7 +39,7 @@ function createSessionId() {
 }
 
 export default function AskChatPage() {
-  const [language, setLanguage] = useState("English")
+  const [language, setLanguage] = useState("Auto-detect")
   const [question, setQuestion] = useState("")
   const [messages, setMessages] = useState([])
   const [isLoading, setIsLoading] = useState(false)
@@ -60,7 +60,7 @@ export default function AskChatPage() {
   const startedFromAnatomy = useRef(false)
   const sendMessageRef = useRef(null)
   const resumedPending = useRef(false)
-  const t = copy[language]
+  const t = copy[language] || copy.English
 
   useEffect(() => {
     setSessionId(createSessionId())
@@ -295,7 +295,7 @@ export default function AskChatPage() {
         <header className="chat-header">
           <span className="mobile-brand"><img src="/medpact-recruitment-logo-transparent.svg" alt="Medpact Healthcare Private Limited" width="150" height="56" /></span>
           <div className="header-title"><span className="live-dot" /> YOUR HEALTHCARE ASSISTANT</div>
-          <label className="language-picker"><span className="sr-only">Choose language</span><select value={language} onChange={event => setLanguage(event.target.value)}><option>English</option><option>తెలుగు</option><option>हिन्दी</option></select></label>
+          <label className="language-picker"><span className="sr-only">Choose language</span><select value={language} onChange={event => setLanguage(event.target.value)}><option>Auto-detect</option><option>English</option><option>తెలుగు</option><option>हिन्दी</option></select></label>
         </header>
 
         <div className="message-area">
