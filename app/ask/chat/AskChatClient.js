@@ -207,7 +207,7 @@ export default function AskChatPage() {
       const supabase = getSupabaseBrowserClient()
       const { error } = await supabase.auth.signInWithOAuth({
         provider: "google",
-        options: { redirectTo: `${window.location.origin}/chat`, queryParams: { prompt: "select_account" } }
+        options: { redirectTo: "https://ask.medpact.in/chat", queryParams: { prompt: "select_account" } }
       })
       if (error) throw error
     } catch (error) {
