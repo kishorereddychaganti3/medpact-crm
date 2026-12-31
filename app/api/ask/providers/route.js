@@ -23,7 +23,7 @@ function inferSpecialty(text, specialties) {
     ["psychiatr", ["psychiatry", "psychiatrist"]],
     ["oncolog", ["oncology", "oncologist"]],
     ["ent", ["otorhinolaryngology", "ent specialist"]],
-    ["general surgery", ["general surgery", "surgeon"]],
+    ["general surgery", ["gall bladder", "gallbladder", "gallstones", "cholecystectomy", "general surgery", "surgeon"]],
     ["internal medicine", ["internal medicine", "physician"]]
   ]
   const normalized = normalizeAskLocation(text)
@@ -72,10 +72,9 @@ export async function POST(request) {
       return Response.json({ success: true, searched: true, needsLocation: true, specialty, doctors: [], hospitals: [] })
     }
 
-    const originPoint = Number.isFinite(body.latitude) && Number.isFinite(body.longitude)
-      ? { latitude: body.latitude, longitude: body.longitude }
-      : await geocodeAskLocation(db, `${city}, India`)
-    if (!originPoint) return Response.json({ success: true, searched: true, locationUnresolved: true, city, specialty, doctors: [], hospitals: [] })
+    // City-name searches are already scoped by city_id below; avoid slow geocoding.
+    const hasCoordinates = Number.isFinite(body.latitude) && Number.isFinite(body.longitude)
+    const originPoint = hasCoordinates ? { latitude: body.latitude, longitude: body.longitude } : null
 
     const matchedCity = (cities || []).find(row => normalizeAskLocation(row.name) === normalizeAskLocation(city))
     const doctorQuery = db.from("doctors")
@@ -124,28 +123,28 @@ export async function POST(request) {
       ...hospitalCandidates.map(row => ({ kind: "hospital", row, city: row.city }))
     ]
     const results = { doctors: [], hospitals: [] }
-    const pointCache = new Map()
-    const cityPointTasks = new Map()
-    for (const item of all) {
-      const key = normalizeAskLocation(`${item.city || ""}, ${item.row.state || ""}, India`)
-      if (item.city && !cityPointTasks.has(key)) cityPointTasks.set(key, geocodeAskLocation(db, `${item.city}, ${item.row.state || ""}, India`))
-    }
-    const cityPointEntries = await Promise.all([...cityPointTasks.entries()].map(async ([key, task]) => [key, await task]))
-    for (const [key, point] of cityPointEntries) pointCache.set(key, point)
     for (const item of all) {
       const row = item.row
       let point = null
+      let distance = 0
+      if (!originPoint && matchedCity?.id && Number(row.city_id) === Number(matchedCity.id)) {
+        distance = 0
+      } else if (!originPoint) {
+        continue
+      }
       const lat = Number(row.ask_public_directory_latitude)
       const lon = Number(row.ask_public_directory_longitude)
       if (Number.isFinite(lat) && Number.isFinite(lon) && row.ask_public_directory_latitude !== null && row.ask_public_directory_longitude !== null) {
         point = { latitude: lat, longitude: lon }
       } else {
         const key = normalizeAskLocation(`${item.city || ""}, ${row.state || ""}, India`)
-        if (pointCache.has(key)) point = pointCache.get(key)
+        point = await geocodeAskLocation(db, `${item.city}, ${row.state || ""}, India`)
       }
-      if (!point) continue
-      const distance = haversineAskKm(originPoint, point)
-      if (distance > 100) continue
+      if (originPoint) {
+        if (!point) continue
+        distance = haversineAskKm(originPoint, point)
+        if (distance > 100) continue
+      }
       const common = { id: row.id, city: item.city || "", state: row.state || "", distanceKm: Math.round(distance * 10) / 10 }
       if (item.kind === "doctor") {
         results.doctors.push({ ...common, name: row.name, specialty: row.specialty || row.specialties?.name || specialty || "Medical specialist", experienceYears: row.experience_years, medpactScore: Number(row.medpact_score) || 94 })
