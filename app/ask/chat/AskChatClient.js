@@ -183,13 +183,11 @@ export default function AskChatPage() {
       setQuestion("")
       setProviderResults(null)
       setShowHandoff(false)
-      const conversationText = [...messages.filter(item => item.role === "user").map(item => item.text), clean].join(" ")
-      const affirmative = /^(yes|yeah|yep|please|sure|okay|ok|go ahead|find (me )?(a )?(doctor|hospital)|show (me )?(doctors|hospitals)|suggest (me )?(doctors|hospitals))([.! ]|$)/i.test(clean.trim())
-      const explicitProviderRequest = /\b(doctor|doctors|hospital|hospitals|specialist|specialists|clinic|clinics)\b/i.test(clean) && !/\b(don.t|do not|not looking for|no need)\b/i.test(clean)
-      if (awaitingProviderConsent && affirmative && detectedLocation) {
-        setAwaitingProviderConsent(false)
-        await searchProviders(conversationText, detectedLocation)
-      } else if (explicitProviderRequest && !awaitingProviderConsent) {
+      // Include the full conversation so a short city reply retains the care need
+      // and specialty already discussed with Medpact Ask.
+      const conversationText = [...messages.map(item => item.text), clean].join(" ")
+      const explicitProviderRequest = /\b(doctor|doctors|hospital|hospitals|specialist|specialists|clinic|clinics|surgeon|surgery|physician)\b/i.test(conversationText) && !/\b(don.t|do not|not looking for|no need)\b/i.test(clean)
+      if (explicitProviderRequest) {
         await searchProviders(conversationText, detectedLocation || undefined)
       }
     } catch (error) {
