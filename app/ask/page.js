@@ -82,9 +82,10 @@ export default function AskHomePage() {
 
           </div>
           <nav className="anatomy-hotspots" aria-label="Choose an organ to ask about">
-            <a className="anatomy-label label-eyes" href="https://ask.medpact.in/chat?part=Eyes" style={{top:"11%",left:"0%"}}><span className="organ-symbol">◉</span><span>Eyes</span><b aria-hidden="true">›</b></a>
             <a className="anatomy-label label-ears" href="https://ask.medpact.in/chat?part=Ears" style={{top:"16%",right:"0%"}}><span className="organ-symbol">◖</span><span>Ears</span><b aria-hidden="true">›</b></a>
             <a className="anatomy-label label-nose" href="https://ask.medpact.in/chat?part=Nose" style={{top:"20%",left:"0%"}}><span className="organ-symbol">◉</span><span>Nose</span><b aria-hidden="true">›</b></a>
+            <a className="anatomy-label label-tonsils" href="https://ask.medpact.in/chat?part=Tonsils" style={{top:"35%",right:"0%"}}><span className="organ-symbol">✣</span><span>Tonsils</span><b aria-hidden="true">›</b></a>
+            <a className="anatomy-label label-larynx" href="https://ask.medpact.in/chat?part=Voice%20box" style={{top:"39%",left:"0%"}}><span className="organ-symbol">≋</span><span>Voice box</span><b aria-hidden="true">›</b></a>
             <a className="anatomy-label label-throat" href="https://ask.medpact.in/chat?part=Throat" style={{top:"31%",left:"0%"}}><span className="organ-symbol">✧</span><span>Throat</span><b aria-hidden="true">›</b></a>
             <a className="anatomy-label label-sinuses" href="https://ask.medpact.in/chat?part=Sinuses" style={{top:"7%",left:"0%"}}><span className="organ-symbol">✣</span><span>Sinuses</span><b aria-hidden="true">›</b></a>
             <a className="anatomy-label label-brain" href="https://ask.medpact.in/chat?part=Brain" style={{top:"3%",right:"1%"}}><span className="organ-symbol">♧</span><span>Brain</span><b aria-hidden="true">›</b></a>
