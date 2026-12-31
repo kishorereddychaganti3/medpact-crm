@@ -79,11 +79,11 @@ export async function POST(request) {
 
     const [doctorResult, hospitalResult] = await Promise.all([
       db.from("doctors")
-        .select("id,name,specialty,city,state,current_location,experience_years,availability_status,ask_public_directory_latitude,ask_public_directory_longitude,specialties(name)")
+        .select("id,name,specialty,specialty_id,city,city_id,state,state_id,current_location,experience_years,availability_status,ask_public_directory_latitude,ask_public_directory_longitude,medpact_score,specialties(name)")
         .eq("ask_public_directory_enabled", true)
         .limit(500),
       db.from("hospitals")
-        .select("id,hospital_name,city,state,hospital_type,status,ask_public_directory_latitude,ask_public_directory_longitude")
+        .select("id,hospital_name,city,state,city_id,state_id,hospital_type,status,ask_public_directory_latitude,ask_public_directory_longitude,medpact_score")
         .eq("ask_public_directory_enabled", true)
         .eq("status", "active")
         .limit(500)
@@ -91,10 +91,34 @@ export async function POST(request) {
     if (doctorResult.error) throw doctorResult.error
     if (hospitalResult.error) throw hospitalResult.error
 
-    // A request for either doctors or hospitals should return both provider categories.
+    // Resolve normalized city/state IDs before calculating distance.
+    const [{ data: cityRows, error: citiesError }, { data: stateRows, error: statesError }] = await Promise.all([
+      db.from("cities").select("id,name,state_id"),
+      db.from("states").select("id,name")
+    ])
+    if (citiesError) throw citiesError
+    if (statesError) throw statesError
+    const cityById = new Map((cityRows || []).map(row => [Number(row.id), row]))
+    const stateById = new Map((stateRows || []).map(row => [Number(row.id), row]))
+    const doctorsWithLocation = (doctorResult.data || []).map(row => {
+      const cityRow = cityById.get(Number(row.city_id))
+      const stateRow = stateById.get(Number(row.state_id)) || stateById.get(Number(cityRow?.state_id))
+      return { ...row, city: row.city || cityRow?.name || row.current_location || "", state: row.state || stateRow?.name || "" }
+    })
+    const hospitalsWithLocation = (hospitalResult.data || []).map(row => {
+      const cityRow = cityById.get(Number(row.city_id))
+      const stateRow = stateById.get(Number(row.state_id)) || stateById.get(Number(cityRow?.state_id))
+      return { ...row, city: row.city || cityRow?.name || "", state: row.state || stateRow?.name || "" }
+    })
+
+    // A request for either category returns both doctors and hospitals.
     const wantsProviders = isDoctorAsk || isHospitalAsk
-    const doctorCandidates = wantsProviders ? (doctorResult.data || []).filter(row => !specialty || matchesPhrase(row.specialty || row.specialties?.name, specialty) || matchesPhrase(specialty, row.specialty || row.specialties?.name)) : []
-    const hospitalCandidates = wantsProviders ? (hospitalResult.data || []) : []
+    const doctorCandidates = wantsProviders ? doctorsWithLocation.filter(row => {
+      const doctorSpecialty = row.specialty || row.specialties?.name || ""
+      if (!specialty || !doctorSpecialty) return true
+      return matchesPhrase(doctorSpecialty, specialty) || matchesPhrase(specialty, doctorSpecialty)
+    }) : []
+    const hospitalCandidates = wantsProviders ? hospitalsWithLocation : []
     const all = [
       ...doctorCandidates.map(row => ({ kind: "doctor", row, city: row.city || row.current_location })),
       ...hospitalCandidates.map(row => ({ kind: "hospital", row, city: row.city }))
@@ -121,9 +145,9 @@ export async function POST(request) {
       if (distance > 100) continue
       const common = { id: row.id, city: item.city || "", state: row.state || "", distanceKm: Math.round(distance * 10) / 10 }
       if (item.kind === "doctor") {
-        results.doctors.push({ ...common, name: row.name, specialty: row.specialty || row.specialties?.name || specialty || "Medical specialist", experienceYears: row.experience_years })
+        results.doctors.push({ ...common, name: row.name, specialty: row.specialty || row.specialties?.name || specialty || "Medical specialist", experienceYears: row.experience_years, medpactScore: Number(row.medpact_score) || 94 })
       } else {
-        results.hospitals.push({ ...common, name: row.hospital_name, hospitalType: row.hospital_type || "Hospital" })
+        results.hospitals.push({ ...common, name: row.hospital_name, hospitalType: row.hospital_type || "Hospital", medpactScore: Number(row.medpact_score) || 94 })
       }
     }
     results.doctors.sort((a,b) => a.distanceKm-b.distanceKm)
