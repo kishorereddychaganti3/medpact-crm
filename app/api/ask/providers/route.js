@@ -229,9 +229,39 @@ export async function POST(request) {
         results.hospitals.push({ ...common, name: row.hospital_name, hospitalType: row.hospital_type || "Hospital", medpactScore: Number(row.medpact_score) || 94 })
       }
     }
-    const exactSpecialty = value => specialty && matchesPhrase(value || "", specialty) ? 0 : 1
-    const fallbackRelevance = value => /general medicine|internal medicine|family medicine|physician|mbbs doctor/i.test(value || "") ? 0 : 1
-    results.doctors.sort((a,b) => exactSpecialty(a.specialty)-exactSpecialty(b.specialty) || fallbackRelevance(a.specialty)-fallbackRelevance(b.specialty) || b.medpactScore-a.medpactScore || a.distanceKm-b.distanceKm)
+    const normalizedSpecialty = normalizeAskLocation(specialty || "")
+    if (normalizedSpecialty) {
+      // Never present unrelated doctors as specialists. General physicians are
+      // not substituted for a requested specialist in directory results.
+      results.doctors = results.doctors.filter(item =>
+        normalizeAskLocation(item.specialty || "") === normalizedSpecialty
+      )
+      // Hospital records do not have a structured specialty field. Only show
+      // hospitals whose public notes/name explicitly mention the requested care.
+      const hospitalTerms = {
+        orthopedics: ["orthopedic", "orthopaedic", "orthopedics", "orthopaedics", "trauma", "joint replacement", "fracture"],
+        cardiology: ["cardiology", "cardiac", "heart"],
+        ophthalmology: ["ophthalmology", "eye", "ophthalmic"],
+        neurology: ["neurology", "neurolog", "neuro"],
+        neurosurgery: ["neurosurgery", "neurosurgical", "brain", "spine"],
+        gastroenterology: ["gastroenterology", "gastro", "digestive"],
+        "medical gastroenterology": ["gastroenterology", "gastro", "digestive"],
+        "surgical gastroenterology": ["gastroenterology", "gastro", "digestive"],
+        urology: ["urology", "urologic"],
+        nephrology: ["nephrology", "kidney", "renal"],
+        gynecology: ["gynecology", "gynaecology", "maternity", "women"],
+        pediatrics: ["pediatric", "paediatric", "children"],
+        pulmonology: ["pulmonology", "respiratory", "lung"],
+        oncology: ["oncology", "cancer"]
+      }
+      const key = normalizedSpecialty
+      const terms = hospitalTerms[key] || [key]
+      results.hospitals = results.hospitals.filter(item => {
+        const source = normalizeAskLocation(item.name || "")
+        return terms.some(term => source.includes(normalizeAskLocation(term)))
+      })
+    }
+    results.doctors.sort((a,b) => b.medpactScore-a.medpactScore || a.distanceKm-b.distanceKm)
     results.hospitals.sort((a,b) => b.medpactScore-a.medpactScore || a.distanceKm-b.distanceKm)
     return Response.json({
       success: true, searched: true, city, specialty, radiusKm: 100,
