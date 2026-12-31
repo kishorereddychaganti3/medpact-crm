@@ -56,6 +56,7 @@ export default function DoctorProfile() {
         qualification,
         specialty_id,
         experience_years,
+        medpact_score,
         phone,
         email,
         city,
@@ -202,6 +203,7 @@ export default function DoctorProfile() {
         qualification: doctor.qualification,
         specialty_id: doctor.specialty_id || null,
         experience_years: doctor.experience_years || null,
+        medpact_score: Number(doctor.medpact_score),
         phone: doctor.phone,
         email: doctor.email,
         city: doctor.city,
@@ -454,6 +456,16 @@ export default function DoctorProfile() {
 
         </p>
 
+        {/* Medpact Score */}
+        <p>
+          <b>Medpact Score (out of 100)</b><br />
+          <input disabled={!isEditing} type="number" min="0" max="100" step="0.01"
+            value={doctor.medpact_score ?? 94}
+            onChange={(e) => updateField("medpact_score", e.target.value)}
+            style={{ width: "100%", padding: "8px" }}
+          />
+        </p>
+
         {/* Remarks */}
 
         <p>
@@ -503,6 +515,7 @@ export default function DoctorProfile() {
             "email email email"
             "preferred availability source"
             "remarks remarks remarks"
+            "score score score"
             "save save save";
           gap: 7px 12px;
           padding: 12px !important;
@@ -540,6 +553,7 @@ export default function DoctorProfile() {
         .doctor-edit-form > p:nth-of-type(10) { grid-area: availability; }
         .doctor-edit-form > p:nth-of-type(11) { grid-area: source; }
         .doctor-edit-form > p:nth-of-type(12) { grid-area: remarks; }
+        .doctor-edit-form > p:nth-of-type(13) { grid-area: score; }
         .doctor-edit-form input,
         .doctor-edit-form select,
         .doctor-edit-form textarea {
@@ -594,7 +608,7 @@ export default function DoctorProfile() {
             grid-template-areas:
               "heading" "name" "qualification" "specialty" "experience"
               "phone" "city" "email" "preferred" "ctc"
-              "availability" "source" "remarks" "save";
+              "availability" "source" "remarks" "score" "save";
             padding: 14px !important;
           }
           
