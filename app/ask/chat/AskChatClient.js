@@ -52,6 +52,7 @@ export default function AskChatPage() {
   const [needsLocation, setNeedsLocation] = useState(false)
   const [detectedLocation, setDetectedLocation] = useState(null)
   const [showHandoff, setShowHandoff] = useState(false)
+  const [handoffOfferDismissed, setHandoffOfferDismissed] = useState(false)
   const [handoff, setHandoff] = useState({ name: "", phone: "", city: "", contactMethod: "phone", consent: false })
   const [handoffBusy, setHandoffBusy] = useState(false)
   const [handoffDone, setHandoffDone] = useState("")
@@ -114,10 +115,12 @@ export default function AskChatPage() {
     window.sessionStorage.removeItem("medpact_ask_pending_message")
     setQuestion("")
     setProviderResults(null)
+    setHandoffOfferDismissed(false)
     setNeedsLocation(false)
     setDetectedLocation(null)
     window.localStorage.removeItem("medpact_ask_location")
     setShowHandoff(false)
+    setHandoffOfferDismissed(false)
     setHandoffDone("")
     window.localStorage.setItem("medpact_ask_session", window.crypto.randomUUID())
     setSessionId(window.localStorage.getItem("medpact_ask_session"))
@@ -322,6 +325,7 @@ export default function AskChatPage() {
                   {providerResults.doctors?.length > 0 && <><h3>Doctors</h3>{providerResults.doctors.map(item => <div className="provider-card" key={`d-${item.id}`}><div><b>{item.name}</b><p>{item.specialty}{item.experienceYears != null ? ` · ${item.experienceYears} years’ experience` : ""}</p><small>{item.city}{item.state ? `, ${item.state}` : ""}</small></div><small>Medpact Score: {item.medpactScore}/100</small></div>)}</>}
                   {providerResults.hospitals?.length > 0 && <><h3>Hospitals</h3>{providerResults.hospitals.map(item => <div className="provider-card" key={`h-${item.id}`}><div><b>{item.name}</b><p>{item.hospitalType}</p><small>{item.city}{item.state ? `, ${item.state}` : ""}</small></div><small>Medpact Score: {item.medpactScore}/100</small></div>)}</>}
                   {providerResults.noResults && <div className="no-provider"><b>Medpact is here to help you find the right care.</b><p>Our coordination team can help connect you with a suitable doctor or hospital. Share your preferred city and contact details, and we’ll take it from here.</p><button type="button" onClick={() => setShowHandoff(true)}>Get help from Medpact</button></div>}
+                  {!providerResults.noResults && !needsLocation && !handoffOfferDismissed && <div className="no-provider"><b>Would you like help from a Medpact human coordinator?</b><p>Our team can assist you with the next steps and help you connect with a doctor or hospital.</p><div className="handoff-actions"><button type="button" onClick={() => setShowHandoff(true)}>Yes, connect me with a coordinator</button><button type="button" className="cancel" onClick={() => setHandoffOfferDismissed(true)}>No, thank you</button></div></div>}
                   {needsLocation && <div className="no-provider"><b>Which city are you looking in?</b><p>Tell me your city in another message, or use your current location.</p><button type="button" onClick={searchNearMe}>Use my current location</button></div>}
                 </div>
               )}
