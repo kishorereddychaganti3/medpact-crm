@@ -11,30 +11,61 @@ const schema = z.object({
 }).strict()
 
 function inferSpecialty(text, specialties) {
-  const synonyms = [
-    ["orthoped", ["orthopaedics", "orthopedic", "orthopaedic", "orthopaedic surgery"]],
-    ["cardio", ["cardiology", "cardiologist", "cardiac"]],
-    ["gyne", ["gynecology", "gynaecology", "obstetrics and gynecology", "obstetrician"]],
-    ["neuro", ["headache", "headaches", "migraine", "neurology", "neurologist", "dizziness"]],
-    ["pediatric", ["paediatrics", "pediatrics", "pediatrician"]],
-    ["dermat", ["dermatology", "dermatologist"]],
-    ["ophthalm", ["ophthalmology", "ophthalmologist", "eye specialist"]],
-    ["urolog", ["urology", "urologist"]],
-    ["psychiatr", ["psychiatry", "psychiatrist"]],
-    ["oncolog", ["oncology", "oncologist"]],
-    ["ent", ["otorhinolaryngology", "ent specialist"]],
-    ["general surgery", ["gall bladder", "gallbladder", "gallstones", "cholecystectomy", "general surgery", "surgeon"]],
-    ["internal medicine", ["internal medicine", "physician"]]
+  // Patient language -> the exact specialty labels used in Medpact's database.
+  // Keep specific clinical pathways ahead of broad/general matches.
+  const pathways = [
+    ["General Surgery", ["gall bladder", "gallbladder", "gall stones", "gallstones", "cholecystectomy", "appendix", "appendicitis", "hernia", "piles", "hemorrhoids", "fistula", "fissure", "lipoma removal", "cyst removal", "abscess surgery", "intestinal obstruction"]],
+    ["Surgical Gastroenterology", ["liver surgery", "pancreas surgery", "pancreatic surgery", "stomach cancer surgery", "intestinal surgery", "colon surgery", "rectal cancer surgery", "gi cancer surgery"]],
+    ["Medical Gastroenterology", ["acid reflux", "gerd", "ulcer", "gastritis", "indigestion", "ibd", "crohn", "ulcerative colitis", "jaundice", "fatty liver", "hepatitis", "liver disease", "pancreatitis"]],
+    ["Gastroenterology", ["stomach pain", "abdominal pain", "digestive problem", "digestive issues", "bowel problem", "constipation", "diarrhea", "loose motions", "vomiting"]],
+    ["Cardiology", ["heart pain", "chest pain", "heart attack", "heart disease", "palpitations", "irregular heartbeat", "high blood pressure", "hypertension", "cardiac"]],
+    ["Interventional Cardiologist", ["angioplasty", "stent", "coronary intervention"]],
+    ["Cardiothoracic Surgery", ["bypass surgery", "heart valve surgery", "open heart surgery", "lung surgery"]],
+    ["Neurology", ["headache", "headaches", "migraine", "seizure", "epilepsy", "stroke", "parkinson", "tremor", "numbness", "neuropathy", "memory loss", "vertigo"]],
+    ["Neurosurgery", ["brain tumor surgery", "brain surgery", "spine surgery", "slipped disc surgery", "spinal surgery"]],
+    ["Orthopedics", ["joint pain", "knee pain", "hip pain", "back pain", "neck pain", "fracture", "broken bone", "arthritis", "sports injury", "ligament tear", "shoulder pain", "bone pain"]],
+    ["Gynecology", ["period problem", "irregular periods", "menstrual", "pcos", "ovarian cyst", "uterine fibroid", "vaginal infection", "endometriosis", "women health", "pregnancy check"]],
+    ["Obstetrics", ["pregnancy", "pregnant", "antenatal", "prenatal", "delivery", "labor pain", "childbirth"]],
+    ["Pediatrics", ["child fever", "baby fever", "child doctor", "children", "infant", "newborn", "baby health", "vaccination"]],
+    ["Dermatology", ["skin rash", "skin allergy", "acne", "pimples", "eczema", "psoriasis", "hair fall", "hair loss", "fungal infection", "itching", "skin disease"]],
+    ["Ophthalmology", ["eye pain", "eye infection", "vision problem", "blurry vision", "cataract", "glaucoma", "retina", "eyesight"]],
+    ["ENT", ["ear pain", "ear infection", "hearing loss", "sinus", "sinusitis", "sore throat", "tonsils", "tonsillitis", "nose bleed", "nasal blockage", "voice problem"]],
+    ["Urology", ["kidney stone", "urinary infection", "uti", "urine problem", "prostate", "bladder problem", "blood in urine", "urinary", "erectile dysfunction"]],
+    ["Nephrology", ["kidney disease", "kidney failure", "dialysis", "creatinine", "nephrotic"]],
+    ["Pulmonology", ["asthma", "breathing problem", "shortness of breath", "copd", "pneumonia", "lung disease", "chronic cough", "tuberculosis", "tb"]],
+    ["Endocrinology", ["diabetes", "thyroid", "hormone problem", "hormonal imbalance", "goiter", "pituitary"]],
+    ["Psychiatry", ["depression", "anxiety", "panic attack", "mental health", "insomnia", "bipolar", "schizophrenia", "stress counselling"]],
+    ["Oncology Medical", ["chemotherapy", "cancer treatment", "cancer care", "tumor treatment"]],
+    ["Oncology Surgical", ["cancer surgery", "tumor removal", "mastectomy"]],
+    ["Hematology", ["anemia", "blood disorder", "low platelets", "bleeding disorder", "blood cancer"]],
+    ["Rheumatology", ["rheumatoid arthritis", "lupus", "autoimmune disease", "joint inflammation"]],
+    ["Dentist", ["toothache", "tooth pain", "dental pain", "cavity", "gum pain", "teeth"]],
+    ["Oral Surgeon", ["wisdom tooth removal", "jaw surgery", "oral surgery"]],
+    ["Emergency Medicine", ["emergency", "accident", "severe injury", "sudden severe pain"]]
   ]
   const normalized = normalizeAskLocation(text)
-  const matched = synonyms.find(([, terms]) => terms.some(term => normalized.includes(normalizeAskLocation(term))))
-  if (matched) {
-    const term = matched[1].map(normalizeAskLocation)
-    return (specialties || []).find(row => term.some(value => normalizeAskLocation(row.name).includes(value) || value.includes(normalizeAskLocation(row.name))))?.name || matched[1][0]
+  for (const [target, terms] of pathways) {
+    if (!terms.some(term => normalized.includes(normalizeAskLocation(term)))) continue
+    const dbMatch = (specialties || []).find(row => normalizeAskLocation(row.name) === normalizeAskLocation(target))
+    if (dbMatch) return dbMatch.name
+    // For pathways not represented by an exact label, use the closest available
+    // clinically appropriate specialty already present in the Medpact catalogue.
+    const aliases = {
+      "Medical Gastroenterology": "Gastroenterology",
+      "Interventional Cardiologist": "Cardiology",
+      "Oncology Surgical": "General Surgery",
+      "Oncology Medical": "Oncology Medical",
+      "Obstetrics": "Gynecology",
+      "Oral Surgeon": "Dentist"
+    }
+    const fallback = aliases[target]
+    if (fallback) {
+      const row = (specialties || []).find(item => normalizeAskLocation(item.name) === normalizeAskLocation(fallback))
+      if (row) return row.name
+    }
   }
   return [...(specialties || [])].map(row => row.name).filter(name => matchesPhrase(text, name)).sort((a,b) => b.length-a.length)[0] || ""
 }
-
 function matchesPhrase(text, value) {
   const a = normalizeAskLocation(text)
   const b = normalizeAskLocation(value)
