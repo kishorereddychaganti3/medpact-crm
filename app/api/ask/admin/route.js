@@ -13,7 +13,7 @@ export async function GET(request) {
   try {
     const db = getAdminSupabase()
     const [doctors, hospitals, handoffs] = await Promise.all([
-      db.from("doctors").select("id,name,specialty,city,state,availability_status,ask_public_directory_enabled,ask_public_directory_approved_at").order("name").limit(1000),
+      db.from("doctors").select("id,name,specialty,city,state,current_location,availability_status,ask_public_directory_enabled,ask_public_directory_approved_at").order("name").limit(1000),
       db.from("hospitals").select("id,hospital_name,city,state,status,ask_public_directory_enabled,ask_public_directory_approved_at").order("hospital_name").limit(1000),
       db.from("ask_human_handoffs").select("id,patient_name,phone,preferred_contact_method,city,specialty,provider_type,request_summary,status,notification_status,created_at").order("created_at",{ascending:false}).limit(200)
     ])
