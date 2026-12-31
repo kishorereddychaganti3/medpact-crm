@@ -197,7 +197,7 @@ export default function AskChatPage() {
     } finally {
       setIsLoading(false)
     }
-  }, [question, isLoading, sessionId, session, language, messages, searchProviders])
+  }, [question, isLoading, sessionId, session, language, messages, searchProviders, awaitingProviderConsent, detectedLocation])
 
   useEffect(() => { sendMessageRef.current = sendMessage }, [sendMessage])
 
