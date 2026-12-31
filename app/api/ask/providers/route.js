@@ -91,8 +91,10 @@ export async function POST(request) {
     if (doctorResult.error) throw doctorResult.error
     if (hospitalResult.error) throw hospitalResult.error
 
-    const doctorCandidates = isDoctorAsk ? (doctorResult.data || []).filter(row => !specialty || matchesPhrase(row.specialty || row.specialties?.name, specialty) || matchesPhrase(specialty, row.specialty || row.specialties?.name)) : []
-    const hospitalCandidates = isHospitalAsk ? (hospitalResult.data || []) : []
+    // A request for either doctors or hospitals should return both provider categories.
+    const wantsProviders = isDoctorAsk || isHospitalAsk
+    const doctorCandidates = wantsProviders ? (doctorResult.data || []).filter(row => !specialty || matchesPhrase(row.specialty || row.specialties?.name, specialty) || matchesPhrase(specialty, row.specialty || row.specialties?.name)) : []
+    const hospitalCandidates = wantsProviders ? (hospitalResult.data || []) : []
     const all = [
       ...doctorCandidates.map(row => ({ kind: "doctor", row, city: row.city || row.current_location })),
       ...hospitalCandidates.map(row => ({ kind: "hospital", row, city: row.city }))
