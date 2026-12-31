@@ -168,7 +168,7 @@ export default function AskChatPage() {
       setQuestion("")
       setProviderResults(null)
       setShowHandoff(false)
-      await searchProviders(clean)
+      await searchProviders([...messages.filter(item => item.role === "user").map(item => item.text), clean].join(" "))
     } catch (error) {
       setSendError(error.message || "Something went wrong. Please try again.")
     } finally {
