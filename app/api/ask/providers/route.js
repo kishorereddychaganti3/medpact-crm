@@ -123,6 +123,7 @@ export async function POST(request) {
       ...hospitalCandidates.map(row => ({ kind: "hospital", row, city: row.city }))
     ]
     const results = { doctors: [], hospitals: [] }
+    const geocodeCache = new Map()
     for (const item of all) {
       const row = item.row
       let point = null
@@ -138,7 +139,8 @@ export async function POST(request) {
         point = { latitude: lat, longitude: lon }
       } else {
         const key = normalizeAskLocation(`${item.city || ""}, ${row.state || ""}, India`)
-        point = await geocodeAskLocation(db, `${item.city}, ${row.state || ""}, India`)
+        if (!geocodeCache.has(key)) geocodeCache.set(key, geocodeAskLocation(db, `${item.city}, ${row.state || ""}, India`))
+        point = await geocodeCache.get(key)
       }
       if (originPoint) {
         if (!point) continue
