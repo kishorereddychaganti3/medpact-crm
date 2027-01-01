@@ -90,7 +90,7 @@ export async function generateMetadata({ params }) {
           : page.type === "state"
             ? `Doctor Jobs in ${page.name} | Medpact`
             : page.type === "city"
-              ? `Doctor Jobs in ${page.name} | Medpact`
+              ? `Doctor Jobs in ${page.name} | Vacancies | Medpact`
               : `${page.specialty} Jobs in ${page.city} | Medpact`;
 
   const title = rawTitle.length <= 60
@@ -106,7 +106,7 @@ export async function generateMetadata({ params }) {
           ? `Explore current doctor vacancies in ${cityTitle}, Andhra Pradesh. Review open roles by specialty and register with Medpact.`
           : page.type === "city-specialty"
             ? `Explore current ${page.specialty} doctor jobs in ${page.city}. Review available vacancy details and register with Medpact.`
-            : `Explore current doctor jobs in ${page.name}. Review available specialties, experience and location details, then register with Medpact.`;
+            : `Explore current doctor vacancies in ${page.name}. Review active roles, specialty and experience details, then register your profile with Medpact.`;
 
   const description = rawDescription.length <= 155
     ? rawDescription
