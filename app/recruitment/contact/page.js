@@ -62,7 +62,12 @@ export default function ContactPage() {
 
   function handleSubmit(event) {
     event.preventDefault()
-    trackMedpactEvent("hospital_enquiry_whatsapp_start", { form_type: "website_contact" })
+    const enquiryEvent = form.enquiryType === "Doctor enquiry"
+      ? "doctor_enquiry_whatsapp_start"
+      : form.enquiryType === "Hospital recruitment"
+        ? "hospital_enquiry_whatsapp_start"
+        : "general_enquiry_whatsapp_start"
+    trackMedpactEvent(enquiryEvent, { form_type: "website_contact" })
 
     const message = [
       "Hello Medpact, I would like to make an enquiry.",
