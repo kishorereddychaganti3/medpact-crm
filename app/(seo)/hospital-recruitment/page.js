@@ -5,9 +5,9 @@ import { organizationSchema, websiteSchema } from "../../../seo/schema"
 import { getHospitalEnquiryLink } from "../../../lib/seo/hospitalEnquiry"
 
 export const metadata = buildPageMetadata({
-  title: "Doctor Recruitment Platform for Hospitals | Medpact",
+  title: "Doctor Recruitment Services for Hospitals in India | Medpact",
   description:
-    "Looking to recruit specialist doctors or consultants? Medpact helps hospitals discuss doctor hiring requirements across India. Share your specialty, experience and staffing needs.",
+    "Medpact supports hospitals with doctor recruitment, candidate matching and interview coordination. Share your specialist or consultant hiring requirements across India.",
   path: "/hospital-recruitment",
   keywords: HOSPITAL_RECRUITMENT_KEYWORDS,
 })
@@ -32,10 +32,12 @@ export default function HospitalRecruitmentPage() {
         <p style={styles.eyebrow}>MEDPACT · FOR HOSPITALS</p>
         <h1 style={styles.heading}>Reach Doctors Exploring Career Opportunities with Medpact</h1>
         <p style={styles.lead}>
-          Medpact is a doctor-focused vacancy discovery platform. Doctors use the
-          website to explore medical job opportunities by specialty and location.
-          Hospitals interested in sharing doctor vacancy information with Medpact
-          are welcome to contact our team.
+          Medpact supports hospitals with doctor recruitment requirements, from
+          understanding the role brief and matching relevant doctor profiles to
+          coordinating recruitment and interview steps. Hospitals can share
+          specialist and consultant hiring needs across India. The hiring hospital
+          retains responsibility for clinical assessment, credential verification
+          and the final appointment decision.
         </p>
         <div style={styles.actions}>
           <Link href={enquiry.href} style={styles.primary} target={enquiry.isWhatsApp ? "_blank" : undefined} rel={enquiry.isWhatsApp ? "noopener noreferrer" : undefined}>{enquiry.label}</Link>
