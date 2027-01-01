@@ -16,11 +16,21 @@ function xmlEscape(value) {
   })[character])
 }
 
-function getSupabase() {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL
-  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
-  if (!url || !key) return null
-  return createClient(url, key, { auth: { persistSession: false } })
+function createSitemap(paths) {
+  const uniquePaths = [...new Set(paths.filter(Boolean))]
+  const body = '<?xml version="1.0" encoding="UTF-8"?>\n' +
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
+    uniquePaths.map((path) => '  <url><loc>' + xmlEscape(SITE_URL + path) +
+      '</loc></url>').join("\n") +
+    '\n</urlset>'
+
+  return new Response(body, {
+    status: 200,
+    headers: {
+      "Content-Type": "application/xml; charset=utf-8",
+      "Cache-Control": "public, max-age=300, s-maxage=300",
+    },
+  })
 }
 
 export async function GET() {
@@ -31,35 +41,32 @@ export async function GET() {
     "/treatments",
     "/international-patient-journey",
     "/treatment-guides",
-    ...medicalTreatmentGuides.map((guide) => `/treatment-guides/${guide.slug}`),
+    ...medicalTreatmentGuides.map((guide) => "/treatment-guides/" + guide.slug),
   ]
 
-  const supabase = getSupabase()
-  if (supabase) {
-    const [treatments, doctors, hospitals] = await Promise.all([
-      supabase.from("medical_treatments").select("slug").eq("is_published", true),
-      supabase.from("medical_doctors").select("slug").eq("is_published", true),
-      supabase.from("medical_hospitals").select("slug").eq("is_published", true),
-    ])
+  try {
+    const url = process.env.NEXT_PUBLIC_SUPABASE_URL
+    const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
 
-    for (const row of treatments.data || []) if (row.slug) paths.push(`/treatments/${row.slug}`)
-    for (const row of doctors.data || []) if (row.slug) paths.push(`/doctors/${row.slug}`)
-    for (const row of hospitals.data || []) if (row.slug) paths.push(`/hospitals/${row.slug}`)
+    if (url && key) {
+      const supabase = createClient(url, key, { auth: { persistSession: false } })
+      const [treatments, doctors, hospitals] = await Promise.all([
+        supabase.from("medical_treatments").select("slug").eq("is_published", true),
+        supabase.from("medical_doctors").select("slug").eq("is_published", true),
+        supabase.from("medical_hospitals").select("slug").eq("is_published", true),
+      ])
+
+      for (const result of [treatments, doctors, hospitals]) {
+        if (result.error) console.error("Care sitemap data query:", result.error)
+      }
+      for (const row of treatments.data || []) if (row.slug) paths.push("/treatments/" + row.slug)
+      for (const row of doctors.data || []) if (row.slug) paths.push("/doctors/" + row.slug)
+      for (const row of hospitals.data || []) if (row.slug) paths.push("/hospitals/" + row.slug)
+    }
+  } catch (error) {
+    // Static treatment-guide URLs remain available if Supabase is temporarily unavailable.
+    console.error("Care sitemap database fallback:", error)
   }
 
-  const uniquePaths = [...new Set(paths)]
-  const body = `<?xml version="1.0" encoding="UTF-8"?>\n` +
-    `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n` +
-    uniquePaths.map((path) => `  <url><loc>${xmlEscape(SITE_URL + path)}</loc></url>`).join("\n") +
-    "\n</urlset>"
-
-  return new Response(body, {
-    status: 200,
-    headers: {
-      "Content-Type": "application/xml; charset=utf-8",
-      "Cache-Control": "no-store, no-cache, must-revalidate, max-age=0",
-      "Pragma": "no-cache",
-      "Expires": "0",
-    },
-  })
+  return createSitemap(paths)
 }
