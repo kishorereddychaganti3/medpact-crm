@@ -14,8 +14,8 @@ export async function generateMetadata({ params }) {
   if (!guide) return { title: "Treatment guide | Medpact Care" }
 
   return {
-    title: `${guide.title}: Patient Guide for Treatment in India`,
-    description: `${guide.description} Learn what records may help, questions to discuss with your clinician and planning considerations for treatment in India.`,
+    title: `${guide.title} in India`,
+    description: `Understand ${guide.title.toLowerCase()}, records to prepare and questions to discuss with your treating clinician. General patient guide from Medpact Care.`,
     alternates: { canonical: `/treatment-guides/${guide.slug}` },
     openGraph: {
       type: "article",
