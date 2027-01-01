@@ -435,6 +435,19 @@ export default async function DoctorLocationJobsPage({ params }) {
                 <p style={styles.notice}>{localContent.candidate}</p>
                 <h3 style={styles.subheading}>Doctor recruitment support for hospitals</h3>
                 <p style={styles.notice}>{localContent.employer}</p>
+                {isHyderabadCity && (
+                  <>
+                    <h3 style={styles.subheading}>How recruitment coordination works in Hyderabad</h3>
+                    <ol style={styles.notice}>
+                      <li>Share the role brief, including specialty, qualification, experience, duties and expected joining timeline.</li>
+                      <li>Medpact reviews the requirement and coordinates relevant doctor profiles for consideration, subject to candidate availability and fit.</li>
+                      <li>The hospital conducts its own interviews, credential verification and clinical assessment before making a hiring decision.</li>
+                    </ol>
+                    <p style={styles.notice}>
+                      Doctors can register their profile to express interest in suitable Hyderabad opportunities. Registration does not guarantee shortlisting or appointment; each hospital controls its own selection process.
+                    </p>
+                  </>
+                )}
                 <div style={styles.tags}>
                   <Link href="/register" style={styles.tag}>Register as a doctor</Link>
                   <Link href="/hospital-recruitment" style={styles.tag}>Hospital recruitment services</Link>
