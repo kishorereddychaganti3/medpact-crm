@@ -9,7 +9,7 @@ export const metadata = {
     template: "%s | Medpact Care",
   },
   description:
-    "Explore treatment options, doctors and hospitals in India. Medpact Care helps international patients coordinate their medical journey.",
+    "Explore medical treatments, specialist doctors and hospitals in India. Medpact Care helps international patients organise enquiries, compare options and coordinate care journeys.",
   applicationName: "Medpact Care",
   openGraph: {
     type: "website",
@@ -17,7 +17,7 @@ export const metadata = {
     siteName: "Medpact Care",
     title: "Medical Treatment in India | Medpact Care",
     description:
-      "Explore treatment options, specialists, hospitals and indicative costs in India. Start your medical review with Medpact Care.",
+      "Explore treatment guides, medical procedures, specialist and hospital information in India. Contact Medpact Care to coordinate an initial enquiry.",
     images: [{ url: "/medicalneeds/medpact-medical-tourism-logo.png", alt: "Medpact Care" }],
   },
   twitter: {
