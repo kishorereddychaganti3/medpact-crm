@@ -24,7 +24,7 @@ export default function PostersPage() {
     <div style={{ marginBottom: 20 }}>
       <div style={{ color: "#0e7490", fontWeight: 700, fontSize: 12, letterSpacing: 1.1, textTransform: "uppercase" }}>Automatic creative generation</div>
       <h1 style={{ fontSize: 28, margin: "6px 0" }}>Generated Posters</h1>
-      <p style={{ color: "#64748b", margin: 0 }}>One portrait poster, ready for Facebook, Instagram and LinkedIn feed posts.</p>
+      <p style={{ color: "#64748b", margin: 0 }}>Preview and download your posters for WhatsApp, Facebook, Instagram and LinkedIn.</p>
     </div>
     {error && <div style={{ background: "#fef2f2", border: "1px solid #fecaca", color: "#b91c1c", borderRadius: 9, padding: 13 }}>{error}</div>}
     {loading && <div style={{ padding: 22, color: "#64748b" }}>Loading generated posters…</div>}
@@ -32,6 +32,7 @@ export default function PostersPage() {
     <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(250px, 340px))", gap: 18 }}>
       {posters.map((poster) => {
         const imageUrl = `/api/recruitment-marketing/posters/${poster.id}/image`
+        const downloadUrl = `${imageUrl}?download=1`
         return <article key={poster.id} style={{ background: "#fff", border: "1px solid #e2e8f0", borderRadius: 12, padding: 12, overflow: "hidden" }}>
           <div style={{ background: "#eaf5fb", borderRadius: 8, overflow: "hidden", aspectRatio: "4 / 5" }}>
             <iframe
@@ -50,6 +51,12 @@ export default function PostersPage() {
               <span style={{ color: "#047857", background: "#ecfdf5", borderRadius: 20, padding: "5px 9px", fontSize: 11, fontWeight: 700 }}>Poster ready · {poster.poster_gender}</span>
               <a href={imageUrl} target="_blank" rel="noreferrer" style={{ color: "#075b9c", fontSize: 12, fontWeight: 700 }}>Open poster ↗</a>
             </div>
+            <a
+              href={downloadUrl}
+              style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8, width: "100%", boxSizing: "border-box", marginTop: 12, padding: "11px 14px", borderRadius: 9, background: "#075b9c", color: "#fff", textDecoration: "none", fontSize: 13, fontWeight: 750 }}
+            >
+              ↓ Download poster
+            </a>
           </div>
         </article>
       })}
