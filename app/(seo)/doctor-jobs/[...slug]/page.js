@@ -75,6 +75,7 @@ export async function generateMetadata({ params }) {
   }
 
   const isHyderabadCity = page.type === "city" && page.name.toLowerCase() === "hyderabad";
+  const isPuriCity = page.type === "city" && page.name.toLowerCase() === "puri";
   const isAndhraPradeshState = page.type === "state" && page.name.toLowerCase() === "andhra pradesh";
   const cityRecord = INDIA_CITIES.find(([citySlug]) => citySlug === slug[0]);
   const isAndhraPradeshCity = page.type === "city" && cityRecord?.[2] === "Andhra Pradesh";
@@ -82,8 +83,10 @@ export async function generateMetadata({ params }) {
 
   const rawTitle =
     isHyderabadCity
-      ? "Doctor Jobs in Hyderabad | Medpact"
-      : isAndhraPradeshState
+      ? "Doctor Jobs in Hyderabad | Current Vacancies | Medpact"
+      : isPuriCity
+        ? "Doctor Jobs in Puri, Odisha | Medpact"
+        : isAndhraPradeshState
         ? "Doctor Jobs in Andhra Pradesh | Medpact"
         : isAndhraPradeshCity
           ? `Doctor Jobs in ${cityTitle} | Medpact`
@@ -99,8 +102,10 @@ export async function generateMetadata({ params }) {
 
   const rawDescription =
     isHyderabadCity
-      ? "Explore current doctor jobs in Hyderabad by specialty. Check open vacancies and register your doctor profile with Medpact."
-      : isAndhraPradeshState
+      ? "Find doctor vacancies in Hyderabad by specialty. Review current role details and register your profile with Medpact to express interest."
+      : isPuriCity
+        ? "Explore current doctor vacancies in Puri, Odisha. Review active roles, specialty and experience details, then register your profile with Medpact."
+        : isAndhraPradeshState
         ? "Explore current doctor vacancies across Andhra Pradesh by city and specialty. Review open roles and register with Medpact."
         : isAndhraPradeshCity
           ? `Explore current doctor vacancies in ${cityTitle}, Andhra Pradesh. Review open roles by specialty and register with Medpact.`
