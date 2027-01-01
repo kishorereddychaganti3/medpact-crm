@@ -7,7 +7,7 @@ import { getHospitalEnquiryLink } from "../../../lib/seo/hospitalEnquiry"
 export const metadata = buildPageMetadata({
   title: "Doctor Recruitment Platform for Hospitals | Medpact",
   description:
-    "Looking to recruit specialist doctors or consultants? Medpact helps hospitals discuss doctor hiring requirements across India. Share your specialty, experience and staffing needs."
+    "Looking to recruit specialist doctors or consultants? Medpact helps hospitals discuss doctor hiring requirements across India. Share your specialty, experience and staffing needs.",
   path: "/hospital-recruitment",
   keywords: HOSPITAL_RECRUITMENT_KEYWORDS,
 })
