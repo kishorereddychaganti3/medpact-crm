@@ -11,7 +11,7 @@ export const metadata = {
   },
 
   description:
-    "Find doctor job opportunities across India. Medpact connects qualified doctors with hospitals and provides healthcare recruitment services.",
+    "Find doctor jobs and medical vacancies across India by specialty and city. Medpact helps hospitals recruit qualified doctors and supports doctors exploring career opportunities.",
 
   applicationName: "Medpact",
 
@@ -41,7 +41,7 @@ export const metadata = {
     siteName: "Medpact",
     title: "Medpact | Doctor Jobs & Hospital Recruitment in India",
     description:
-      "Explore doctor vacancies across India and connect with hospitals through Medpact's healthcare recruitment services.",
+      "Explore current doctor vacancies across India by specialty and location, or connect with Medpact for hospital doctor recruitment support.",
   },
 
   twitter: {
