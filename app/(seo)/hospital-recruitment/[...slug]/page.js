@@ -11,7 +11,6 @@ export function generateStaticParams() {
     ...INDIA_CITIES.map(([slug]) => slug),
     ...HOSPITAL_RECRUITMENT_SERVICES.map((item) => item.slug),
   ]);
-
   return [...paths].map((slug) => ({ slug: [slug] }));
 }
 
@@ -23,6 +22,7 @@ function resolveHospitalPage(slugs) {
   if (service) {
     return {
       type: "service",
+      slug,
       name: service.title,
       description: service.description,
       path: `/hospital-recruitment/${slug}`,
@@ -50,7 +50,6 @@ function resolveHospitalPage(slugs) {
       description: `Medpact welcomes doctor recruitment enquiries from hospitals and healthcare organisations across ${state[1]}. Share the required specialties, experience expectations, number of positions and preferred joining timeline to discuss your staffing requirement.`,
     };
   }
-
   return null;
 }
 
@@ -60,7 +59,7 @@ export async function generateMetadata({ params }) {
   if (!page) return { title: "Hospital Recruitment | Medpact", robots: { index: false, follow: true } };
 
   const title = page.type === "service"
-    ? `${page.name} Services for Hospitals in India | Medpact`
+    ? `${page.name} for Hospitals in India | Medpact`
     : `Doctor Recruitment Services for Hospitals in ${page.name} | Medpact`;
   const description = page.description;
 
@@ -68,9 +67,9 @@ export async function generateMetadata({ params }) {
     title,
     description,
     alternates: { canonical: absoluteUrl(page.path) },
-    // These broad location pages currently share largely similar content.
-    // Keep existing URLs working, but do not ask Google to index thin variants.
-    robots: { index: false, follow: true },
+    // Only the two distinct service pages are intended for indexing.
+    // Broad city/state pages remain crawlable but are not index targets.
+    robots: { index: page.type === "service", follow: true },
     openGraph: { title, description, url: absoluteUrl(page.path), type: "website" },
   };
 }
@@ -80,6 +79,8 @@ export default async function HospitalRecruitmentLocationPage({ params }) {
   const page = resolveHospitalPage(slug);
   if (!page) notFound();
 
+  const isSpecialist = page.type === "service" && page.slug === "specialist-doctors";
+  const isConsultant = page.type === "service" && page.slug === "consultant-doctors";
   const heading = page.type === "service"
     ? page.name
     : `Doctor Recruitment Services for Hospitals in ${page.name}`;
@@ -88,16 +89,17 @@ export default async function HospitalRecruitmentLocationPage({ params }) {
     "@context": "https://schema.org",
     "@type": "Service",
     name: heading,
-    serviceType: "Healthcare and doctor recruitment",
+    serviceType: page.type === "service" ? page.name : "Healthcare and doctor recruitment",
     provider: {
       "@type": "Organization",
-      name: "Medpact",
+      name: "Medpact Healthcare Private Limited",
       url: "https://www.medpact.in",
     },
-    areaServed: {
-      "@type": "Country",
-      name: "India",
-    },
+    areaServed: page.type === "city"
+      ? { "@type": "City", name: page.name }
+      : page.type === "state"
+        ? { "@type": "State", name: page.name }
+        : { "@type": "Country", name: "India" },
     url: absoluteUrl(page.path),
   };
 
@@ -121,17 +123,52 @@ export default async function HospitalRecruitmentLocationPage({ params }) {
       </section>
 
       <section style={styles.content}>
-        <h2 style={styles.h2}>Share your doctor staffing requirement</h2>
-        <p style={styles.p}>To help understand your requirement, please be ready to share the medical specialty, number of positions, qualification and experience expectations, work location and expected joining timeline.</p>
-        <div style={styles.panel}>
-          <h2 style={styles.h2}>How the enquiry process works</h2>
-          <ol style={styles.list}>
-            <li>Share your hospital or healthcare organisation's recruitment requirement.</li>
-            <li>Provide the role, specialty, experience and location details.</li>
-            <li>Discuss the requirement and possible next steps with the Medpact team.</li>
-          </ol>
-          <Link href="/contact" style={styles.link}>Contact the Medpact team →</Link>
-        </div>
+        {page.type === "service" ? (
+          <>
+            <h2 style={styles.h2}>Understanding your {isSpecialist ? "specialist doctor" : "consultant doctor"} requirement</h2>
+            <p style={styles.p}>
+              {isSpecialist
+                ? "Hospitals may need specialist doctors for a particular department, service line or clinical team. A clear role brief helps establish the qualification, specialty and experience profile being sought. Medpact invites hospitals to share the details for an initial recruitment discussion."
+                : "Consultant-level hiring requirements can differ by department, seniority, clinical responsibilities and hospital setting. A detailed brief helps clarify the consultant profile, experience expectations and joining requirements before recruitment discussions proceed."}
+            </p>
+
+            <div style={styles.panel}>
+              <h2 style={styles.h2}>Details to include in your hiring brief</h2>
+              <ul style={styles.list}>
+                <li>Specialty, department and exact role title.</li>
+                <li>Required qualification and relevant professional registration.</li>
+                <li>Expected years of experience and role seniority.</li>
+                <li>Hospital location and number of vacancies.</li>
+                <li>Clinical responsibilities, duty pattern and reporting structure.</li>
+                <li>Expected compensation range, if available, and joining timeline.</li>
+              </ul>
+            </div>
+
+            <h2 style={styles.h2}>A clear recruitment discussion</h2>
+            <p style={styles.p}>
+              After receiving the requirement, the Medpact team can discuss the role brief and possible recruitment next steps. Candidate suitability, credentials and clinical competence must be assessed and verified by the hiring hospital as part of its own selection process. The hospital retains responsibility for interviews, credential verification and the final hiring decision.
+            </p>
+            <div style={styles.panel}>
+              <h2 style={styles.h2}>Start a hospital recruitment enquiry</h2>
+              <p style={styles.p}>Share the department, location, qualification, experience criteria and expected joining date. Including a contact person and preferred time to connect can help the team follow up on the enquiry.</p>
+              <Link href="/contact" style={styles.primary}>Submit Hospital Enquiry</Link>
+            </div>
+          </>
+        ) : (
+          <>
+            <h2 style={styles.h2}>Share your doctor staffing requirement</h2>
+            <p style={styles.p}>To help understand your requirement, please be ready to share the medical specialty, number of positions, qualification and experience expectations, work location and expected joining timeline.</p>
+            <div style={styles.panel}>
+              <h2 style={styles.h2}>How the enquiry process works</h2>
+              <ol style={styles.list}>
+                <li>Share your hospital or healthcare organisation's recruitment requirement.</li>
+                <li>Provide the role, specialty, experience and location details.</li>
+                <li>Discuss the requirement and possible next steps with the Medpact team.</li>
+              </ol>
+              <Link href="/contact" style={styles.link}>Contact the Medpact team →</Link>
+            </div>
+          </>
+        )}
 
         <h2 style={styles.h2}>Explore recruitment coverage</h2>
         <div style={styles.links}>
