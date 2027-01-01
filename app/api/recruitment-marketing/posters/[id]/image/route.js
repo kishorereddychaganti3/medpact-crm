@@ -10,7 +10,7 @@ export async function GET(request, context) {
     const { id } = await context.params
     const { data, error } = await getAdminSupabase()
       .from("recruitment_marketing_campaigns")
-      .select("poster_svg")
+      .select("poster_svg,specialty_name,city")
       .eq("id", id)
       .maybeSingle()
     if (error) throw error
@@ -21,13 +21,23 @@ export async function GET(request, context) {
       '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="100%" height="100%" viewBox="0 0 1080 1350" preserveAspectRatio="xMidYMid meet">'
     )
 
-    return new Response(responsiveSvg, {
-      headers: {
-        "Content-Type": "image/svg+xml; charset=utf-8",
-        "Cache-Control": "private, no-store, max-age=0",
-        "X-Content-Type-Options": "nosniff",
-      },
-    })
+    const wantsDownload = new URL(request.url).searchParams.get("download") === "1"
+    const safeName = [data.specialty_name || "medical-specialist", data.city || "india", "medpact-poster"]
+      .join("-")
+      .toLowerCase()
+      .replace(/[^a-z0-9-]+/g, "-")
+      .replace(/-+/g, "-")
+      .replace(/^-|-$/g, "")
+    const headers = {
+      "Content-Type": "image/svg+xml; charset=utf-8",
+      "Cache-Control": "private, no-store, max-age=0",
+      "X-Content-Type-Options": "nosniff",
+    }
+    if (wantsDownload) {
+      headers["Content-Disposition"] = `attachment; filename="${safeName}.svg"`
+    }
+
+    return new Response(responsiveSvg, { headers })
   } catch (error) {
     console.error("Recruitment poster image failed:", error.message)
     return new Response("Unable to load poster", { status: 500 })
