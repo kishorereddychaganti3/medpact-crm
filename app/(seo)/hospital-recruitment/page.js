@@ -7,7 +7,7 @@ import { getHospitalEnquiryLink } from "../../../lib/seo/hospitalEnquiry"
 export const metadata = buildPageMetadata({
   title: "Doctor Recruitment Platform for Hospitals | Medpact",
   description:
-    "Medpact helps doctors explore vacancies. Hospitals can contact us to discuss sharing doctor vacancy information across India.",
+    "Looking to recruit specialist doctors or consultants? Medpact helps hospitals discuss doctor hiring requirements across India. Share your specialty, experience and staffing needs."
   path: "/hospital-recruitment",
   keywords: HOSPITAL_RECRUITMENT_KEYWORDS,
 })
@@ -43,31 +43,68 @@ export default function HospitalRecruitmentPage() {
       </section>
 
       <section style={styles.section}>
-        <h2 style={styles.h2}>About the Medpact platform</h2>
+        <h2 style={styles.h2}>Doctor recruitment support for hospitals</h2>
         <p style={styles.p}>
-          Medpact publishes doctor vacancy information for doctors who are
-          exploring employment opportunities. Public vacancy listings can include
-          details such as specialty, location, positions and experience
-          requirements, depending on the information available for an opening.
+          Hospitals need clear, timely information when planning consultant and specialist doctor hiring.
+          Medpact invites hospitals and healthcare organisations to share their current doctor vacancy
+          requirements so the team can understand the roles, locations and experience criteria involved.
         </p>
         <p style={styles.p}>
-          Hospital identities are not displayed in the public vacancy listings.
-          Doctors can browse the opportunities and register their interest through
-          the Medpact website.
+          Recruitment enquiries may cover consultants, medical specialists and doctors across clinical
+          and surgical departments. Each requirement should be described accurately, including mandatory
+          qualifications, relevant experience, position count and expected joining timeline.
         </p>
       </section>
 
       <section style={styles.panel}>
-        <h2 style={styles.h2}>For hospitals interested in Medpact</h2>
+        <h2 style={styles.h2}>What to include in a doctor hiring requirement</h2>
+        <ul style={styles.bulletList}>
+          <li>Specialty, department and consultant or specialist role level.</li>
+          <li>Required medical qualifications and applicable registration.</li>
+          <li>Minimum experience and any essential clinical skills.</li>
+          <li>Hospital location, number of positions and duty expectations.</li>
+          <li>Expected compensation range, if approved for sharing, and joining timeline.</li>
+        </ul>
         <p style={styles.p}>
-          If your hospital is interested in sharing doctor vacancy information
-          through Medpact, contact us to discuss the platform and the details
-          required for a vacancy listing.
+          Providing these details helps Medpact understand the requirement and discuss suitable next steps.
+          Hospitals remain responsible for credential verification, clinical assessment, interviews and
+          final hiring decisions.
         </p>
+        <Link href={enquiry.href} style={styles.inlineLink} target={enquiry.isWhatsApp ? "_blank" : undefined} rel={enquiry.isWhatsApp ? "noopener noreferrer" : undefined}>{enquiry.label} →</Link>
+      </section>
+
+      <section style={styles.section}>
+        <h2 style={styles.h2}>Doctor recruitment roles and specialties</h2>
+        <p style={styles.p}>Hospitals can enquire about recruitment needs for roles such as:</p>
+        <div style={styles.links}>
+          <Link href="/hospital-recruitment/specialist-doctors" style={styles.locationLink}>Specialist doctor recruitment</Link>
+          <Link href="/hospital-recruitment/consultant-doctors" style={styles.locationLink}>Consultant doctor recruitment</Link>
+        </div>
+        <h2 style={{ ...styles.h2, marginTop: 30 }}>Hospital recruitment enquiries across India</h2>
         <p style={styles.p}>
-          Medpact's website is a vacancy discovery platform. It does not offer
-          candidate screening, candidate shortlisting, interview coordination,
-          salary negotiation or placement guarantees.
+          Medpact welcomes enquiries from hospitals across India. Share the actual vacancy location and
+          role details so the team can understand your requirement; location pages are not a statement
+          that a particular vacancy or candidate is currently available.
+        </p>
+        <div style={styles.links}>
+          <Link href="/hospital-recruitment/andhra-pradesh" style={styles.locationLink}>Andhra Pradesh</Link>
+          <Link href="/hospital-recruitment/telangana" style={styles.locationLink}>Telangana</Link>
+          <Link href="/hospital-recruitment/odisha" style={styles.locationLink}>Odisha</Link>
+          <Link href="/hospital-recruitment/karnataka" style={styles.locationLink}>Karnataka</Link>
+          <Link href="/hospital-recruitment/tamil-nadu" style={styles.locationLink}>Tamil Nadu</Link>
+        </div>
+      </section>
+
+      <section style={styles.panel}>
+        <h2 style={styles.h2}>How a hospital recruitment enquiry works</h2>
+        <ol style={styles.bulletList}>
+          <li>Contact Medpact with the hospital's doctor staffing requirement.</li>
+          <li>Share the specialty, qualifications, experience, location and joining expectations.</li>
+          <li>Discuss the requirement and confirm the appropriate next steps with the Medpact team.</li>
+        </ol>
+        <p style={styles.p}>
+          Medpact does not guarantee candidate availability, hiring outcomes or placement timelines.
+          Hospitals make independent decisions on interviews, credential checks and appointments.
         </p>
         <Link href={enquiry.href} style={styles.inlineLink} target={enquiry.isWhatsApp ? "_blank" : undefined} rel={enquiry.isWhatsApp ? "noopener noreferrer" : undefined}>{enquiry.label} →</Link>
       </section>
@@ -106,6 +143,7 @@ const styles = {
   section: { maxWidth: 940, margin: "0 auto", padding: "54px 24px 28px" },
   h2: { color: "#123b68", fontSize: 27, margin: "0 0 16px" },
   p: { color: "#475569", fontSize: 16, lineHeight: 1.85 },
+  bulletList: { color: "#475569", fontSize: 16, lineHeight: 2, paddingLeft: 24 },
   panel: { maxWidth: 890, margin: "20px auto 30px", padding: 30, background: "#fff", border: "1px solid #e2e8f0", borderRadius: 14 },
   inlineLink: { color: "#1764a0", fontWeight: 700, textDecoration: "none" },
   links: { display: "flex", flexWrap: "wrap", gap: 10, marginTop: 18 },
