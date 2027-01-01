@@ -62,21 +62,23 @@ export default function ContactPage() {
   function handleSubmit(event) {
     event.preventDefault()
 
-    const subject = encodeURIComponent(
-      "Medpact Website Enquiry - " + form.enquiryType
-    )
+    const message = [
+      "Hello Medpact, I would like to make an enquiry.",
+      "",
+      "Enquiry type: " + form.enquiryType,
+      "Name: " + form.name.trim(),
+      "Hospital / Organization: " + (form.organization.trim() || "Not provided"),
+      "Email: " + form.email.trim(),
+      "Phone: " + form.phone.trim(),
+      "",
+      "Message:",
+      form.message.trim(),
+    ].join("\n")
 
-    const body = encodeURIComponent(
-      "Name: " + form.name +
-      "\nOrganization / Hospital: " + (form.organization || "Not provided") +
-      "\nEmail: " + form.email +
-      "\nPhone: " + form.phone +
-      "\nEnquiry Type: " + form.enquiryType +
-      "\n\nMessage:\n" + form.message
-    )
+    const whatsappUrl =
+      "https://wa.me/919542667667?text=" + encodeURIComponent(message)
 
-    window.location.href =
-      "mailto:info@medpact.in?subject=" + subject + "&body=" + body
+    window.open(whatsappUrl, "_blank", "noopener,noreferrer")
   }
 
   function contactWhatsApp() {
@@ -378,8 +380,8 @@ export default function ContactPage() {
                 margin: "0 0 25px",
               }}
             >
-              Share a few details and your email application will open
-              with your enquiry prepared for info@medpact.in.
+              Share a few details and continue to WhatsApp with your enquiry
+              prepared for the Medpact team. You can review it before sending.
             </p>
 
             <form onSubmit={handleSubmit}>
@@ -485,7 +487,7 @@ export default function ContactPage() {
                     cursor: "pointer",
                   }}
                 >
-                  Prepare Email Enquiry →
+                  Continue to WhatsApp →
                 </button>
 
                 <p
@@ -497,8 +499,9 @@ export default function ContactPage() {
                     textAlign: "center",
                   }}
                 >
-                  This form opens your default email application. It does
-                  not send or store your details on the website.
+                  WhatsApp will open with your details pre-filled. Please review
+                  the message and press Send in WhatsApp. You can also email
+                  info@medpact.in directly.
                 </p>
               </div>
             </form>
