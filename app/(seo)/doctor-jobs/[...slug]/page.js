@@ -168,20 +168,23 @@ export default async function DoctorLocationJobsPage({ params }) {
       .filter((vacancy) => vacancy.city && toSeoSlug(vacancy.city) !== toSeoSlug(page.city || page.name))
       .map((vacancy) => [toSeoSlug(vacancy.city), vacancy.city])
   ).entries()].sort((a, b) => a[1].localeCompare(b[1])).slice(0, 12);
+  const locationLabel = page.type === "city-specialty"
+    ? page.specialty + " jobs in " + page.city
+    : "doctor jobs in " + page.name;
   const hyderabadFaqs = [
     {
-      question: "How can I find doctor vacancies in Hyderabad?",
-      answer: "Review the currently open vacancy listings on this page. Available details may include medical specialty, location, number of positions and experience requirements.",
+      question: `How can I apply for ${locationLabel} through Medpact?`,
+      answer: "Review the active vacancy details on this page, register your doctor profile and express interest in roles that match your specialty, experience and preferred location.",
     },
     {
-      question: "Which medical specialties have openings in Hyderabad?",
+      question: `Which specialties have current openings in ${page.type === "city-specialty" ? page.city : page.name}?`,
       answer: specialties.length
-        ? "The current listings on this page include: " + specialties.join(", ") + ". Open requirements can change as employers update their vacancies."
-        : "Specialty availability changes as employers update their open requirements. Check the current vacancy listings on this page for available roles.",
+        ? "The current listings include: " + specialties.join(", ") + ". Availability can change as hospitals update or close requirements."
+        : "Specialty availability changes as hospitals update their requirements. Check the live vacancy listings on this page for current roles.",
     },
     {
-      question: "How can I apply for a doctor job through Medpact?",
-      answer: "Register your doctor profile with Medpact and express interest in suitable current opportunities. Vacancy details can be discussed with the Medpact team.",
+      question: "What information should I prepare before applying?",
+      answer: "Keep your updated CV, qualifications, registrations, specialty details, experience history, current location and preferred joining timeline ready. Share documents only through the official Medpact registration or recruitment channels.",
     },
   ];
   const breadcrumbName = page.type === "city-specialty"
@@ -197,17 +200,18 @@ export default async function DoctorLocationJobsPage({ params }) {
     ],
   };
 
-  const structuredData = isHyderabadCity
-    ? [breadcrumbSchema, {
-        "@context": "https://schema.org",
-        "@type": "FAQPage",
-        mainEntity: hyderabadFaqs.map((item) => ({
-          "@type": "Question",
-          name: item.question,
-          acceptedAnswer: { "@type": "Answer", text: item.answer },
-        })),
-      }]
-    : breadcrumbSchema;
+  const structuredData = [
+    breadcrumbSchema,
+    {
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      mainEntity: hyderabadFaqs.map((item) => ({
+        "@type": "Question",
+        name: item.question,
+        acceptedAnswer: { "@type": "Answer", text: item.answer },
+      })),
+    },
+  ];
 
   return (
     <main style={styles.page}>
@@ -362,17 +366,15 @@ export default async function DoctorLocationJobsPage({ params }) {
                 </article>
               ))}
             </div>
-            {isHyderabadCity && (
-              <section style={styles.panel}>
-                <h2 style={styles.h2}>Frequently asked questions about doctor jobs in Hyderabad</h2>
-                {hyderabadFaqs.map((item) => (
-                  <div key={item.question} style={styles.faqItem}>
-                    <h3 style={styles.faqQuestion}>{item.question}</h3>
-                    <p style={styles.notice}>{item.answer}</p>
-                  </div>
-                ))}
-              </section>
-            )}
+            <section style={styles.panel}>
+              <h2 style={styles.h2}>Frequently asked questions about {locationLabel}</h2>
+              {hyderabadFaqs.map((item) => (
+                <div key={item.question} style={styles.faqItem}>
+                  <h3 style={styles.faqQuestion}>{item.question}</h3>
+                  <p style={styles.notice}>{item.answer}</p>
+                </div>
+              ))}
+            </section>
             <p style={styles.privacy}>Hospital identities are not displayed in public vacancy listings. Vacancy details may change as requirements are updated. Check this page for the latest open requirements and register your interest in suitable opportunities.</p>
             <section style={styles.panel}>
               <h2 style={styles.h2}>Continue exploring doctor jobs</h2>
