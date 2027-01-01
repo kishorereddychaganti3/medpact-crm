@@ -13,6 +13,7 @@ export const metadata = {
     description: "Healthcare insights, medical awareness articles and updates from Medpact.",
     url: "https://blog.medpact.in/",
   },
+  icons: { icon: "/medpact-recruitment-logo.png", shortcut: "/medpact-recruitment-logo.png", apple: "/medpact-recruitment-logo.png" },
   robots: { index: true, follow: true },
 }
 
