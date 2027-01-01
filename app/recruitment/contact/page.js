@@ -3,6 +3,7 @@
 
 import Link from "next/link"
 import { useState } from "react"
+import { trackMedpactEvent } from "../../../lib/medpact-tracking"
 
 const C = {
   navy: "#102b46",
@@ -61,6 +62,7 @@ export default function ContactPage() {
 
   function handleSubmit(event) {
     event.preventDefault()
+    trackMedpactEvent("hospital_enquiry_whatsapp_start", { form_type: "website_contact" })
 
     const message = [
       "Hello Medpact, I would like to make an enquiry.",
@@ -82,6 +84,7 @@ export default function ContactPage() {
   }
 
   function contactWhatsApp() {
+    trackMedpactEvent("contact_whatsapp_click", { source: "contact_page" })
     const message = encodeURIComponent(
       "Hello Medpact, I would like to enquire about your doctor recruitment services."
     )
