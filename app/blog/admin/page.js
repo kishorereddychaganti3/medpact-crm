@@ -35,7 +35,7 @@ export default function BlogAdmin(){
  async function logout(){await fetch("/api/outreach/auth/logout",{method:"POST"});localStorage.removeItem("medpact_user");localStorage.removeItem("medpact_login_time");router.replace("/login")}
  return <main style={{minHeight:"100vh",background:"#f3f7f5",color:"#18333a",fontFamily:"Arial,sans-serif"}}>
   <header style={{background:"#09232c",color:"#fff",padding:"18px 5%",display:"flex",justifyContent:"space-between",alignItems:"center",gap:12,flexWrap:"wrap"}}>
-   <div><b style={{fontSize:22}}>Medpact <span style={{color:"#79d7c2"}}>Blog</span></b><div style={{fontSize:12,color:"#a9c7c2",marginTop:5}}>Publishing dashboard · {user||"Checking access…"}</div></div>
+   <div><img src="/medpact-recruitment-logo.png" alt="Medpact Healthcare Private Limited" width="190" height="76" style={{display:"block",width:170,height:"auto",maxHeight:56,objectFit:"contain"}}/><div style={{fontSize:12,color:"#a9c7c2",marginTop:5}}>Blog publishing dashboard · {user||"Checking access…"}</div></div>
    <div style={{display:"flex",gap:12,alignItems:"center"}}><a href="/" target="_blank" style={{color:"#c4e4dc"}}>View blog ↗</a><button onClick={logout} style={{padding:"10px 14px",border:0,borderRadius:7,cursor:"pointer"}}>Log out</button></div>
   </header>
   <div style={{maxWidth:1250,margin:"auto",padding:"30px 20px 70px",display:"grid",gridTemplateColumns:"minmax(0,1.2fr) minmax(290px,.8fr)",gap:24,alignItems:"start"}}>
