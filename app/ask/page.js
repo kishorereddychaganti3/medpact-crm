@@ -49,9 +49,7 @@ export default function AskHomePage() {
 
         <div className="bottom-line"><span>MEDPACT ASK</span><span>START WITH A QUESTION. MOVE FORWARD WITH CLARITY.</span><span>01 — DISCOVER</span></div>
       </section>
-      <footer className="seo-footer" aria-label="Healthcare discovery guides">
-        <Link href="/find-doctors">Find doctors in India</Link>
-        <Link href="/find-hospitals">Find hospitals in India</Link>
+      <footer className="seo-footer" aria-label="Healthcare information">
         <Link href="/medical-specialties">Explore medical specialties</Link>
       </footer>
 
