@@ -8,22 +8,10 @@ export default function sitemap() {
       priority: 1,
     },
     {
-      url: "https://ask.medpact.in/find-doctors",
-      lastModified,
-      changeFrequency: "monthly",
-      priority: 0.8,
-    },
-    {
-      url: "https://ask.medpact.in/find-hospitals",
-      lastModified,
-      changeFrequency: "monthly",
-      priority: 0.8,
-    },
-    {
       url: "https://ask.medpact.in/medical-specialties",
       lastModified,
       changeFrequency: "monthly",
-      priority: 0.8,
+      priority: 0.6,
     },
   ]
 }
