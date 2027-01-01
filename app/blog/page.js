@@ -1,6 +1,20 @@
 import Link from "next/link"
 import { getBlogSupabase } from "../../lib/blog-server"
-export const dynamic="force-dynamic"
+
+export const dynamic = "force-dynamic"
+
+export const metadata = {
+  title: "Healthcare Insights, Medical Awareness & Doctor Recruitment",
+  description: "Read practical healthcare insights, medical awareness articles and doctor recruitment guidance from Medpact Healthcare Private Limited, India.",
+  alternates: { canonical: "https://blog.medpact.in/" },
+  openGraph: {
+    type: "website",
+    url: "https://blog.medpact.in/",
+    siteName: "Medpact Blog",
+    title: "Healthcare Insights & Medical Awareness | Medpact Blog",
+    description: "Healthcare insights, medical awareness and doctor recruitment guidance from Medpact.",
+  },
+}
 export default async function BlogHome(){
  let articles=[]
  try{const {data,error}=await getBlogSupabase().from("blog_articles").select("id,title,slug,excerpt,category,featured_image,author,published_at").eq("status","published").order("published_at",{ascending:false});if(error)throw error;articles=data||[]}catch(e){console.error("Blog homepage:",e)}
