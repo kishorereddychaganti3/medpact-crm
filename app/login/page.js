@@ -88,9 +88,8 @@ async function login() {
           boxShadow: "0 4px 16px rgba(15,23,42,0.06)"
         }}
       >
-        <h2 style={{ marginBottom: "20px" }}>
-          Medpact Login
-        </h2>
+        <div style={{display:"flex",justifyContent:"center",marginBottom:22}}><img src="/medpact-recruitment-logo.png" alt="Medpact Healthcare Private Limited" width="190" height="76" style={{width:180,height:"auto",objectFit:"contain"}} /></div>
+        <h2 style={{ marginBottom: "20px",textAlign:"center" }}>Medpact Login</h2>
 
         <form
           onSubmit={(e) => {
