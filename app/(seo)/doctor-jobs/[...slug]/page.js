@@ -171,6 +171,56 @@ export default async function DoctorLocationJobsPage({ params }) {
   const locationLabel = page.type === "city-specialty"
     ? page.specialty + " jobs in " + page.city
     : "doctor jobs in " + page.name;
+  const cityContent = {
+    hyderabad: {
+      intro: "Hyderabad's large healthcare market includes multi-specialty hospitals, specialty centres and teaching institutions. Doctors considering a move can use this page to review the active requirements Medpact is currently permitted to display, then assess each role against their qualifications, clinical experience and preferred practice setting.",
+      candidate: "Before applying, prepare an updated CV, recognised medical qualifications, applicable registration details, current designation, total and post-qualification experience, notice period and expected compensation. Share only accurate information so the recruitment team can assess role fit.",
+      employer: "Hospitals hiring in Hyderabad should specify the department, consultant or specialist level, required qualifications, experience, number of openings, duty structure and joining timeline. Clear requirements help Medpact understand the brief and coordinate relevant profiles.",
+    },
+    vijayawada: {
+      intro: "Vijayawada is an important healthcare centre in coastal Andhra Pradesh. Doctors exploring opportunities here can review the live requirements listed below and compare each opening with their specialty, experience, preferred responsibilities and joining availability.",
+      candidate: "Keep your updated CV, medical qualifications, registration information, specialty, experience summary, notice period and preferred role ready. Apply only to openings that match your training and professional scope.",
+      employer: "Hospitals in Vijayawada can share the specialty, qualification, experience range, number of positions, duty pattern and expected joining date when discussing a doctor recruitment requirement with Medpact.",
+    },
+    guntur: {
+      intro: "Guntur serves patients from across the surrounding region and has a varied healthcare ecosystem. This page brings together active doctor requirements listed for Guntur so candidates can review available roles without relying on outdated or closed vacancy announcements.",
+      candidate: "For a useful application, provide your current CV, qualifications, medical registration, specialty, experience, present location and expected joining date. The hospital's final selection depends on its own credential checks and interview process.",
+      employer: "Healthcare employers in Guntur can make their recruitment brief clearer by stating the department, role level, mandatory qualifications, experience, workload expectations and recruitment timeline.",
+    },
+    tanuku: {
+      intro: "This page focuses on doctor vacancies listed for Tanuku, Andhra Pradesh. The openings shown are drawn from Medpact's current public requirements; availability can change when an employer updates or closes a position.",
+      candidate: "Candidates should check the role's specialty and experience expectations carefully and keep their CV, qualifications, registration details and joining availability ready before expressing interest.",
+      employer: "Hospitals and healthcare organisations in Tanuku can share the role, specialty, required experience, number of positions and preferred joining timeline to help Medpact understand their staffing needs.",
+    },
+    anantapur: {
+      intro: "For doctors considering opportunities in Anantapur, this page provides a location-focused view of active requirements shared for public display. Review the details of each opening and confirm the role's responsibilities and terms directly during the recruitment process.",
+      candidate: "Prepare a concise CV with your qualifications, registration, specialty, clinical experience, current location and notice period. Make sure the information is current and can be supported during credential verification.",
+      employer: "To discuss doctor hiring in Anantapur, hospitals can provide the department, qualification criteria, experience range, position count, duty requirements and anticipated joining date.",
+    },
+    ongole: {
+      intro: "This page helps doctors explore active medical vacancies listed for Ongole, Andhra Pradesh. Listings reflect the public requirements currently available through Medpact and may change as employers revise their hiring needs.",
+      candidate: "Review the specialty and experience requirements before applying. An updated CV, medical qualifications, registration information and realistic joining availability help the recruitment team understand your profile.",
+      employer: "Hospitals in Ongole can outline the specialty, role seniority, qualifications, experience, number of vacancies and expected joining timeline when submitting a recruitment enquiry.",
+    },
+    puri: {
+      intro: "Doctors exploring opportunities in Puri, Odisha can use this page to check the active medical vacancies currently listed by Medpact. Always confirm the scope of practice, responsibilities, employment terms and joining expectations before proceeding.",
+      candidate: "Keep your CV, qualifications, registration details, specialty, relevant experience and notice period ready. The hiring hospital will determine its own interview, credential-verification and selection requirements.",
+      employer: "Hospitals in Puri can share the specialty, role level, mandatory qualifications, experience expectations, number of positions and joining timeline to help clarify their recruitment brief.",
+    },
+    bhubaneswar: {
+      intro: "Bhubaneswar is a key healthcare and education centre in Odisha. Doctors looking at roles in the city can use the active vacancy listings below to identify opportunities relevant to their specialty and professional experience.",
+      candidate: "Prepare your CV, qualifications, registration details, specialty, clinical experience and joining availability. Review each role carefully and provide complete, accurate information when registering interest.",
+      employer: "Hospitals in Bhubaneswar can describe the department, position level, qualification criteria, experience range, duty pattern and joining timeline when approaching Medpact for recruitment support.",
+    },
+    kakinada: {
+      intro: "This page brings together current doctor vacancies listed for Kakinada, Andhra Pradesh. Use the live listings to review the specialties and role details currently available, noting that openings may change as employers update their requirements.",
+      candidate: "An updated CV, medical qualifications, registration information, specialty, experience and notice period will help the recruitment team understand your profile and assess alignment with a listed role.",
+      employer: "Hospitals in Kakinada can provide the specialty, qualification and experience criteria, number of positions, duty expectations and expected joining date to make their hiring requirement clear.",
+    },
+  };
+  const cityKey = toSeoSlug(page.type === "city-specialty" ? page.city : page.name);
+  const localContent = page.type === "city" ? cityContent[cityKey] : null;
+  const displayedSpecialties = specialties.length ? specialties.join(", ") : "specialties requested by employers";
   const hyderabadFaqs = [
     {
       question: `How can I apply for ${locationLabel} through Medpact?`,
@@ -366,6 +416,27 @@ export default async function DoctorLocationJobsPage({ params }) {
                 </article>
               ))}
             </div>
+            {localContent && (
+              <section style={styles.panel}>
+                <h2 style={styles.h2}>Doctor career opportunities in {page.name}</h2>
+                <p style={styles.notice}>{localContent.intro}</p>
+                <h3 style={styles.subheading}>Current specialties and role matching</h3>
+                <p style={styles.notice}>
+                  {page.vacancies.length > 0
+                    ? `The active listings currently include ${displayedSpecialties}. Check each vacancy card for the role's available position and experience details.`
+                    : `There are no public openings to display at the moment. Requirements can change, so check back for newly listed roles in ${page.name}.`}
+                </p>
+                <h3 style={styles.subheading}>What doctors should prepare</h3>
+                <p style={styles.notice}>{localContent.candidate}</p>
+                <h3 style={styles.subheading}>Doctor recruitment support for hospitals</h3>
+                <p style={styles.notice}>{localContent.employer}</p>
+                <div style={styles.tags}>
+                  <Link href="/register" style={styles.tag}>Register as a doctor</Link>
+                  <Link href="/hospital-recruitment" style={styles.tag}>Hospital recruitment services</Link>
+                  <Link href="/contact" style={styles.tag}>Contact Medpact</Link>
+                </div>
+              </section>
+            )}
             <section style={styles.panel}>
               <h2 style={styles.h2}>Frequently asked questions about {locationLabel}</h2>
               {hyderabadFaqs.map((item) => (
