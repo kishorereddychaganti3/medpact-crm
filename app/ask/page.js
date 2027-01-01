@@ -78,7 +78,7 @@ export default function AskHomePage() {
           <div className="orbit orbit-three" />
           <div className="visual-core">
             <div className="core-glass" />
-            <img src="https://content.dashtoon.ai/user-uploaded-files/ccd31a7d-7d5e-4038-8e6b-5eddb5dfc029.png" alt="Full-body cyan medical hologram with visible internal organs" fetchPriority="high" />
+            <img src="/ask-medical-human.svg" alt="Full-body cyan medical hologram with visible internal organs" fetchPriority="high" />
 
           </div>
           <nav className="anatomy-hotspots" aria-label="Choose an organ to ask about">
