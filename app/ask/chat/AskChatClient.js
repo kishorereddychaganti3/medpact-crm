@@ -119,6 +119,9 @@ export default function AskChatPage() {
       return
     }
     if (locationPromptShown.current || window.localStorage.getItem("medpact_ask_location")) return
+    const createdAt = Date.parse(session.user.created_at || "")
+    const isNewRegistration = Number.isFinite(createdAt) && Date.now() - createdAt <= 5 * 60 * 1000
+    if (!isNewRegistration) return
     locationPromptShown.current = true
     setShowLocationPrompt(true)
   }, [session])
@@ -194,7 +197,8 @@ export default function AskChatPage() {
         detectedLocation && /\b(?:current location|my location|near me|nearby|nearest(?: to me)?|closest(?: to me)?)\b/i.test(clean)
       )
       const locationForSearch = explicitlyUsesCurrentLocation ? detectedLocation : undefined
-      const providerSearch = await searchProviders(conversationText, locationForSearch)
+      const appointmentOfferPending = previousMessages[previousMessages.length - 1]?.appointmentOffer === true
+      const providerSearch = appointmentOfferPending ? false : await searchProviders(conversationText, locationForSearch)
       if (providerSearch) {
         setShowHandoff(false)
         return
@@ -365,7 +369,7 @@ export default function AskChatPage() {
           ) : (
             <div className="thread">
               <div className="thread-greeting"><span className="assistant-avatar">✧</span><div><b>Medpact Ask</b><p>{t.greeting}</p></div></div>
-              {messages.map((message, index) => message.role === "user"
+              {messages.filter(message => !message.appointmentOffer).map((message, index) => message.role === "user"
                 ? <div className="user-message" key={index}><span>{message.text}</span></div>
                 : <div className="preview-response" key={index}><span className="assistant-avatar">✧</span><div><b>Medpact Ask</b><p>{message.text}</p></div></div>)}
               {isLoading && <div className="preview-response"><span className="assistant-avatar">✧</span><div><b>Medpact Ask</b><p>Thinking through your healthcare question…</p></div></div>}
@@ -376,7 +380,15 @@ export default function AskChatPage() {
                   {providerResults.doctors?.length > 0 && <><h3>Doctors</h3>{providerResults.doctors.map(item => <div className="provider-card" key={`d-${item.id}`}><div><b>{item.name}</b><p>{item.specialty}{item.experienceYears != null ? ` · ${item.experienceYears} years’ experience` : ""}</p><small>{item.city}{item.state ? `, ${item.state}` : ""}</small></div><small>Medpact Score: {item.medpactScore}/100</small></div>)}</>}
                   {providerResults.hospitals?.length > 0 && <><h3>Hospitals</h3>{providerResults.hospitals.map(item => <div className="provider-card" key={`h-${item.id}`}><div><b>{item.name}</b><p>{item.hospitalType}</p><small>{item.city}{item.state ? `, ${item.state}` : ""}</small></div><small>Medpact Score: {item.medpactScore}/100</small></div>)}</>}
                   {providerResults.noResults && <div className="no-provider"><b>Medpact is here to help you find the right care.</b><p>Our coordination team can help connect you with a suitable doctor or hospital. Share your preferred city and contact details, and we’ll take it from here.</p><button type="button" onClick={() => setShowHandoff(true)}>Get help from Medpact</button></div>}
-                  {!providerResults.noResults && !needsLocation && !handoffOfferDismissed && <div className="no-provider"><b>Would you like help from a Medpact human coordinator?</b><p>Our team can assist you with the next steps and help you connect with a doctor or hospital.</p><div className="handoff-actions"><button type="button" onClick={() => setShowHandoff(true)}>Yes, connect me with a coordinator</button><button type="button" className="cancel" onClick={() => setHandoffOfferDismissed(true)}>No, thank you</button></div></div>}
+                  {!providerResults.noResults && !needsLocation && !handoffOfferDismissed && <div className="no-provider"><b>Would you like help from a Medpact human coordinator?</b><p>Our team can assist you with the next steps and help you connect with a doctor or hospital.</p><div className="handoff-actions"><button type="button" onClick={() => setShowHandoff(true)}>Yes, connect me with a coordinator</button><button type="button" className="cancel" onClick={() => {
+                    setHandoffOfferDismissed(true)
+                    setMessages(current => {
+                      const next = [...current, { role: "assistant", text: "Would you like to book an online appointment with one of these doctors?", appointmentOffer: true }]
+                      window.sessionStorage.setItem("medpact_ask_messages", JSON.stringify(next))
+                      return next
+                    })
+                  }}>No, thank you</button></div></div>}
+                  {!providerResults.noResults && handoffOfferDismissed && messages[messages.length - 1]?.appointmentOffer && <div className="no-provider"><b>Would you like to book an online appointment with one of these doctors?</b><p>Choose an option to continue.</p><div className="handoff-actions"><button type="button" onClick={() => sendMessage("Yes, I want to book an online appointment.")}>Yes, book online</button><button type="button" className="cancel" onClick={() => sendMessage("No, I do not need an online appointment.")}>No, thank you</button></div></div>}
                 </div>
               )}
               {handoffDone && <div className="handoff-success"><b>Your request has been shared with Medpact.</b><p>Our coordination team will follow up. Reference: {handoffDone.slice(0, 8)}</p></div>}
