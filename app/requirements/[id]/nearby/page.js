@@ -134,6 +134,11 @@ export default function NearbyDoctorsPage() {
         <label>Search radius <select value={radius} onChange={e => setRadius(Number(e.target.value))} style={{ padding: 8, border: "1px solid #cbd5e1", borderRadius: 6 }}><option value={25}>25 km</option><option value={50}>50 km</option><option value={75}>75 km</option><option value={100}>100 km</option></select></label>
       </div>
       <p style={{ fontSize: 13, color: "#64748b" }}>Both CRM and National Doctors databases are searched. Distances are straight-line Haversine calculations from mapped city coordinates, not road distances. Missing coordinates are shown as unknown; no distance is guessed. This search does not change doctor availability or existing shortlists.</p>
+      {data?.requirement?.specialty && /laparoscop/i.test(data.requirement.specialty) && (
+        <p style={{ fontSize: 13, color: "#075985", background: "#eff6ff", border: "1px solid #bfdbfe", borderRadius: 8, padding: "10px 12px" }}>
+          Laparoscopy matching also includes General Surgery doctors (including MD/MS General Surgery profiles) as potential candidates, since suitably trained general surgeons may perform laparoscopic procedures. Please verify each doctor's actual laparoscopic experience before shortlisting.
+        </p>
+      )}
       {data?.coordinate_status && <p style={{ fontSize: 13, color: data.coordinate_status.includes("mapped") ? "#166534" : "#b45309" }}>{data.coordinate_status}</p>}
       {loading && <p>Finding matching doctors and resolving known city locations...</p>}
       {error && <p style={{ color: "#b91c1c" }}>{error}</p>}
