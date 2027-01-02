@@ -1,0 +1,29 @@
+name: Medpact Ask regression tests
+
+on:
+  push:
+    branches:
+      - phase5/ask-turn-reliability
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  ask-regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Run Medpact Ask regression suite
+        run: npm run test:ask
