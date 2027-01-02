@@ -138,7 +138,11 @@ export async function POST(request) {
     const locationFollowUp = locationPromptInContext && (affirmativeLocationReply || isLikelyLocationOnly(currentMessage))
     const intentText = locationFollowUp ? text : currentMessage
     const interpreted = await interpretProviderRequest(intentText, cities, specialties)
-    const informationalCareQuestion = /^(?:which|what)\\s+(?:medical\\s+)?(?:specialist|specialty|doctor|physician|department)\\b/i.test(currentMessage.trim())\n      || /\\bwhich\\s+(?:doctor|specialist|department)\\s+(?:should|would)\\s+i\\s+(?:see|visit|consult)\\b/i.test(currentMessage)\n      || /\\bwhat\\s+(?:kind|type)\\s+of\\s+(?:doctor|specialist)\\b/i.test(currentMessage)\n    const providerIntent = informationalCareQuestion ? null : interpreted\n    // The assistant's city prompt contains the substring "ear" inside "search".
+    const informationalCareQuestion = /^(?:which|what)\s+(?:medical\s+)?(?:specialist|specialty|doctor|physician|department)\b/i.test(currentMessage.trim())
+      || /\bwhich\s+(?:doctor|specialist|department)\s+(?:should|would)\s+i\s+(?:see|visit|consult)\b/i.test(currentMessage)
+      || /\bwhat\s+(?:kind|type)\s+of\s+(?:doctor|specialist)\b/i.test(currentMessage)
+    const providerIntent = informationalCareQuestion ? null : interpreted
+    // The assistant's city prompt contains the substring "ear" inside "search".
     // Never use assistant-generated location prompts for clinical specialty inference.
     // Context is patient-authored history plus, optionally, the assistant's location question.
     const contextSpecialtyLines = String(body.context || "")
