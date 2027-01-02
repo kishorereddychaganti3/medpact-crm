@@ -128,7 +128,7 @@ export async function POST(request) {
       const threeChoice = "How would you like to proceed? You can book an online consultation through Medpact, connect with a Medpact human support agent, or find a nearby doctor."
       const oldChoice = /Would you like an online consultation now, or would you like to find a nearby doctor\\??/i
       if (oldChoice.test(reply)) reply = reply.replace(oldChoice, threeChoice)
-      else reply = reply.replace(/\\s*$/, "") + "\\n\\n" + threeChoice
+      else reply = reply.trimEnd() + "\n\n" + threeChoice
     }
     return jsonResponse({ reply, messageCount: access.message_count, authenticated: Boolean(user) })
   } catch (error) {
