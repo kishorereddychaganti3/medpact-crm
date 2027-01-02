@@ -78,7 +78,7 @@ export default function AskHomePage() {
           <div className="orbit orbit-three" />
           <div className="visual-core">
             <div className="core-glass" />
-            <img src="/ask-medical-human.svg" alt="Full-body cyan medical hologram with visible internal organs" fetchPriority="high" />
+            <img src="/medpact-medical-anatomy.png" alt="Full-body cyan medical hologram with visible internal organs" fetchPriority="high" />
 
           </div>
           <nav className="anatomy-hotspots" aria-label="Choose an organ to ask about">
