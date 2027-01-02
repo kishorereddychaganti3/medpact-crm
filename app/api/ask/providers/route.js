@@ -19,7 +19,7 @@ function inferSpecialty(text, specialties) {
     ["Cardiology", ["cardiac", "cardiology", "cardiologist", "heart hospital", "heart care", "chest pain", "chest tightness", "palpitations", "heart racing", "irregular heartbeat", "high blood pressure", "hypertension", "angina", "heart failure", "heart disease", "atrial fibrillation", "low blood pressure", "hypotension", "high cholesterol"]],
     ["Pulmonology", ["breathlessness", "shortness of breath", "breathing difficulty", "wheezing", "persistent cough", "chronic cough", "asthma", "copd", "bronchitis", "pneumonia", "lung infection", "sleep apnoea", "sleep apnea", "tuberculosis", "tb"]],
     ["Gastroenterology", ["stomach ache", "stomachache", "abdominal pain", "tummy pain", "indigestion", "heartburn", "acid reflux", "gord", "gerd", "bloating", "constipation", "diarrhoea", "diarrhea", "vomiting", "nausea", "irritable bowel", "ibs", "crohn", "ulcerative colitis", "coeliac", "celiac", "gastroenteritis"]],
-    ["Orthopedics", ["back problems", "neck problems", "neck pain", "back pain", "knee problems", "knee pain", "ankle problems", "ankle pain", "shoulder problems", "shoulder pain", "hip problems", "hip pain", "elbow problems", "wrist pain", "foot pain", "heel pain", "fracture", "sprain", "strain", "arthritis", "osteoarthritis", "osteoporosis", "carpal tunnel", "tennis elbow", "frozen shoulder", "sciatica"]],
+    ["Orthopedics", ["legs", "leg", "feet", "foot", "lower limb", "lower limbs", "calf", "calves", "shin", "shins", "back problems", "neck problems", "neck pain", "back pain", "knee problems", "knee pain", "ankle problems", "ankle pain", "shoulder problems", "shoulder pain", "hip problems", "hip pain", "elbow problems", "wrist pain", "foot pain", "heel pain", "fracture", "sprain", "strain", "arthritis", "osteoarthritis", "osteoporosis", "carpal tunnel", "tennis elbow", "frozen shoulder", "sciatica"]],
     ["ENT", ["earache", "ear pain", "hearing loss", "tinnitus", "ringing in ears", "sinusitis", "blocked nose", "nasal blockage", "nosebleed", "sore throat", "tonsillitis", "laryngitis", "hoarse voice", "voice problem", "swallowing difficulty", "vertigo", "labyrinthitis", "meniere"]],
     ["Dermatology", ["itchy skin", "itching", "skin rash", "rashes", "eczema", "psoriasis", "acne", "pimples", "hives", "urticaria", "fungal infection", "ringworm", "scabies", "warts", "hair loss", "hair fall", "alopecia", "skin lesion", "skin infection", "cellulitis"]],
     ["Nephrology", ["kidney", "kidneys", "kidney-related", "nephrology", "nephrologist", "chronic kidney disease", "kidney disease", "kidney failure", "renal", "renal disease", "dialysis", "kidney infection", "creatinine", "protein in urine"]],
@@ -85,7 +85,7 @@ function inferSpecialty(text, specialties) {
       if (row) return row.name
     }
   }
-  return [...(specialties || [])].map(row => row.name).filter(name => matchesPhrase(text, name)).sort((a,b) => b.length-a.length)[0] || ""
+  return [...(specialties || [])].map(row => row.name).filter(name => normalizeAskLocation(name) === "ent" ? /(?:^|\\s)ent(?:$|\\s)/.test(normalized) : matchesPhrase(text, name)).sort((a,b) => b.length-a.length)[0] || ""
 }
 
 function isLikelyLocationOnly(message) {
