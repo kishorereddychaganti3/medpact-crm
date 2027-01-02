@@ -258,7 +258,7 @@ returns boolean
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $ask_fail$
 declare
   v_session_id uuid;
 begin
@@ -277,8 +277,7 @@ begin
 
   return found;
 end;
-$;
-
+$ask_fail$;
 revoke all on function public.fail_ask_chat_turn(uuid) from public, anon, authenticated;
 grant execute on function public.fail_ask_chat_turn(uuid) to service_role;
 
