@@ -1,3 +1,5 @@
+import { readFile } from "node:fs/promises"
+import { join } from "node:path"
 import { getAdminSupabase } from "../../../../../../lib/outreach-server"
 import { getRecruitmentMarketingSession, recruitmentMarketingForbidden } from "../../../../../../lib/recruitment-marketing-auth"
 
@@ -16,7 +18,16 @@ export async function GET(request, context) {
     if (error) throw error
     if (!data?.poster_svg) return new Response("Poster not found", { status: 404 })
 
-    const responsiveSvg = data.poster_svg.replace(
+    // Embed the Medpact logo into the SVG. External image URLs are often blocked
+    // when the browser rasterizes an SVG Blob for PNG/JPG downloads.
+    const logoBytes = await readFile(join(process.cwd(), "public", "medpact-recruitment-logo.png"))
+    const logoDataUri = `data:image/png;base64,${logoBytes.toString("base64")}`
+    const posterWithEmbeddedLogo = data.poster_svg.replace(
+      /<image\\s+href="https:\/\/www\\.medpact\\.in\/medpact-recruitment-logo\\.png"([^>]*)\/>/,
+      (_match, attributes) => `<image href="${logoDataUri}"${attributes}/>`
+    )
+
+    const responsiveSvg = posterWithEmbeddedLogo.replace(
       '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1080" height="1350" viewBox="0 0 1080 1350">',
       '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="100%" height="100%" viewBox="0 0 1080 1350" preserveAspectRatio="xMidYMid meet">'
     )
