@@ -23,7 +23,7 @@ function inferSpecialty(text, specialties) {
     ["Cardiothoracic Surgery", ["bypass surgery", "heart valve surgery", "open heart surgery", "lung surgery"]],
     ["Neurology", ["headache", "headaches", "सिरदर्द", "माइग्रेन", "తలనొప్పి", "మైగ్రేన్", "migraine", "seizure", "epilepsy", "stroke", "parkinson", "tremor", "numbness", "neuropathy", "memory loss", "vertigo"]],
     ["Neurosurgery", ["brain tumor surgery", "brain surgery", "spine surgery", "slipped disc surgery", "spinal surgery"]],
-    ["Orthopedics", ["joint pain", "घुटने में दर्द", "जोड़ों का दर्द", "మోకాలి నొప్పి", "కీళ్ల నొప్పులు", "knee pain", "hip pain", "back pain", "neck pain", "fracture", "broken bone", "arthritis", "sports injury", "ligament tear", "shoulder pain", "bone pain"]],
+    ["Orthopedics", ["bones", "bone health", "bone problem", "bone concern", "bone pain", "joint pain", "घुटने में दर्द", "जोड़ों का दर्द", "మోకాలి నొప్పి", "కీళ్ల నొప్పులు", "knee pain", "hip pain", "back pain", "neck pain", "fracture", "broken bone", "arthritis", "sports injury", "ligament tear", "shoulder pain"]],
     ["Gynecology", ["period problem", "irregular periods", "अनियमित पीरियड", "मासिक धर्म", "నెలసరి సమస్య", "పీరియడ్స్ సమస్య", "menstrual", "pcos", "ovarian cyst", "uterine fibroid", "vaginal infection", "endometriosis", "women health", "pregnancy check"]],
     ["Obstetrics", ["pregnancy", "गर्भावस्था", "गर्भवती", "గర్భిణి", "గర్భం", "pregnant", "antenatal", "prenatal", "delivery", "labor pain", "childbirth"]],
     ["Pediatrics", ["child fever", "बच्चे को बुखार", "बच्चों का डॉक्टर", "పిల్లలకు జ్వరం", "పిల్లల డాక్టర్", "baby fever", "child doctor", "children", "infant", "newborn", "baby health", "vaccination"]],
@@ -114,6 +114,15 @@ function matchesPhrase(text, value) {
   return !!b && (a.includes(b) || b.split(" ").every(word => a.includes(word)))
 }
 
+function isRelevantSpecialty(candidate, requested) {
+  if (!candidate || !requested) return false
+  if (matchesPhrase(candidate, requested) || matchesPhrase(requested, candidate)) return true
+  const orthopedicTerms = ["orthopedics", "orthopedic", "orthopaedics", "orthopaedic"]
+  const requestedIsOrthopedics = orthopedicTerms.some(term => normalizeAskLocation(requested).includes(term))
+  const candidateIsOrthopedics = orthopedicTerms.some(term => normalizeAskLocation(candidate).includes(term))
+  return requestedIsOrthopedics && candidateIsOrthopedics
+}
+
 export async function POST(request) {
   const origin = request.headers.get("origin")
   if (origin) {
@@ -137,7 +146,7 @@ export async function POST(request) {
     const cityAliases = { "గుంటూరు": "Guntur", "गुंटूर": "Guntur", "విజయవాడ": "Vijayawada", "विजयवाड़ा": "Vijayawada", "హైదరాబాద్": "Hyderabad", "हैदराबाद": "Hyderabad", "చెన్నై": "Chennai", "चेन्नई": "Chennai", "బెంగళూరు": "Bengaluru", "बेंगलुरु": "Bengaluru", "ఢిల్లీ": "Delhi", "दिल्ली": "Delhi" }
     const interpreted = await interpretProviderRequest(text, cities, specialties)
     const city = interpreted?.city || [...(cities || [])].map(row => row.name).filter(name => matchesPhrase(text, name)).sort((a,b) => b.length-a.length)[0] || Object.entries(cityAliases).find(([alias]) => normalizeAskLocation(text).includes(normalizeAskLocation(alias)))?.[1] || ""
-    const specialty = interpreted?.specialty || inferSpecialty(text, specialties)
+    const specialty = inferSpecialty(text, specialties) || interpreted?.specialty || ""
     const regexHospitalAsk = /\b(hospital|hospitals|cardiac hospital|maternity hospital|emergency hospital)\b|ఆసుపత్రి|హాస్పిటల్|अस्पताल/i.test(text)
     const regexDoctorAsk = /\b(doctor|doctors|specialist|specialists|cardiologist|orthopedic|orthopaedic|gynecologist|gynaecologist|neurologist|surgeon|physician)\b|డాక్టర్|వైద్యుడు|డాక్టర్లు|डॉक्टर|चिकित्सक/i.test(text)
     const isHospitalAsk = Boolean(interpreted?.wantsHospitals || regexHospitalAsk)
@@ -149,7 +158,9 @@ export async function POST(request) {
 
     // City-name searches are already scoped by city_id below; avoid slow geocoding.
     const hasCoordinates = Number.isFinite(body.latitude) && Number.isFinite(body.longitude)
-    const originPoint = hasCoordinates ? { latitude: body.latitude, longitude: body.longitude } : null
+    const originPoint = hasCoordinates
+      ? { latitude: body.latitude, longitude: body.longitude }
+      : specialty && city ? await geocodeAskLocation(db, `${city}, India`) : null
 
     const cityKey = normalizeAskLocation(city)
     const nearbyCityKeys = new Set(
@@ -171,7 +182,7 @@ export async function POST(request) {
       .limit(500)
     if (matchedCityIds.size) {
       const cityIds = [...matchedCityIds]
-      doctorQuery.in("city_id", cityIds)
+      if (!specialty) doctorQuery.in("city_id", cityIds)
       hospitalQuery.in("city_id", cityIds)
     }
     const [doctorResult, hospitalResult] = await Promise.all([doctorQuery, hospitalQuery])
@@ -202,8 +213,11 @@ export async function POST(request) {
     const wantsProviders = isDoctorAsk || isHospitalAsk
     const doctorCandidates = wantsProviders ? doctorsWithLocation : []
     const hospitalCandidates = wantsProviders ? hospitalsWithLocation : []
+    const relevantDoctorCandidates = specialty
+      ? doctorCandidates.filter(row => isRelevantSpecialty(row.specialty || row.specialties?.name, specialty))
+      : doctorCandidates
     const all = [
-      ...doctorCandidates.map(row => ({ kind: "doctor", row, city: row.city || row.current_location })),
+      ...relevantDoctorCandidates.map(row => ({ kind: "doctor", row, city: row.city || row.current_location })),
       ...hospitalCandidates.map(row => ({ kind: "hospital", row, city: row.city }))
     ]
     const results = { doctors: [], hospitals: [] }
@@ -238,9 +252,9 @@ export async function POST(request) {
         results.hospitals.push({ ...common, name: row.hospital_name, hospitalType: row.hospital_type || "Hospital", medpactScore: Number(row.medpact_score) || 94 })
       }
     }
-    const exactSpecialty = value => specialty && matchesPhrase(value || "", specialty) ? 0 : 1
-    const fallbackRelevance = value => /general medicine|internal medicine|family medicine|physician|mbbs doctor/i.test(value || "") ? 0 : 1
-    results.doctors.sort((a,b) => exactSpecialty(a.specialty)-exactSpecialty(b.specialty) || fallbackRelevance(a.specialty)-fallbackRelevance(b.specialty) || b.medpactScore-a.medpactScore || a.distanceKm-b.distanceKm)
+    results.doctors.sort((a,b) => specialty
+      ? a.distanceKm-b.distanceKm || b.medpactScore-a.medpactScore
+      : b.medpactScore-a.medpactScore || a.distanceKm-b.distanceKm)
     results.hospitals.sort((a,b) => b.medpactScore-a.medpactScore || a.distanceKm-b.distanceKm)
     return Response.json({
       success: true, searched: true, city, specialty, radiusKm: 100,
