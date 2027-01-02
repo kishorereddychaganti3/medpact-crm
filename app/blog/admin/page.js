@@ -1,6 +1,7 @@
 "use client"
 import {useEffect,useState} from "react"
 import {useRouter} from "next/navigation"
+const BLOG_AUTHOR_DISPLAY_NAME="Kishore Reddy Ch"
 const blank={title:"",slug:"",excerpt:"",content:"",category:"Healthcare",featured_image:"",seo_title:"",seo_description:"",status:"draft"}
 const input={width:"100%",padding:12,border:"1px solid #d5e1dd",borderRadius:8,fontSize:15,boxSizing:"border-box",background:"#fff",color:"#18333a"}
 const label={display:"block",fontSize:13,fontWeight:700,color:"#36565a",margin:"15px 0 7px"}
@@ -59,7 +60,7 @@ export default function BlogAdmin(){
    <aside style={{background:"#fff",padding:22,borderRadius:14,border:"1px solid #e0e9e5"}}>
     <h2 style={{marginTop:0,fontSize:21}}>Articles</h2>
     {busy?<p>Loading…</p>:items.length===0?<p style={{color:"#718588"}}>No articles yet. Create your first article.</p>:items.map(a=><div key={a.id} style={{padding:"14px 0",borderBottom:"1px solid #e8efec"}}>
-     <b style={{lineHeight:1.4}}>{a.title}</b><div style={{fontSize:12,color:"#718588",margin:"6px 0 10px"}}>{a.status.toUpperCase()} · {a.author}</div>
+     <b style={{lineHeight:1.4}}>{a.title}</b><div style={{fontSize:12,color:"#718588",margin:"6px 0 10px"}}>{a.status.toUpperCase()} · {BLOG_AUTHOR_DISPLAY_NAME}</div>
      <div style={{display:"flex",gap:14,flexWrap:"wrap",fontSize:13}}><button onClick={()=>edit(a.id)} style={{border:0,background:"none",padding:0,color:"#087e72",fontWeight:700,cursor:"pointer"}}>Edit</button>{a.status==="published"?<a href={"/"+a.slug} target="_blank" style={{color:"#087e72"}}>View</a>:null}<button onClick={()=>remove(a.id)} style={{border:0,background:"none",padding:0,color:"#b42318",cursor:"pointer"}}>Delete</button></div>
     </div>)}
    </aside>

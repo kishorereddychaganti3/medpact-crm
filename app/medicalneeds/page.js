@@ -14,9 +14,9 @@ const bodyFont = Public_Sans({
   variable: "--font-body",
 })
 
-const WHATSAPP_NUMBER = "919542667667"
+const WHATSAPP_NUMBER = "919542888891"
 const EMAIL = "info@medpact.in"
-const PHONE = "+91 95426 67667"
+const PHONE = "+91 95428 88891"
 
 const discoveryItems = [
   {

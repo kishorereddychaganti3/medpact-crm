@@ -107,7 +107,7 @@ export default async function TreatmentGuideDetailPage({ params }) {
       <section className="wrap"><div className="cta">
         <h2>Need help organising an enquiry?</h2>
         <p>Medpact can help organise the information flow, communicate enquiries and coordinate practical next steps where arrangements are confirmed. Diagnosis and treatment decisions remain with the treating doctors and hospitals.</p>
-        <a href={`https://wa.me/919542667667?text=${encodeURIComponent(`Hello Medpact, I would like to enquire about ${guide.title} and treatment options in India.`)}`} target="_blank" rel="noreferrer">Contact Medpact ↗</a>
+        <a href={`https://wa.me/919542888891?text=${encodeURIComponent(`Hello Medpact, I would like to enquire about ${guide.title} and treatment options in India.`)}`} target="_blank" rel="noreferrer">Contact Medpact ↗</a>
       </div></section>
       <footer className="footer"><div className="wrap">Educational summary based on the linked public source. Source content may change; check the original publication and discuss your own case with a qualified clinician. Content checked 17 December 2026. This page is not a substitute for medical advice.</div></footer>
     </main>
