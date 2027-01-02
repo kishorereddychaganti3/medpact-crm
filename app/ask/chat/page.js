@@ -148,34 +148,34 @@ export default function AskChatPage() {
         .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
         @media(max-width:760px){.chat-app{grid-template-columns:1fr}.sidebar{display:none}.chat-header{height:62px;padding:0 5%}.mobile-brand{display:flex;align-items:center;gap:6px;font-size:16px;font-weight:750;color:#183b3c;letter-spacing:-.7px}.mobile-brand .brand-mark{width:26px;height:26px;padding:5px;border-radius:8px}.header-title{display:none}.message-area{padding:35px 6% 20px;justify-content:center}.composer-wrap{padding:10px 5% 20px}.suggestions{grid-template-columns:1fr}.welcome{padding-bottom:20px}.welcome h1{font-size:30px}.disclaimer{font-size:8px}}
         /* Medpact brand palette: keep the original logo asset untouched. */
-        :global(html), :global(body) { background: #f3f7fb; }
-        .chat-app { background: #f4f8fc; color: #183b5b; }
-        .sidebar { background: #fff; color: #193e62; border-right-color: #dce7ef; }
-        .new-chat { border-color: #cfe1e8; color: #087f88; background: #f8fcfd; }
-        .new-chat:hover { background: #effbfa; border-color: #78c9c4; }
+        :global(html), :global(body) { background: #f5f8f6; }
+        .chat-app { background: #f2f7f5; color: #183b5b; }
+        .sidebar { background: #ffffff; color: #193e62; border-right-color: #d9e6e2; }
+        .new-chat { border-color: #cfe2dc; color: #087f87; background: #fbfefd; }
+        .new-chat:hover { background: #effbfa; border-color: #72c5ba; }
         .new-chat span { color: #31516d; }
         .side-caption { color: #168e98; }
-        .side-info { border-color: #dce8ef; background: #f7fafc; color: #48657d; }
+        .side-info { border-color: #dce9e4; background: #f7faf8; color: #48657d; }
         .side-icon { color: #12a6a5; }
         .sidebar-bottom { color: #71879a; }
         .status-dot, .live-dot { background: #18aaa5; box-shadow: 0 0 9px rgba(24,170,165,.35); }
-        .conversation { background: radial-gradient(ellipse at 58% 16%, rgba(32,137,174,.09), transparent 48%), #f4f8fc; }
-        .chat-header { border-bottom-color: #dce7ef; background: rgba(255,255,255,.9); }
+        .conversation { background: radial-gradient(ellipse at 58% 16%, rgba(43,158,150,.08), transparent 48%), linear-gradient(135deg, #f4f8f6, #eff5f7); }
+        .chat-header { border-bottom-color: #dbe7e3; background: rgba(255,255,255,.94); }
         .header-title { color: #35647e; }
-        .language-picker select { border-color: #d1e0e9; background: #fff; color: #244761; }
+        .language-picker select { border-color: #d4e2dc; background: #fff; color: #244761; }
         .welcome-orb { background: linear-gradient(145deg, #0c5ba7, #12b7ad 72%, #78d6c8); box-shadow: 0 12px 28px rgba(20,100,146,.18); }
         .welcome-kicker { color: #078e95; }
         .welcome h1 { color: #163f67; }
         .welcome>p { color: #536d82; }
-        .suggestions button { border-color: #d7e4ec; background: #fff; color: #294962; box-shadow: 0 8px 24px rgba(22,57,82,.06); }
+        .suggestions button { border-color: #d8e5df; background: #fff; color: #294962; box-shadow: 0 8px 24px rgba(22,57,82,.055); }
         .suggestions button:hover { border-color: #77c9c2; background: #f4fbfb; }
         .suggestions button span { color: #139b9b; }
-        .composer { border-color: #d1e0e9; background: #fff; box-shadow: 0 16px 40px rgba(25,63,91,.09); }
-        .composer:focus-within { border-color: #71c5bd; box-shadow: 0 16px 40px rgba(25,63,91,.1), 0 0 0 3px rgba(33,171,161,.1); }
+        .composer { border-color: #d5e2dc; background: #fff; box-shadow: 0 16px 40px rgba(25,63,91,.075); }
+        .composer:focus-within { border-color: #68beb2; box-shadow: 0 16px 40px rgba(25,63,91,.09), 0 0 0 3px rgba(33,171,151,.09); }
         .composer textarea { color: #193e5b; }
         .composer textarea::placeholder { color: #8799a8; }
         .composer-bottom { color: #74899a; }
-        .composer-bottom button { background: linear-gradient(135deg, #0a679d, #10a69d); box-shadow: 0 5px 13px rgba(12,94,126,.2); }
+        .composer-bottom button { background: linear-gradient(135deg, #126a96, #0b9389); box-shadow: 0 5px 13px rgba(12,94,126,.2); }
         .disclaimer { color: #718698; }
         .whatsapp-support a { color: #078b8b; }
         .emergency-note { color: #8a6260; }
@@ -184,7 +184,7 @@ export default function AskChatPage() {
         .thread-greeting p, .preview-response p { color: #425e75; }
         .assistant-avatar { background: linear-gradient(145deg, #d8edff, #9ee2d8); color: #125276; box-shadow: 0 5px 15px rgba(35,123,152,.12); }
         .user-message { background: linear-gradient(135deg, #0e6199, #0d8f8c); color: #f5fcff; border-color: rgba(24,140,151,.2); box-shadow: 0 5px 18px rgba(20,72,102,.12); }
-        .preview-response { border-color: #dce7ef; background: #fff; box-shadow: 0 10px 28px rgba(23,59,86,.07); }
+        .preview-response { border-color: #dbe7e2; background: #fff; box-shadow: 0 10px 28px rgba(23,59,86,.06); }
       `}</style>
     </main>
   )
