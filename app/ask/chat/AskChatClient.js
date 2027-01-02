@@ -199,7 +199,7 @@ export default function AskChatPage() {
     setIsLoading(true)
 
     try {
-      const conversationText = [...previousMessages.slice(-8).map(item => item.text), clean].join(" ")
+      const conversationText = previousMessages.slice(-8).map(item => item.text).join(" ")
       const explicitlyUsesCurrentLocation = Boolean(
         detectedLocation && /\b(?:current location|my location|near me|nearby|nearest(?: to me)?|closest(?: to me)?)\b/i.test(clean)
       )
