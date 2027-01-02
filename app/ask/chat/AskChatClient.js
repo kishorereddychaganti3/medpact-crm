@@ -293,7 +293,6 @@ export default function AskChatPage() {
     setQuestion("")
     setMessages(nextUserMessages)
     window.sessionStorage.setItem("medpact_ask_messages", JSON.stringify(nextUserMessages))
-    void persistAskConversation(sessionId, session, nextUserMessages).catch(error => console.error("Medpact Ask conversation persistence failed:", error.message))
     setIsLoading(true)
 
     try {
