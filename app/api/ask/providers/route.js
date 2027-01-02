@@ -6,6 +6,7 @@ export const dynamic = "force-dynamic"
 
 const schema = z.object({
   message: z.string().trim().min(1).max(2000),
+  context: z.string().trim().max(16000).optional().default(""),
   latitude: z.number().min(-90).max(90).optional(),
   longitude: z.number().min(-180).max(180).optional()
 }).strict()
@@ -70,6 +71,20 @@ function inferSpecialty(text, specialties) {
     }
   }
   return [...(specialties || [])].map(row => row.name).filter(name => matchesPhrase(text, name)).sort((a,b) => b.length-a.length)[0] || ""
+}
+
+function extractRequestedLocation(message) {
+  const value = String(message || "").trim()
+  const matches = [...value.matchAll(/\\b(?:in|near|around)\\s+([A-Za-z][A-Za-z .'-]{1,60})/gi)]
+  if (matches.length) {
+    const candidate = matches[matches.length - 1][1]
+      .replace(/\\b(?:please|for me|thanks|thank you)\\b.*$/i, "")
+      .trim()
+    if (candidate) return candidate
+  }
+  const standalone = value.replace(/^(?:yes|okay|ok|search|find|look)\\s*(?:for)?\\s*/i, "").trim()
+  if (standalone.length > 1 && standalone.length <= 60 && !/^(?:yes|no|online|standard|priority|option [12]|[12])$/i.test(standalone)) return standalone
+  return ""
 }
 
 async function interpretProviderRequest(message, cities, specialties) {
@@ -160,7 +175,8 @@ export async function POST(request) {
   try { body = schema.parse(await request.json()) }
   catch { return Response.json({ success: false, error: "Please provide a valid provider search request." }, { status: 400 }) }
 
-  const text = body.message
+  const currentMessage = body.message
+  const text = [body.context, currentMessage].filter(Boolean).join(" ")
   try {
     const db = getAskAdminSupabase()
     const [{ data: cities, error: cityError }, { data: specialties, error: specialtyError }] = await Promise.all([
@@ -172,22 +188,30 @@ export async function POST(request) {
 
     const cityAliases = { "tambaram": "Chennai", "chromepet": "Chennai", "pallavaram": "Chennai", "velachery": "Chennai", "guindy": "Chennai", "t nagar": "Chennai", "anna nagar": "Chennai", "గుంటూరు": "Guntur", "गुंटूर": "Guntur", "విజయవాడ": "Vijayawada", "विजयवाड़ा": "Vijayawada", "హైదరాబాద్": "Hyderabad", "हैदराबाद": "Hyderabad", "చెన్నై": "Chennai", "चेन्नई": "Chennai", "బెంగళూరు": "Bengaluru", "बेंगलुरु": "Bengaluru", "ఢిల్లీ": "Delhi", "दिल्ली": "Delhi" }
     const interpreted = await interpretProviderRequest(text, cities, specialties)
-    const city = interpreted?.city || [...(cities || [])].map(row => row.name).filter(name => matchesPhrase(text, name)).sort((a,b) => b.length-a.length)[0] || Object.entries(cityAliases).find(([alias]) => normalizeAskLocation(text).includes(normalizeAskLocation(alias)))?.[1] || ""
+    const requestedLocation = extractRequestedLocation(currentMessage)
+    const city = [...(cities || [])].map(row => row.name).filter(name => matchesPhrase(currentMessage, name)).sort((a,b) => b.length-a.length)[0]
+      || Object.entries(cityAliases).find(([alias]) => normalizeAskLocation(currentMessage).includes(normalizeAskLocation(alias)))?.[1]
+      || interpreted?.city
+      || ""
     const specialty = inferSpecialty(text, specialties) || interpreted?.specialty || ""
     const regexHospitalAsk = /\b(hospital|hospitals|cardiac hospital|maternity hospital|emergency hospital)\b|ఆసుపత్రి|హాస్పిటల్|अस्पताल/i.test(text)
     const regexDoctorAsk = /\b(doctor|doctors|specialist|specialists|cardiologist|orthopedic|orthopaedic|gynecologist|gynaecologist|neurologist|surgeon|physician)\b|డాక్టర్|వైద్యుడు|డాక్టర్లు|डॉक्टर|चिकित्सक/i.test(text)
     const isHospitalAsk = Boolean(interpreted?.wantsHospitals || regexHospitalAsk)
     const isDoctorAsk = Boolean(interpreted?.wantsDoctors || regexDoctorAsk)
     if (!isDoctorAsk && !isHospitalAsk && !interpreted?.wantsProviders) return Response.json({ success: true, searched: false, doctors: [], hospitals: [] })
-    if (!city && !(Number.isFinite(body.latitude) && Number.isFinite(body.longitude))) {
+    const locationName = city || requestedLocation
+    const hasCoordinates = Number.isFinite(body.latitude) && Number.isFinite(body.longitude)
+    if (!locationName && !hasCoordinates) {
       return Response.json({ success: true, searched: true, needsLocation: true, specialty, doctors: [], hospitals: [] })
     }
 
-    // City-name searches are already scoped by city_id below; avoid slow geocoding.
-    const hasCoordinates = Number.isFinite(body.latitude) && Number.isFinite(body.longitude)
     const originPoint = hasCoordinates
       ? { latitude: body.latitude, longitude: body.longitude }
-      : specialty && city ? await geocodeAskLocation(db, `${city}, India`) : null
+      : locationName ? await geocodeAskLocation(db, `${locationName}, India`) : null
+
+    if (!city && !originPoint && !hasCoordinates) {
+      return Response.json({ success: true, searched: true, needsLocation: true, locationUnresolved: true, city: requestedLocation, specialty, doctors: [], hospitals: [] })
+    }
 
     const cityKey = normalizeAskLocation(city)
     const nearbyCityKeys = new Set(
@@ -248,7 +272,9 @@ export async function POST(request) {
       ...hospitalCandidates.map(row => ({ kind: "hospital", row, city: row.city }))
     ]
     const results = { doctors: [], hospitals: [] }
-    const searchRadiusKm = specialty ? 300 : 100
+    const baseRadiusKm = specialty ? 300 : 100
+    const expandedSearch = Boolean(requestedLocation && !city)
+    const searchRadiusKm = expandedSearch ? (specialty ? 1200 : 800) : baseRadiusKm
     const geocodeCache = new Map()
     for (const item of all) {
       const row = item.row
@@ -285,7 +311,7 @@ export async function POST(request) {
       : b.medpactScore-a.medpactScore || a.distanceKm-b.distanceKm)
     results.hospitals.sort((a,b) => b.medpactScore-a.medpactScore || a.distanceKm-b.distanceKm)
     return Response.json({
-      success: true, searched: true, city, specialty, radiusKm: searchRadiusKm,
+      success: true, searched: true, city: locationName, specialty, radiusKm: searchRadiusKm, expandedSearch,
       distanceMethod: "Straight-line distance calculated from mapped coordinates.",
       doctors: results.doctors.slice(0, 3),
       hospitals: results.hospitals.slice(0, 3),
