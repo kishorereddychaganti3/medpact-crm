@@ -125,7 +125,8 @@ function isRelevantSpecialty(candidate, requested) {
   const groups = [
     ["orthopedics", "orthopedic", "orthopaedics", "orthopaedic", "orthopedic surgery", "orthopaedic surgery"],
     ["ophthalmology", "ophthalmologist", "ophthalmic", "eye specialist"],
-    ["neurology", "neurologist", "neurosurgery", "neurosurgeon"],
+    ["neurology", "neurologist"],
+    ["neurosurgery", "neurosurgeon"],
     ["cardiology", "cardiologist"],
     ["pulmonology", "pulmonologist", "respiratory medicine"],
     ["gastroenterology", "gastroenterologist"],
