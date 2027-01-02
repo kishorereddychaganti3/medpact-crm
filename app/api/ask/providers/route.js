@@ -73,6 +73,12 @@ function inferSpecialty(text, specialties) {
   return [...(specialties || [])].map(row => row.name).filter(name => matchesPhrase(text, name)).sort((a,b) => b.length-a.length)[0] || ""
 }
 
+function isLikelyLocationOnly(message) {
+  const value = String(message || "").trim().replace(/^(?:yes|okay|ok)\s*[,;:]?\s*/i, "")
+  if (!value || value.length > 60 || value.split(/\s+/).length > 5) return false
+  return !/\b(?:i|im|i'm|my|having|problem|pain|need|looking|doctor|hospital|specialist|find|search|want|have|about|symptom|symptoms|please|appointment|online|standard|priority)\b/i.test(value)
+}
+
 function extractRequestedLocation(message) {
   const value = String(message || "").trim()
   const matches = [...value.matchAll(/\b(?:in|near|around)\s+([A-Za-z][A-Za-z .'-]{1,60})/gi)]
@@ -80,11 +86,9 @@ function extractRequestedLocation(message) {
     const candidate = matches[matches.length - 1][1]
       .replace(/\b(?:please|for me|thanks|thank you)\b.*$/i, "")
       .trim()
-    if (candidate) return candidate
+    if (candidate && isLikelyLocationOnly(candidate)) return candidate
   }
-  const standalone = value.replace(/^(?:yes|okay|ok|search|find|look)\s*(?:for)?\s*/i, "").trim()
-  if (standalone.length > 1 && standalone.length <= 60 && !/^(?:yes|no|online|standard|priority|option [12]|[12])$/i.test(standalone)) return standalone
-  return ""
+  return isLikelyLocationOnly(value) ? value.replace(/^(?:yes|okay|ok)\s*[,;:]?\s*/i, "").trim() : ""
 }
 
 async function interpretProviderRequest(message, cities, specialties) {
@@ -187,15 +191,19 @@ export async function POST(request) {
     if (specialtyError) throw specialtyError
 
     const cityAliases = { "tambaram": "Chennai", "chromepet": "Chennai", "pallavaram": "Chennai", "velachery": "Chennai", "guindy": "Chennai", "t nagar": "Chennai", "anna nagar": "Chennai", "గుంటూరు": "Guntur", "गुंटूर": "Guntur", "విజయవాడ": "Vijayawada", "विजयवाड़ा": "Vijayawada", "హైదరాబాద్": "Hyderabad", "हैदराबाद": "Hyderabad", "చెన్నై": "Chennai", "चेन्नई": "Chennai", "బెంగళూరు": "Bengaluru", "बेंगलुरु": "Bengaluru", "ఢిల్లీ": "Delhi", "दिल्ली": "Delhi" }
-    const interpreted = await interpretProviderRequest(text, cities, specialties)
+    const locationPromptInContext = /(?:which|what|preferred)\s+(?:city|location)|tell me .*city|confirm.*(?:city|location|find)|would you like me to search/i.test(body.context)
+    const affirmativeLocationReply = /^(?:yes|yeah|yep|okay|ok|correct|proceed)\b/i.test(currentMessage.trim())
+    const locationFollowUp = locationPromptInContext && (affirmativeLocationReply || isLikelyLocationOnly(currentMessage))
+    const intentText = locationFollowUp ? text : currentMessage
+    const interpreted = await interpretProviderRequest(intentText, cities, specialties)
     const requestedLocation = extractRequestedLocation(currentMessage)
     const city = [...(cities || [])].map(row => row.name).filter(name => matchesPhrase(currentMessage, name)).sort((a,b) => b.length-a.length)[0]
       || Object.entries(cityAliases).find(([alias]) => normalizeAskLocation(currentMessage).includes(normalizeAskLocation(alias)))?.[1]
       || interpreted?.city
       || ""
     const specialty = inferSpecialty(text, specialties) || interpreted?.specialty || ""
-    const regexHospitalAsk = /\b(hospital|hospitals|cardiac hospital|maternity hospital|emergency hospital)\b|ఆసుపత్రి|హాస్పిటల్|अस्पताल/i.test(text)
-    const regexDoctorAsk = /\b(doctor|doctors|specialist|specialists|cardiologist|orthopedic|orthopaedic|gynecologist|gynaecologist|neurologist|surgeon|physician)\b|డాక్టర్|వైద్యుడు|డాక్టర్లు|डॉक्टर|चिकित्सक/i.test(text)
+    const regexHospitalAsk = /\b(hospital|hospitals|cardiac hospital|maternity hospital|emergency hospital)\b|ఆసుపత్రి|హాస్పిటల్|अस्पताल/i.test(intentText)
+    const regexDoctorAsk = /\b(doctor|doctors|specialist|specialists|cardiologist|orthopedic|orthopaedic|gynecologist|gynaecologist|neurologist|surgeon|physician)\b|డాక్టర్|వైద్యుడు|డాక్టర్లు|डॉक्टर|चिकित्सक/i.test(intentText)
     const isHospitalAsk = Boolean(interpreted?.wantsHospitals || regexHospitalAsk)
     const isDoctorAsk = Boolean(interpreted?.wantsDoctors || regexDoctorAsk)
     if (!isDoctorAsk && !isHospitalAsk && !interpreted?.wantsProviders) return Response.json({ success: true, searched: false, doctors: [], hospitals: [] })
