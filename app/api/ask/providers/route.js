@@ -12,7 +12,9 @@ const schema = z.object({
   longitude: z.number().min(-180).max(180).optional()
 }).strict()
 
-function inferSpecialty(text, specialties) {\n  return inferAskClinicalSpecialty(text, specialties)\n}\n
+function inferSpecialty(text, specialties) {
+  return inferAskClinicalSpecialty(text, specialties)
+}
 function isLikelyLocationOnly(message) {
   const value = String(message || "").trim().replace(/^(?:yes|okay|ok)\s*[,;:]?\s*/i, "")
   if (!value || value.length > 60 || value.split(/\s+/).length > 5) return false
@@ -169,8 +171,8 @@ export async function POST(request) {
       || ""
     // A newly stated concern overrides older topics; location-only replies inherit the latest unresolved concern.
     const specialty = (headacheMention && neurologySpecialty) || (digestiveMention && gastroSpecialty) || currentSpecialty || (locationFollowUp ? latestContextSpecialty : (interpreted?.specialty || latestContextSpecialty)) || ""
-    const regexHospitalAsk = /\b(hospital|hospitals|cardiac hospital|maternity hospital|emergency hospital)\b|ఆసుపత్రి|హాస్పిటల్|अस्पताल/i.test(intentText)
-    const regexDoctorAsk = /\b(doctor|doctors|specialist|specialists|cardiologist|orthopedic|orthopaedic|gynecologist|gynaecologist|neurologist|surgeon|physician)\b|డాక్టర్|వైద్యుడు|డాక్టర్లు|डॉक्टर|चिकित्सक/i.test(intentText)
+    const regexHospitalAsk = /\b(?:find|show|list|recommend|locate|search for|i need|i am looking for|looking for)\b.{0,70}\b(?:hospital|hospitals|cardiac hospital|maternity hospital|emergency hospital)\b|\b(?:hospital|hospitals)\b.{0,50}\b(?:in|near|around)\b|ఆసుపత్రి కావాలి|హాస్పిటల్ కావాలి|अस्पताल चाहिए/i.test(intentText)
+    const regexDoctorAsk = /\b(?:find|show|list|recommend|locate|search for|i need|i am looking for|looking for|book|contact)\b.{0,70}\b(?:doctor|doctors|specialist|specialists|cardiologist|orthopedic|orthopaedic|gynecologist|gynaecologist|neurologist|surgeon|physician)\b|\b(?:doctor|doctors|specialist|specialists|cardiologist|orthopedic|orthopaedic|gynecologist|gynaecologist|neurologist|surgeon|physician)\b.{0,50}\b(?:in|near|around)\b|డాక్టర్ కావాలి|వైద్యుడు కావాలి|डॉक्टर चाहिए/i.test(intentText)
     const confirmedSearch = /^(?:yes|yeah|yep|sure|okay|ok|please|go ahead|search|yeah search|yes search|find them|proceed)(?:\s+please)?[.! ]*$/i.test(currentMessage.trim())
     // A new city such as "what about in Guntur?" continues an already-selected directory search.
     const priorDirectoryChoice = /\b(?:find nearby doctors|find nearby hospitals|find nearby doctors and hospitals|search for nearby doctors|search for nearby hospitals|nearby doctors and hospitals)\b/i.test(body.context)
