@@ -156,7 +156,7 @@ export default function AskChatPage() {
     setSessionId(window.localStorage.getItem("medpact_ask_session"))
   }, [])
 
-  const searchProviders = useCallback(async (message, coords) => {
+  const searchProviders = useCallback(async (message, coords, currentMessage = message) => {
     setProviderLoading(true)
     setProviderResults(null)
     setNeedsLocation(false)
@@ -164,7 +164,7 @@ export default function AskChatPage() {
       const response = await fetch("/api/ask/providers", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message, ...(coords || {}) })
+        body: JSON.stringify({ message: currentMessage, context: message, ...(coords || {}) })
       })
       const data = await response.json()
       if (!response.ok) throw new Error(data.error || "Provider search is temporarily unavailable.")
@@ -199,7 +199,7 @@ export default function AskChatPage() {
     setIsLoading(true)
 
     try {
-      const conversationText = [...previousMessages.map(item => item.text), clean].join(" ")
+      const conversationText = [...previousMessages.slice(-8).map(item => item.text), clean].join(" ")
       const explicitlyUsesCurrentLocation = Boolean(
         detectedLocation && /\b(?:current location|my location|near me|nearby|nearest(?: to me)?|closest(?: to me)?)\b/i.test(clean)
       )
@@ -216,7 +216,7 @@ export default function AskChatPage() {
       const preserveProviderResults = appointmentOfferPending || appointmentFlowActive
       if ((appointmentOfferPending && !appointmentDeclined) || selectsOnlineConsultation) setAppointmentFlowActive(true)
       const skipProviderSearch = preserveProviderResults || (onlineChoicePending && !selectsNearbyDoctor)
-      const providerSearch = skipProviderSearch ? false : await searchProviders(conversationText, locationForSearch)
+      const providerSearch = skipProviderSearch ? false : await searchProviders(conversationText, locationForSearch, clean)
       if (providerSearch === "needs-location") {
         const nextMessages = [...nextUserMessages, {
           role: "assistant",
@@ -406,6 +406,7 @@ export default function AskChatPage() {
               {providerResults?.searched && (
                 <div className="provider-panel">
                   <div className="provider-heading">Nearby Hospitals and Doctors</div>
+                  {providerResults.expandedSearch && <div className="no-provider"><b>We widened the search around {providerResults.city}.</b><p>No exact city listing was available, so the closest matching providers within {providerResults.radiusKm} km are shown below.</p></div>}
                   {providerResults.doctors?.length > 0 && <><h3>Doctors</h3>{providerResults.doctors.map(item => <div className="provider-card" key={`d-${item.id}`}><div><b>{item.name}</b><p>{item.specialty}</p><small>{item.city}{item.state ? `, ${item.state}` : ""}</small></div><small>Medpact Score: {item.medpactScore}/100</small></div>)}</>}
                   {providerResults.specialty && !providerResults.doctors?.length && <div className="no-provider"><b>No {providerResults.specialty} doctors found within {providerResults.radiusKm} km of {providerResults.city}.</b><p>Medpact can help you find the next available relevant specialist.</p></div>}
                   {providerResults.hospitals?.length > 0 && <><h3>Hospitals</h3>{providerResults.hospitals.map(item => <div className="provider-card" key={`h-${item.id}`}><div><b>{item.name}</b><p>{item.hospitalType}</p><small>{item.city}{item.state ? `, ${item.state}` : ""}</small></div><small>Medpact Score: {item.medpactScore}/100</small></div>)}</>}
