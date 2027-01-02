@@ -7,7 +7,9 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test:ask-specialties": "node --experimental-default-type=module --test tests/ask-specialty-catalogue.test.mjs"
+    "test:ask-specialties": "node --experimental-default-type=module --test tests/ask-specialty-catalogue.test.mjs",
+    "test:ask-state": "node --experimental-default-type=module --test tests/ask-conversation-state.test.mjs",
+    "test:ask": "npm run test:ask-specialties && npm run test:ask-state"
   },
   "dependencies": {
     "@prisma/client": "^7.4.2",
