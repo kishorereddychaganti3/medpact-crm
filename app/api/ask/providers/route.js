@@ -358,7 +358,8 @@ export async function POST(request) {
         if (!point) continue
         distance = haversineAskKm(originPoint, point)
       }
-      const hasExactProviderCoordinates = Number.isFinite(lat) && Number.isFinite(lon) && row.ask_public_directory_latitude !== null && row.ask_public_directory_longitude !== null\n      const common = { id: row.id, city: item.city || "", state: row.state || "", distanceKm: Math.round(distance * 10) / 10, locationPrecision: hasExactProviderCoordinates ? "exact" : "city" }
+      const hasExactProviderCoordinates = Number.isFinite(lat) && Number.isFinite(lon) && row.ask_public_directory_latitude !== null && row.ask_public_directory_longitude !== null
+      const common = { id: row.id, city: item.city || "", state: row.state || "", distanceKm: Math.round(distance * 10) / 10, locationPrecision: hasExactProviderCoordinates ? "exact" : "city" }
       const result = item.kind === "doctor"
         ? { ...common, name: row.name, specialty: row.specialties?.name || row.specialty || specialty || "Medical specialist", experienceYears: row.experience_years, medpactScore: Number(row.medpact_score) || 94 }
         : { ...common, name: row.hospital_name, hospitalType: row.hospital_type || "Hospital", medpactScore: Number(row.medpact_score) || 94 }
