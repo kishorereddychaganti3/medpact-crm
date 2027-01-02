@@ -224,7 +224,10 @@ export async function POST(request) {
     const currentSpecialty = inferSpecialty(currentMessage, specialties)
     // Explicit headache and migraine requests must resolve to Neurology, not an unrelated model guess or older topic.
     const headacheMention = /\b(?:headache|headaches|migraine|migraines)\b/i.test(text)
-    // Digestive anatomy and bowel concerns must resolve to gastroenterology before any AI fallback.\n    const digestiveMention = /\\b(?:intestin(?:e|es|al)|bowel|digestive|stomach|gastric|gastroenterolog(?:y|ist)|colon|colitis|constipation|diarrh(?:ea|oea)|abdominal)\\b/i.test(text)\n    const gastroSpecialty = (specialties || []).find(row => /^(gastroenterology|medical gastroenterology)$/i.test(String(row.name || "").trim()))?.name || ""\n    const neurologySpecialty = (specialties || []).find(row => /^(neurology|neurologist)$/i.test(String(row.name || "").trim()))?.name || ""
+    // Digestive anatomy and bowel concerns must resolve to gastroenterology before any AI fallback.
+    const digestiveMention = /\b(?:intestin(?:e|es|al)|bowel|digestive|stomach|gastric|gastroenterolog(?:y|ist)|colon|colitis|constipation|diarrh(?:ea|oea)|abdominal)\b/i.test(text)
+    const gastroSpecialty = (specialties || []).find(row => /^(gastroenterology|medical gastroenterology)$/i.test(String(row.name || "").trim()))?.name || ""
+    const neurologySpecialty = (specialties || []).find(row => /^(neurology|neurologist)$/i.test(String(row.name || "").trim()))?.name || ""
     const requestedLocation = extractRequestedLocation(currentMessage)
     const cityAliasTarget = Object.entries(cityAliases).find(([alias]) => {
       const normalizedMessage = normalizeAskLocation(currentMessage)
