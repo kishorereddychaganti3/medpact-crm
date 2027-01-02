@@ -83,6 +83,11 @@ export default function AskChatPage() {
     if (!startedFromAnatomy.current && (part || specialty)) {
       startedFromAnatomy.current = true
       setQuestion(part ? `I have a question about my ${part.toLowerCase()}.` : `I would like to understand what a ${specialty} specialist treats and when someone may need to consult one.`)
+      params.delete("part")
+      params.delete("specialty")
+      const remainingParams = params.toString()
+      const cleanUrl = `${window.location.pathname}${remainingParams ? `?${remainingParams}` : ""}${window.location.hash}`
+      window.history.replaceState(window.history.state, "", cleanUrl)
     }
     let active = true
     const supabase = getSupabaseBrowserClient()
