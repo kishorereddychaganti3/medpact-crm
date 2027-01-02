@@ -35,9 +35,6 @@ function isSpecialtyNavigationQuestion(value) {
     || /\bwhat\s+(?:kind|type)\s+of\s+(?:doctor|specialist)\b/i.test(text)
 }
 
-    || /\\bwhat\\s+(?:kind|type)\\s+of\\s+(?:doctor|specialist)\\b/i.test(text)
-}
-
 function createSessionId() {
   if (typeof window === "undefined") return ""
   let id = window.localStorage.getItem("medpact_ask_session")
