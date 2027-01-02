@@ -192,3 +192,17 @@ The repository now contains:
 - Package scripts: `npm run test:ask-state` and `npm run test:ask`.
 
 The migration has **not** been applied to the live Supabase project. The chat route and browser client have **not** been switched to these new RPCs yet. This is intentional: route integration must supply a stable client turn ID, load server history, complete/persist each turn, and handle OAuth resume/replay before the old message-claim RPC can be retired. Run the full test suite and validate the migration against the live schema before applying it.
+
+## 13. Phase 4 implementation baseline
+
+The development branch `phase4/ask-server-conversation` now includes:
+
+- `lib/ask/conversation-repository.js`: server-only repository helpers for idempotent turn claims, loading durable messages and structured state with session ownership checks, and transactional turn completion through the Phase 3 RPCs.
+- `tests/ask-conversation-repository.test.mjs`: focused regression tests for turn-claim normalization, idempotency-key forwarding, completion RPC invocation, and validation before database writes.
+- `package.json`: `test:ask-repository` and an aggregate `test:ask` command that includes specialty, state, and repository tests.
+- The duplicate orphaned regular-expression fragment in `AskChatClient.js` has been removed and the specialty-navigation helper restored to a syntactically complete function.
+
+This phase is a server-side repository foundation, not a production route cutover. The chat endpoint still uses the legacy message-claim RPC and browser-supplied history until the additive Phase 3 migration is validated and applied in a controlled database change. Do not switch the live route to the new RPCs before that migration exists in the target database. The new repository helpers are not yet called by the live chat endpoint.
+
+Validation status: source changes have been committed and read back from GitHub. Automated tests and a full Next.js build have not yet been executed in this environment. Do not mark this phase as release-ready until those checks pass.
+
