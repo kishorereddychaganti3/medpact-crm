@@ -31,14 +31,9 @@ const copy = {
 function isSpecialtyNavigationQuestion(value) {
   const text = String(value || "").trim()
   return /^(?:which|what)\s+(?:medical\s+)?(?:specialist|specialty|doctor|physician|department)\b/i.test(text)
-    || /\bwhich\s+(?:doctor|specialist|department)\s+(?:should|would)\s+i\s+(?:see|visit|consult)\b/i.test(text)
-    || /\bwhat\s+(?:kind|type)\s+of\s+(?:doctor|specialist)\b/i.test(text)
 }
 
-    || /\\bwhat\\s+(?:kind|type)\\s+of\\s+(?:doctor|specialist)\\b/i.test(text)
-}
-
-function createSessionId() {
+ {
   if (typeof window === "undefined") return ""
   let id = window.localStorage.getItem("medpact_ask_session")
   if (!id) {
