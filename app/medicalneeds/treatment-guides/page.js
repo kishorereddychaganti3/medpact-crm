@@ -133,7 +133,7 @@ export default function TreatmentGuidesPage() {
       <section className="wrap"><div className="cta">
         <h2>Need help organising the next step?</h2>
         <p>Medpact can help organise the information flow and practical coordination: receiving records, communicating enquiries, requesting available opinions and estimates, and planning travel logistics where arrangements are confirmed. Clinical decisions remain with the treating doctors and hospitals.</p>
-        <a href="https://wa.me/919505417890?text=Hello%20Medpact%2C%20I%20would%20like%20help%20understanding%20treatment%20options%20in%20India." target="_blank" rel="noreferrer">Contact Medpact ↗</a>
+        <a href="https://wa.me/919542667667?text=Hello%20Medpact%2C%20I%20would%20like%20help%20understanding%20treatment%20options%20in%20India." target="_blank" rel="noreferrer">Contact Medpact ↗</a>
       </div></section>
       <footer className="footer"><div className="wrap">
         <strong>Sources and scope:</strong> Patient information is adapted into plain-language summaries from the linked public health resources. Read the original source and discuss your own situation with a clinician. Content reviewed for this page on 17 December 2026. Medical information changes; this page is not a substitute for professional assessment. For risks of treatment abroad, travel after procedures and continuity of care, see the <a href="https://wwwnc.cdc.gov/travel/page/medical-tourism" target="_blank" rel="noreferrer">CDC medical tourism guidance</a>.
