@@ -191,7 +191,7 @@ export async function POST(request) {
     if (specialtyError) throw specialtyError
 
     const cityAliases = { "tambaram": "Chennai", "chromepet": "Chennai", "pallavaram": "Chennai", "velachery": "Chennai", "guindy": "Chennai", "t nagar": "Chennai", "anna nagar": "Chennai", "గుంటూరు": "Guntur", "गुंटूर": "Guntur", "విజయవాడ": "Vijayawada", "विजयवाड़ा": "Vijayawada", "హైదరాబాద్": "Hyderabad", "हैदराबाद": "Hyderabad", "చెన్నై": "Chennai", "चेन्नई": "Chennai", "బెంగళూరు": "Bengaluru", "बेंगलुरु": "Bengaluru", "ఢిల్లీ": "Delhi", "दिल्ली": "Delhi" }
-    const locationPromptInContext = /(?:which|what|preferred)\s+(?:city|location)|tell me .*city|confirm.*(?:city|location|find)|would you like me to search/i.test(body.context)
+    const locationPromptInContext = /(?:which|what|preferred)\s+(?:city|location)|tell me .*city|confirm.*(?:city|location|find)|would you like me to search|online consultation now.*nearby doctor/i.test(body.context)
     const affirmativeLocationReply = /^(?:yes|yeah|yep|okay|ok|correct|proceed)\b/i.test(currentMessage.trim())
     const locationFollowUp = locationPromptInContext && (affirmativeLocationReply || isLikelyLocationOnly(currentMessage))
     const intentText = locationFollowUp ? text : currentMessage
