@@ -184,7 +184,11 @@ export default function AskChatPage() {
 
     try {
       const conversationText = [...previousMessages.map(item => item.text), clean].join(" ")
-      const providerSearch = await searchProviders(conversationText, detectedLocation || undefined)
+      const explicitlyUsesCurrentLocation = Boolean(
+        detectedLocation && /\b(?:current location|my location|near me|nearby|nearest(?: to me)?|closest(?: to me)?)\b/i.test(clean)
+      )
+      const locationForSearch = explicitlyUsesCurrentLocation ? detectedLocation : undefined
+      const providerSearch = await searchProviders(conversationText, locationForSearch)
       if (providerSearch) {
         setShowHandoff(false)
         return
@@ -201,7 +205,7 @@ export default function AskChatPage() {
           message: clean,
           sessionId,
           language,
-          locationDetected: Boolean(detectedLocation),
+          locationDetected: explicitlyUsesCurrentLocation
           history: previousMessages.slice(-8).map(item => ({ role: item.role, content: item.text }))
         })
       })
@@ -276,8 +280,6 @@ export default function AskChatPage() {
         setProviderResults(null)
         setNeedsLocation(false)
         setProviderLoading(false)
-        const context = messages.map(item => item.text).join(" ")
-        if (context) searchProviders(context, coords)
       },
       () => {
         setProviderLoading(false)
@@ -419,8 +421,8 @@ export default function AskChatPage() {
           <div className="login-mark">⌖</div>
           <div className="welcome-kicker">PERSONALIZE YOUR CARE SEARCH</div>
           <h2 id="location-title">Use your current location?</h2>
-          <p>Medpact Ask can use your location to help find nearby doctors and hospitals. Your browser will ask you to confirm access.</p>
-          <button type="button" className="google-button location-allow" onClick={() => { setShowLocationPrompt(false); searchNearMe() }}>Use my location</button>
+          <p>Medpact Ask can save your current location as an option for a future search. It will still ask which city you want, so you can choose another place. Your browser will ask you to confirm access.</p>
+          <button type="button" className="google-button location-allow" onClick={() => { setShowLocationPrompt(false); searchNearMe() }}>Allow location access</button>
           <button type="button" className="location-skip" onClick={() => setShowLocationPrompt(false)}>Not now</button>
         </div>
       </div>}
