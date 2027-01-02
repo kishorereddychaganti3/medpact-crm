@@ -160,12 +160,23 @@ export default function AskChatPage() {
     setProviderLoading(true)
     setNeedsLocation(false)
     try {
+      // Never leave the chat stuck on "Searching…" if the provider API or a
+      // downstream database/geocoding request stalls.
       const response = await fetch("/api/ask/providers", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message: currentMessage, context: message, ...(coords || {}) })
+        body: JSON.stringify({ message: currentMessage, context: message, ...(coords || {}) }),
+        signal: AbortSignal.timeout(20000),
+        cache: "no-store"
       })
+      const contentType = response.headers.get("content-type") || ""
+      if (!contentType.includes("application/json")) {
+        throw new Error("Provider search returned an unexpected response.")
+      }
       const data = await response.json()
+      if (!data || typeof data !== "object" || typeof data.searched !== "boolean") {
+        throw new Error("Provider search returned an incomplete response.")
+      }
       if (!response.ok) throw new Error(data.error || "Provider search is temporarily unavailable.")
       if (data.searched) {
         if (data.locationUnresolved) {
