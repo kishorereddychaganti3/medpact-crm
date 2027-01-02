@@ -28,6 +28,16 @@ const copy = {
   }
 }
 
+function isSpecialtyNavigationQuestion(value) {
+  const text = String(value || "").trim()
+  return /^(?:which|what)\s+(?:medical\s+)?(?:specialist|specialty|doctor|physician|department)\b/i.test(text)
+    || /\bwhich\s+(?:doctor|specialist|department)\s+(?:should|would)\s+i\s+(?:see|visit|consult)\b/i.test(text)
+    || /\bwhat\s+(?:kind|type)\s+of\s+(?:doctor|specialist)\b/i.test(text)
+}
+
+    || /\\bwhat\\s+(?:kind|type)\\s+of\\s+(?:doctor|specialist)\\b/i.test(text)
+}
+
 function createSessionId() {
   if (typeof window === "undefined") return ""
   let id = window.localStorage.getItem("medpact_ask_session")
@@ -344,7 +354,7 @@ export default function AskChatPage() {
         return
       }
       if (!response.ok) throw new Error(data.error || "Unable to send your message.")
-      const nextMessages = [...nextUserMessages, { role: "assistant", text: data.reply }]
+      const careChoices = isSpecialtyNavigationQuestion(clean) && /\b(?:neurolog|cardiolog|orthop|gastroenterolog|dermatolog|ophthalmolog|ophthalm|urolog|nephrolog|pulmonolog|psychiatr|gynecolog|gynaecolog|pediatric|paediatric|ent|dentist|general physician|general medicine)\b/i.test(data.reply || "")
       setMessages(nextMessages)
       window.sessionStorage.setItem("medpact_ask_messages", JSON.stringify(nextMessages))
       if (appointmentSelection || appointmentDeclined) setAppointmentFlowActive(false)
@@ -487,10 +497,7 @@ export default function AskChatPage() {
               {messages.filter(message => !message.appointmentOffer).map((message, index) => message.role === "user"
                 ? <div className="user-message" key={index}><span>{message.text}</span></div>
                 : <div className="preview-response" key={index}><span className="assistant-avatar">✧</span><div><b>Medpact Ask</b><p>{message.text}</p></div></div>)}
-              {messages[messages.length - 1]?.role === "assistant" &&
-                /online consultation/i.test(messages[messages.length - 1]?.text || "") &&
-                /human support agent|connect with a medpact/i.test(messages[messages.length - 1]?.text || "") &&
-                /nearby doctor/i.test(messages[messages.length - 1]?.text || "") && (
+              {messages[messages.length - 1]?.role === "assistant" && messages[messages.length - 1]?.careChoices === true && (
                 <div className="care-choice-actions" aria-label="Choose how to continue">
                   <button type="button" onClick={() => sendMessage("I want to book an online appointment.")}>Book Online Appointment</button>
                   <button type="button" onClick={() => sendMessage("Connect me with a Medpact human support agent.")}>Connect with a Human Agent</button>
