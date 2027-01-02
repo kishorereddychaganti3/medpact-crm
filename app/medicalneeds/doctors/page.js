@@ -150,6 +150,19 @@ export default function DoctorsDirectoryPage() {
         </div>
       </section>
 
+      <section aria-labelledby="specialist-directory-guidance" style={{ background: "#eef4ef", borderTop: "1px solid #dce4df", borderBottom: "1px solid #dce4df" }}>
+        <div style={{ maxWidth: 1160, margin: "0 auto", padding: "30px 24px", color: "#52615a", fontSize: 14, lineHeight: 1.8 }}>
+          <h2 id="specialist-directory-guidance" style={{ margin: "0 0 12px", color: "#164d42", fontSize: 27 }}>How to use the specialist directory</h2>
+          <p>Use the filters to explore published specialist profiles by medical specialty, expertise and location. A profile is a starting point for an enquiry; it does not confirm that a doctor is currently accepting patients, can review a particular case or is suitable for a specific treatment. Please confirm current availability and clinical suitability directly with the relevant provider.</p>
+          <ul style={{ paddingLeft: 22, margin: "12px 0" }}>
+            <li>Prepare recent consultation notes, investigation reports, imaging and a current medicine and allergy list.</li>
+            <li>Ask what records are needed for an initial review and whether remote discussion or an in-person assessment is appropriate.</li>
+            <li>Check a clinician's current registration and qualifications through the relevant official professional source.</li>
+          </ul>
+          <p style={{ marginBottom: 0 }}>If you are planning care from outside India, read the <Link href="/international-patient-journey" style={{ color: "#087e72", textDecoration: "underline" }}>international patient journey</Link>. You can also start a general care enquiry through <a href="https://ask.medpact.in/" style={{ color: "#087e72", textDecoration: "underline" }}>Medpact Ask</a>.</p>
+        </div>
+      </section>
+
       <section className="directory" id="directory">
         <div className="toolbar">
           <div className="filters">
