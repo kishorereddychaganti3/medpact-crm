@@ -33,3 +33,15 @@ test("completeAskTurn rejects invalid message kinds before writing", async () =>
   const db = { rpc: async () => { throw new Error("RPC should not run") } }
   await assert.rejects(() => completeAskTurn(db, { turnId: "t1", assistantMessage: "Hello", assistantKind: "invalid", state: createInitialAskState() }), /Invalid Medpact Ask message kind/)
 })
+
+test("failAskTurn calls the server-only failure RPC", async () => {
+  let received
+  const { failAskTurn } = await import("../lib/ask/conversation-repository.js")
+  const db = { rpc: async (name, args) => {
+    received = { name, args }
+    return { data: true, error: null }
+  } }
+  assert.equal(await failAskTurn(db, "turn-1"), true)
+  assert.equal(received.name, "fail_ask_chat_turn")
+  assert.equal(received.args.p_turn_id, "turn-1")
+})
