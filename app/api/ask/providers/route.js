@@ -247,9 +247,13 @@ export async function POST(request) {
     const regexHospitalAsk = /\b(hospital|hospitals|cardiac hospital|maternity hospital|emergency hospital)\b|ఆసుపత్రి|హాస్పిటల్|अस्पताल/i.test(intentText)
     const regexDoctorAsk = /\b(doctor|doctors|specialist|specialists|cardiologist|orthopedic|orthopaedic|gynecologist|gynaecologist|neurologist|surgeon|physician)\b|డాక్టర్|వైద్యుడు|డాక్టర్లు|डॉक्टर|चिकित्सक/i.test(intentText)
     const confirmedSearch = /^(?:yes|yeah|yep|sure|okay|ok|please|go ahead|search|yeah search|yes search|find them|proceed)(?:\s+please)?[.! ]*$/i.test(currentMessage.trim())
+    // A new city such as "what about in Guntur?" continues an already-selected directory search.
+    const priorDirectoryChoice = /\b(?:find nearby doctors|find nearby hospitals|find nearby doctors and hospitals|search for nearby doctors|search for nearby hospitals|nearby doctors and hospitals)\b/i.test(body.context)
+    const cityFollowUp = Boolean(cityFromCurrent || requestedLocation) && /\b(?:what about|how about|in|near|around|try|search)\b/i.test(currentMessage)
     const priorSearchOffer = /(?:i will search|searching for|let me search|please hold on while i search)/i.test(body.context)
-    const isHospitalAsk = Boolean(interpreted?.wantsHospitals || regexHospitalAsk || (confirmedSearch && priorSearchOffer && /hospital/i.test(body.context)))
-    const isDoctorAsk = Boolean(interpreted?.wantsDoctors || regexDoctorAsk || (confirmedSearch && priorSearchOffer && /doctor|specialist/i.test(body.context)))
+    const continuingDirectorySearch = priorDirectoryChoice && (locationFollowUp || cityFollowUp)
+    const isHospitalAsk = Boolean(interpreted?.wantsHospitals || regexHospitalAsk || (confirmedSearch && priorSearchOffer && /hospital/i.test(body.context)) || (continuingDirectorySearch && /hospital/i.test(body.context)))
+    const isDoctorAsk = Boolean(interpreted?.wantsDoctors || regexDoctorAsk || (confirmedSearch && priorSearchOffer && /doctor|specialist/i.test(body.context)) || (continuingDirectorySearch && /doctor|specialist/i.test(body.context)))
     if (!isDoctorAsk && !isHospitalAsk && !interpreted?.wantsProviders) return Response.json({ success: true, searched: false, doctors: [], hospitals: [] })
     const locationName = city || requestedLocation
     const hasCoordinates = Number.isFinite(body.latitude) && Number.isFinite(body.longitude)
