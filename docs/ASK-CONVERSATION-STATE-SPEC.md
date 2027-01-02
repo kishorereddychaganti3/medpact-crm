@@ -1,6 +1,6 @@
 # Medpact Ask — Conversation State Contract
 
-Status: Phase 2 design baseline  
+Status: Phase 3 implementation baseline (migration authored; not applied to production)  
 Scope: Patient-facing Ask conversation orchestration only  
 Implementation rule: additive and backwards-compatible until the new flow passes regression tests. Do not alter recruitment CRM, doctor/hospital source records, Google OAuth configuration, or the existing human-handoff delivery path as part of this phase.
 
@@ -180,3 +180,15 @@ The browser must not be trusted to supply authoritative conversation history or 
 5. Change the client to render server-provided state/actions and remove browser-authoritative history.
 6. Run automated tests, then staging smoke tests.
 7. Deploy only after all gates pass; retain a rollback path to the current endpoints.
+
+
+## 12. Phase 3 implementation artifacts
+
+The repository now contains:
+
+- `lib/ask/conversation-state.js`: pure deterministic state transition helpers using only the database-approved enum values.
+- `supabase/migrations/20270102000100_ask_idempotent_conversation_turns.sql`: additive `ask_chat_turns` table plus server-only begin/complete RPCs. The begin RPC serializes claims on the session row, binds authenticated ownership, enforces the two-message guest limit, and returns an existing turn for duplicate client turn IDs without incrementing the count again. Reusing a client turn ID with different message text is rejected.
+- `tests/ask-conversation-state.test.mjs`: state transition regression tests.
+- Package scripts: `npm run test:ask-state` and `npm run test:ask`.
+
+The migration has **not** been applied to the live Supabase project. The chat route and browser client have **not** been switched to these new RPCs yet. This is intentional: route integration must supply a stable client turn ID, load server history, complete/persist each turn, and handle OAuth resume/replay before the old message-claim RPC can be retired. Run the full test suite and validate the migration against the live schema before applying it.
