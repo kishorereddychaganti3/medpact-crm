@@ -48,6 +48,7 @@ export default function AskChatPage() {
   const [showLogin, setShowLogin] = useState(false)
   const [loginError, setLoginError] = useState("")
   const [showProfile, setShowProfile] = useState(false)
+  const [showLocationPrompt, setShowLocationPrompt] = useState(false)
   const [providerResults, setProviderResults] = useState(null)
   const [providerLoading, setProviderLoading] = useState(false)
   const [needsLocation, setNeedsLocation] = useState(false)
@@ -62,6 +63,7 @@ export default function AskChatPage() {
   const startedFromAnatomy = useRef(false)
   const sendMessageRef = useRef(null)
   const resumedPending = useRef(false)
+  const locationPromptShown = useRef(false)
   const t = copy[language] || copy.English
 
   useEffect(() => {
@@ -110,6 +112,17 @@ export default function AskChatPage() {
     }
   }, [])
 
+  useEffect(() => {
+    if (!session?.user) {
+      locationPromptShown.current = false
+      setShowLocationPrompt(false)
+      return
+    }
+    if (locationPromptShown.current || window.localStorage.getItem("medpact_ask_location")) return
+    locationPromptShown.current = true
+    setShowLocationPrompt(true)
+  }, [session])
+
   const startNewConversation = useCallback(() => {
     setMessages([])
     window.sessionStorage.removeItem("medpact_ask_messages")
@@ -157,19 +170,22 @@ export default function AskChatPage() {
   const sendMessage = useCallback(async (value = question) => {
     const clean = value.trim()
     if (!clean || isLoading || !sessionId) return
+    const previousMessages = messages
+    const nextUserMessages = [...previousMessages, { role: "user", text: clean }]
     setSendError("")
-    const conversationText = [...messages.map(item => item.text), clean].join(" ")
-    const providerSearch = await searchProviders(conversationText, detectedLocation || undefined)
-    if (providerSearch) {
-      const nextMessages = [...messages, { role: "user", text: clean }]
-      setMessages(nextMessages)
-      window.sessionStorage.setItem("medpact_ask_messages", JSON.stringify(nextMessages))
-      setQuestion("")
-      setShowHandoff(false)
-      return
-    }
+    setQuestion("")
+    setMessages(nextUserMessages)
+    window.sessionStorage.setItem("medpact_ask_messages", JSON.stringify(nextUserMessages))
     setIsLoading(true)
+
     try {
+      const conversationText = [...previousMessages.map(item => item.text), clean].join(" ")
+      const providerSearch = await searchProviders(conversationText, detectedLocation || undefined)
+      if (providerSearch) {
+        setShowHandoff(false)
+        return
+      }
+
       const currentSession = session || (await getSupabaseBrowserClient().auth.getSession()).data.session
       const response = await fetch("/api/ask/chat", {
         method: "POST",
@@ -182,23 +198,22 @@ export default function AskChatPage() {
           sessionId,
           language,
           locationDetected: Boolean(detectedLocation),
-          history: messages.slice(-8).map(item => ({ role: item.role, content: item.text }))
+          history: previousMessages.slice(-8).map(item => ({ role: item.role, content: item.text }))
         })
       })
       const data = await response.json()
       if (response.status === 401 && data.code === "AUTH_REQUIRED") {
         window.sessionStorage.setItem("medpact_ask_pending_message", clean)
-        window.sessionStorage.setItem("medpact_ask_messages", JSON.stringify(messages))
-        setQuestion("")
+        window.sessionStorage.setItem("medpact_ask_messages", JSON.stringify(previousMessages))
+        setMessages(previousMessages)
         setLoginError("")
         setShowLogin(true)
         return
       }
       if (!response.ok) throw new Error(data.error || "Unable to send your message.")
-      const nextMessages = [...messages, { role: "user", text: clean }, { role: "assistant", text: data.reply }]
+      const nextMessages = [...nextUserMessages, { role: "assistant", text: data.reply }]
       setMessages(nextMessages)
       window.sessionStorage.setItem("medpact_ask_messages", JSON.stringify(nextMessages))
-      setQuestion("")
       setProviderResults(null)
       setShowHandoff(false)
     } catch (error) {
@@ -396,6 +411,18 @@ export default function AskChatPage() {
         </div>
       </div>}
 
+      {showLocationPrompt && <div className="modal-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setShowLocationPrompt(false) }}>
+        <div className="login-modal location-modal" role="dialog" aria-modal="true" aria-labelledby="location-title">
+          <button type="button" className="modal-close" onClick={() => setShowLocationPrompt(false)} aria-label="Close">×</button>
+          <div className="login-mark">⌖</div>
+          <div className="welcome-kicker">PERSONALIZE YOUR CARE SEARCH</div>
+          <h2 id="location-title">Use your current location?</h2>
+          <p>Medpact Ask can use your location to help find nearby doctors and hospitals. Your browser will ask you to confirm access.</p>
+          <button type="button" className="google-button location-allow" onClick={() => { setShowLocationPrompt(false); searchNearMe() }}>Use my location</button>
+          <button type="button" className="location-skip" onClick={() => setShowLocationPrompt(false)}>Not now</button>
+        </div>
+      </div>}
+
       <style jsx>{`
         :global(*){box-sizing:border-box}:global(html),:global(body){margin:0;min-height:100%;background:#f7f9f8}:global(body){font-family:Arial,Helvetica,sans-serif}
         .chat-app{min-height:100vh;display:grid;grid-template-columns:270px 1fr;background:#07151d;color:#e7f0f4}
@@ -413,7 +440,7 @@ export default function AskChatPage() {
         .composer-wrap{width:100%;max-width:1000px;margin:0 auto;padding:10px 7% 26px}.composer{border:1px solid rgba(150,198,199,.23);background:linear-gradient(145deg,#102b37,#0d2530);border-radius:17px;padding:18px 19px 12px;box-shadow:0 18px 48px rgba(0,0,0,.22);transition:border-color .2s,box-shadow .2s}.composer:focus-within{border-color:rgba(119,220,192,.62);box-shadow:0 18px 48px rgba(0,0,0,.25),0 0 0 3px rgba(89,193,164,.08)}.composer textarea{width:100%;resize:none;border:0;outline:0;background:transparent;color:#e7f3f1;font:14px/1.8 Arial,sans-serif;min-height:68px}.composer textarea::placeholder{color:#77939b}.composer-bottom{display:flex;align-items:center;justify-content:space-between;color:#78969d;font-size:9px}.composer-bottom button{width:38px;height:38px;border:0;border-radius:10px;background:linear-gradient(135deg,#176d61,#0c4547);color:#fff;font-size:23px;cursor:pointer;box-shadow:0 5px 13px rgba(12,69,71,.18);transition:transform .2s}.composer-bottom button:not(:disabled):hover{transform:translateY(-2px)}.composer-bottom button:disabled{opacity:.3;cursor:not-allowed}.disclaimer{font-size:9px;line-height:1.6;text-align:center;color:#78949a;margin:12px 8px 0}.emergency-note{font-size:9px;line-height:1.6;text-align:center;color:#c28d83;margin:5px 8px 0}.emergency-note b{color:#a64e43}
         .thread{width:100%;max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:22px;padding:18px 0 28px}.thread-greeting,.preview-response{display:flex;gap:12px;align-items:flex-start}.assistant-avatar{width:32px;height:32px;flex-shrink:0;border-radius:10px;background:linear-gradient(145deg,#b5f1dd,#378f85);color:#08313a;display:grid;place-items:center;box-shadow:0 5px 15px rgba(69,191,160,.18)}.thread-greeting b,.preview-response b{font-size:11px;color:#8de0cc}.thread-greeting p,.preview-response p{font-size:13px;line-height:1.85;color:#c1d2d3;margin:7px 0 0;white-space:pre-wrap}.user-message{align-self:flex-end;max-width:82%;background:linear-gradient(135deg,#145b57,#174a55);color:#e6fbf5;border:1px solid rgba(137,220,199,.22);border-radius:16px 16px 4px 16px;padding:14px 18px;font-size:13px;line-height:1.75;box-shadow:0 5px 18px rgba(0,0,0,.16)}.preview-response{background:linear-gradient(145deg,rgba(19,47,58,.98),rgba(13,35,46,.98));border:1px solid rgba(151,195,197,.16);border-radius:14px;padding:18px 20px;box-shadow:0 12px 30px rgba(0,0,0,.14)}
         .provider-panel,.handoff-form,.handoff-success{border:1px solid rgba(129,205,189,.22);background:linear-gradient(145deg,#102d38,#0e2632);border-radius:14px;padding:17px 19px;color:#d6e9e7}.provider-heading{display:flex;justify-content:space-between;gap:10px;align-items:center;font-size:12px;font-weight:700;color:#a5e8d7}.provider-heading span{font-size:9px;color:#82a6a8;font-weight:500}.distance-note{font-size:10px!important;color:#819da3!important;margin:7px 0 2px!important}.provider-panel h3{font-size:10px;letter-spacing:1px;text-transform:uppercase;color:#8ddbc9;margin:19px 0 8px}.provider-card{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:12px 0;border-top:1px solid rgba(150,198,199,.13)}.provider-card b{font-size:12px;color:#f0f7f5}.provider-card p{font-size:11px;color:#a9c4c4;margin:5px 0}.provider-card small{font-size:10px;color:#819da3}.provider-card strong{font-size:11px;color:#a5e8d7;white-space:nowrap}.no-provider{margin-top:14px;padding:14px;border-radius:10px;background:rgba(8,19,26,.45)}.no-provider b{font-size:12px;color:#eaf5f1}.no-provider p,.handoff-form>p,.handoff-success p{font-size:11px;line-height:1.7;color:#9db8ba;margin:7px 0 12px}.no-provider button,.handoff-actions button[type=submit]{border:0;border-radius:8px;background:#16796c;color:#fff;padding:11px 14px;font-size:11px;font-weight:700;cursor:pointer}.handoff-form{display:flex;flex-direction:column;gap:12px}.handoff-form>b{font-size:14px;color:#eaf5f1}.handoff-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}.handoff-grid input,.handoff-grid select{min-width:0;border:1px solid rgba(150,198,199,.25);border-radius:8px;background:#0a202b;color:#e6f2ef;padding:12px;font-size:12px}.handoff-grid input::placeholder{color:#759198}.consent{display:flex;gap:9px;align-items:flex-start;color:#9db8ba;font-size:10px;line-height:1.5}.consent input{accent-color:#5bc2a5;margin-top:1px}.handoff-actions{display:flex;justify-content:flex-end;gap:8px}.handoff-actions .cancel{border:1px solid rgba(150,198,199,.2);background:transparent;color:#a8c1c2;padding:10px 14px;border-radius:8px;font-size:11px;cursor:pointer}.handoff-actions button:disabled{opacity:.45;cursor:not-allowed}.handoff-success{border-color:rgba(101,211,172,.35)}.handoff-success b{font-size:12px;color:#9ee8c8}.handoff-success p{margin-bottom:0}.send-error,.handoff-error{border:1px solid rgba(255,160,140,.28);background:#321f25;color:#ffc3b5;border-radius:10px;padding:13px 16px;font-size:12px;line-height:1.7}
-        .modal-backdrop{position:fixed;inset:0;z-index:20;background:rgba(1,9,14,.76);backdrop-filter:blur(8px);display:grid;place-items:center;padding:22px}.login-modal{position:relative;width:min(100%,430px);background:linear-gradient(150deg,#12313c,#0b202b);border:1px solid rgba(155,218,204,.25);border-radius:20px;padding:34px 30px 28px;text-align:center;box-shadow:0 30px 100px rgba(0,0,0,.5)}.modal-close{position:absolute;right:14px;top:10px;border:0;background:transparent;color:#8eaaad;font-size:26px;cursor:pointer}.login-mark{width:52px;height:52px;margin:0 auto 20px;border-radius:16px;background:linear-gradient(145deg,#b8f4df,#2b8c83 65%,#123b50);display:grid;place-items:center;font-size:26px;color:#08313a}.login-modal h2{font-size:24px;line-height:1.2;letter-spacing:-.6px;color:#f0f8f5;margin:0 0 12px}.login-modal>p{font-size:12px;line-height:1.8;color:#a8c1c2;margin:0 0 22px}.google-button{width:100%;display:flex;justify-content:center;align-items:center;gap:12px;background:#fff;color:#263238;border:0;border-radius:9px;padding:13px;font-size:13px;font-weight:700;cursor:pointer}.google-g{font-size:17px;font-weight:800;color:#4285f4}.login-modal small{display:block;color:#78979c;font-size:9px;line-height:1.6;margin-top:16px}.login-error{color:#ffc3b5!important;margin-top:12px!important}
+        .modal-backdrop{position:fixed;inset:0;z-index:20;background:rgba(1,9,14,.76);backdrop-filter:blur(8px);display:grid;place-items:center;padding:22px}.login-modal{position:relative;width:min(100%,430px);background:linear-gradient(150deg,#12313c,#0b202b);border:1px solid rgba(155,218,204,.25);border-radius:20px;padding:34px 30px 28px;text-align:center;box-shadow:0 30px 100px rgba(0,0,0,.5)}.location-modal .location-allow{background:#0c786f;color:#fff}.location-skip{margin-top:12px;border:0;background:transparent;color:#b7d0d2;font-size:11px;font-weight:600;padding:8px 14px;cursor:pointer}.location-skip:hover{text-decoration:underline}.modal-close{position:absolute;right:14px;top:10px;border:0;background:transparent;color:#8eaaad;font-size:26px;cursor:pointer}.login-mark{width:52px;height:52px;margin:0 auto 20px;border-radius:16px;background:linear-gradient(145deg,#b8f4df,#2b8c83 65%,#123b50);display:grid;place-items:center;font-size:26px;color:#08313a}.login-modal h2{font-size:24px;line-height:1.2;letter-spacing:-.6px;color:#f0f8f5;margin:0 0 12px}.login-modal>p{font-size:12px;line-height:1.8;color:#a8c1c2;margin:0 0 22px}.google-button{width:100%;display:flex;justify-content:center;align-items:center;gap:12px;background:#fff;color:#263238;border:0;border-radius:9px;padding:13px;font-size:13px;font-weight:700;cursor:pointer}.google-g{font-size:17px;font-weight:800;color:#4285f4}.login-modal small{display:block;color:#78979c;font-size:9px;line-height:1.6;margin-top:16px}.login-error{color:#ffc3b5!important;margin-top:12px!important}
         .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
         @media(max-width:760px){.chat-app{grid-template-columns:1fr}.sidebar{display:none}.chat-header{height:72px;padding:0 4%;gap:8px}.header-brand{padding:2px 5px}.header-brand img{width:132px;height:52px}.header-title{display:none}.account-actions{gap:6px}.profile-button,.logout-button{padding:9px 10px;font-size:10px}.message-area{padding:35px 6% 20px;justify-content:center}.composer-wrap{padding:10px 5% 20px}.suggestions{grid-template-columns:1fr}.welcome{padding-bottom:20px}.welcome h1{font-size:30px}.disclaimer{font-size:8px}.handoff-grid{grid-template-columns:1fr}.provider-heading{align-items:flex-start;flex-direction:column}.login-modal{padding:32px 22px 24px}}
       `}</style>
