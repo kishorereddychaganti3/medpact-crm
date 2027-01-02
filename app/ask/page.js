@@ -14,7 +14,11 @@ export default function AskHomePage() {
           <img src="/medpact-recruitment-logo.png" alt="Medpact Healthcare Private Limited" width="190" height="76" style={{ objectFit: "contain", display: "block", width: "clamp(150px, 17vw, 190px)", height: "auto", maxHeight: 66, flexShrink: 0 }} />
           
         </Link>
-        <span className="nav-note">A clearer way to navigate healthcare</span>
+        <nav className="home-links" aria-label="Explore Medpact Ask">
+          <Link href="/find-doctors">Find Doctors</Link>
+          <Link href="/find-hospitals">Find Hospitals</Link>
+          <Link href="/medical-specialties">Medical Specialties</Link>
+        </nav>
       </header>
 
       <section className="hero">
@@ -23,16 +27,16 @@ export default function AskHomePage() {
         <div className="grid-plane" />
         <div className="hero-content">
           <div className="eyebrow"><span /> HEALTHCARE, MADE EASIER TO NAVIGATE</div>
-          <h1>Every health journey<br />begins with a <em>question.</em></h1>
-          <p>Tell us what kind of care you’re looking for. Let’s help you find a clearer direction.</p>
+          <h1>Your AI-Powered<br />Healthcare Discovery<br /><em>Assistant</em></h1>
+          <p>Find the right doctors, hospitals and medical specialties across India. Get trusted guidance for your health concerns in seconds.</p>
           <Link
             href="/chat"
             className="ask-button"
             style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 42, minWidth: 190, padding: "18px 24px", marginTop: 2, background: "linear-gradient(135deg, #a8f0dc, #70cdbb)", color: "#06252b", textDecoration: "none", border: "1px solid rgba(206,255,239,.55)", borderRadius: 9, fontWeight: 800, fontSize: 14, letterSpacing: ".2px", boxShadow: "0 12px 32px rgba(95,209,181,.22)", cursor: "pointer" }}
           >
-            Ask Me <span style={{ display: "inline-grid", placeItems: "center", width: 27, height: 27, borderRadius: "50%", background: "rgba(6,37,43,.12)", fontSize: 19 }}>↗</span>
+            Ask Me <span style={{ display: "inline-grid", placeItems: "center", width: 27, height: 27, borderRadius: "50%", background: "rgba(6,37,43,.12)", fontSize: 19 }}>→</span>
           </Link>
-          <div className="language-note">ENGLISH <b>·</b> తెలుగు <b>·</b> हिन्दी</div>
+
         </div>
 
         <div className="human-aura" aria-label="Translucent medical hologram with illuminated anatomical details">
@@ -64,6 +68,9 @@ export default function AskHomePage() {
         .brand small{display:block;font-size:7px;letter-spacing:2px;color:#78999a;margin-top:6px}
         .brand-mark{width:35px;height:35px;border:1px solid #4d988e;border-radius:11px;padding:7px;display:grid;grid-template-columns:1fr 1fr;gap:3px;transform:rotate(-8deg)}
         .brand-mark i{background:#8be1ce;border-radius:2px}.brand-mark i:nth-child(2),.brand-mark i:nth-child(3){opacity:.45}
+        .home-links{display:flex;align-items:center;gap:clamp(20px,4vw,58px)}
+        .home-links a{color:#193a50;text-decoration:none;font-size:14px;font-weight:600;transition:color .2s}
+        .home-links a:hover{color:#0aa7a2}
         .nav-note{font-size:10px;color:#37647e;letter-spacing:.8px}
         .hero{min-height:calc(100vh - 82px);display:grid;grid-template-columns:minmax(0,1fr) minmax(360px,.9fr);align-items:center;gap:3%;position:relative;padding:55px 7% 90px;isolation:isolate}
         .grid-plane{position:absolute;inset:0;z-index:-2;opacity:.16;background-image:linear-gradient(rgba(129,201,189,.12) 1px,transparent 1px),linear-gradient(90deg,rgba(129,201,189,.12) 1px,transparent 1px);background-size:70px 70px;mask-image:radial-gradient(ellipse at 72% 48%,#000,transparent 70%)}
@@ -124,15 +131,17 @@ export default function AskHomePage() {
         @keyframes ringSpinReverse{from{rotate:360deg}to{rotate:0deg}}
         @keyframes particleOrbit{to{transform:rotate(360deg)}}
         @keyframes glowPulse{0%,100%{opacity:.65;transform:scale(.94)}50%{opacity:1;transform:scale(1.08)}}
-        .bottom-line{position:absolute;bottom:0;left:7%;right:7%;height:52px;border-top:1px solid rgba(255,255,255,.1);display:flex;align-items:center;justify-content:flex-start;color:#648487;font-size:8px;letter-spacing:1.5px}
+        .bottom-line{position:absolute;bottom:0;left:7%;right:7%;height:64px;border-top:1px solid rgba(143,221,217,.2);display:flex;align-items:center;justify-content:space-around;color:#c1e8ec;font-size:11px;letter-spacing:.2px}
+        .bottom-line span{display:flex;align-items:center;gap:10px}
+        .bottom-line span::before{content:"";width:18px;height:18px;border:1px solid #77ddde;border-radius:50%;box-shadow:0 0 14px rgba(66,221,219,.45)}
         .seo-footer{display:flex;justify-content:center;flex-wrap:wrap;gap:22px;padding:20px 24px 28px;background:#071d25;border-top:1px solid rgba(190,235,224,.08)}
         .seo-footer a{color:#91b7b3;text-decoration:none;font-size:11px;letter-spacing:.2px}
         .seo-footer a:hover{color:#a8f0dc;text-decoration:underline}
-        .bottom-line span:nth-child(2),.bottom-line span:nth-child(3){display:none}
+        .bottom-line span:nth-child(2),.bottom-line span:nth-child(3){display:flex}
         @keyframes float{0%,100%{transform:translateY(0) rotate(-24deg) rotateY(-18deg)}50%{transform:translateY(-16px) rotate(-19deg) rotateY(-8deg)}}
         @keyframes orbit{to{transform:rotate(335deg)}}
-        @media(max-width:850px){.hero{grid-template-columns:1fr;padding:65px 8% 85px}.hero-content{margin:0;width:100%;text-align:left}.eyebrow{justify-content:flex-start}.hero-content p{margin-left:0;margin-right:0}.human-aura{height:430px;min-height:390px;width:min(100%,560px);margin:15px auto 0}}
-        @media(max-width:520px){.home-nav{height:70px;padding:0 6%}.nav-note{display:none}.hero{min-height:calc(100vh - 70px);padding:52px 6% 80px}.hero-content h1{font-size:clamp(43px,11vw,57px);letter-spacing:-2.8px}.hero-content p{font-size:13px}.human-aura{height:350px;min-height:320px;margin-top:8px}.bottom-line{left:6%;right:6%;font-size:7px}}
+        @media(max-width:850px){.home-links{gap:18px}.home-links a{font-size:12px}.hero{grid-template-columns:1fr;padding:65px 8% 85px}.hero-content{margin:0;width:100%;text-align:left}.eyebrow{justify-content:flex-start}.hero-content p{margin-left:0;margin-right:0}.human-aura{height:430px;min-height:390px;width:min(100%,560px);margin:15px auto 0}}
+        @media(max-width:520px){.home-nav{height:70px;padding:0 6%}.home-links{gap:10px}.home-links a{font-size:9px}.bottom-line{height:48px}.bottom-line span{font-size:8px}.bottom-line span:nth-child(3){display:none}.nav-note{display:none}.hero{min-height:calc(100vh - 70px);padding:52px 6% 80px}.hero-content h1{font-size:clamp(43px,11vw,57px);letter-spacing:-2.8px}.hero-content p{font-size:13px}.human-aura{height:350px;min-height:320px;margin-top:8px}.bottom-line{left:6%;right:6%;font-size:7px}}
         @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}
       `}</style>
     </main>
