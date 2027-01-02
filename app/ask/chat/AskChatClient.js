@@ -238,6 +238,18 @@ export default function AskChatPage() {
         setHandoffDone("")
       }
       const skipProviderSearch = preserveProviderResults || (onlineChoicePending && !selectsNearbyDoctor)
+      const requestsHumanAssistance = /\b(?:human (?:interaction|assistance|support|help)|speak to (?:a )?(?:person|human|representative|someone)|talk to (?:a )?(?:person|human|representative|someone)|connect me (?:to|with) (?:a )?(?:person|human|medpact|representative|team)|medpact (?:team|support|representative)|call me|request a callback)\b/i.test(clean)
+      if (requestsHumanAssistance) {
+        const nextMessages = [...nextUserMessages, {
+          role: "assistant",
+          text: "Certainly. I can help connect you with the Medpact team for personal assistance. Please complete the short contact form below and choose whether you prefer a phone call or WhatsApp. The team can then follow up about your healthcare requirement."
+        }]
+        setMessages(nextMessages)
+        window.sessionStorage.setItem("medpact_ask_messages", JSON.stringify(nextMessages))
+        setAppointmentFlowActive(false)
+        setShowHandoff(true)
+        return
+      }
       const assistantPromisedProviderSearch = lastAssistantMessage?.role === "assistant" &&
         /(?:i(?:'|’)ll search|i will search|searching for|let me search|i can help you find|please hold on while i search)/i.test(lastAssistantMessage.text || "")
       const confirmsPendingProviderSearch = assistantPromisedProviderSearch &&
