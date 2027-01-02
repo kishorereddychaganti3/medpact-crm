@@ -58,13 +58,13 @@ export default function AskHomePage() {
         :global(html),:global(body){margin:0;min-height:100%;background:#061820}
         :global(body){font-family:Arial,Helvetica,sans-serif}
         .ask-home{min-height:100vh;background:#061820;color:#f3faf7;overflow:hidden;position:relative}
-        .home-nav{height:82px;padding:0 7%;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid rgba(190,235,224,.1);position:relative;z-index:5}
+        .home-nav{height:82px;padding:0 7%;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #dbe6ee;background:#fff;box-shadow:0 8px 24px rgba(4,32,52,.08);position:relative;z-index:5}
         .brand{display:flex;align-items:center;gap:12px;color:#f5fbf8;text-decoration:none;font-size:22px;font-weight:750;letter-spacing:-1px}
         .brand-accent{color:#8be1ce;font-weight:400}
         .brand small{display:block;font-size:7px;letter-spacing:2px;color:#78999a;margin-top:6px}
         .brand-mark{width:35px;height:35px;border:1px solid #4d988e;border-radius:11px;padding:7px;display:grid;grid-template-columns:1fr 1fr;gap:3px;transform:rotate(-8deg)}
         .brand-mark i{background:#8be1ce;border-radius:2px}.brand-mark i:nth-child(2),.brand-mark i:nth-child(3){opacity:.45}
-        .nav-note{font-size:10px;color:#779397;letter-spacing:1px}
+        .nav-note{font-size:10px;color:#37647e;letter-spacing:.8px}
         .hero{min-height:calc(100vh - 82px);display:grid;grid-template-columns:minmax(0,1fr) minmax(360px,.9fr);align-items:center;gap:3%;position:relative;padding:55px 7% 90px;isolation:isolate}
         .grid-plane{position:absolute;inset:0;z-index:-2;opacity:.16;background-image:linear-gradient(rgba(129,201,189,.12) 1px,transparent 1px),linear-gradient(90deg,rgba(129,201,189,.12) 1px,transparent 1px);background-size:70px 70px;mask-image:radial-gradient(ellipse at 72% 48%,#000,transparent 70%)}
         .ambient{position:absolute;border-radius:50%;filter:blur(5px);z-index:-1;pointer-events:none}
