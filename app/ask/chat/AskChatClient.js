@@ -226,7 +226,10 @@ export default function AskChatPage() {
         setHandoffDone("")
       }
       const skipProviderSearch = preserveProviderResults || (onlineChoicePending && !selectsNearbyDoctor)
-      const providerSearchContext = previousMessages.filter(item => item.role === "user").map(item => item.text).join("\n")
+      const providerSearchContext = [
+        ...previousMessages.filter(item => item.role === "user").map(item => item.text),
+        ...(lastAssistantMessage?.role === "assistant" && /which city|what city|which area|what area|would you like me to search/i.test(lastAssistantMessage.text || "") ? [lastAssistantMessage.text] : [])
+      ].join("\n")
       const providerSearch = skipProviderSearch ? false : await searchProviders(providerSearchContext, locationForSearch, clean)
       if (providerSearch === "needs-location" || providerSearch === "unresolved-location") {
         const locationReply = providerSearch === "unresolved-location"
