@@ -288,6 +288,20 @@ export default function HospitalsDirectoryPage() {
         </div>
       </section>
 
+      <section aria-labelledby="hospital-directory-guidance" style={{ background: "#eef4ef", borderTop: "1px solid #dce4df", borderBottom: "1px solid #dce4df" }}>
+        <div style={{ maxWidth: 1160, margin: "0 auto", padding: "30px 24px", color: "#52615a", fontSize: 14, lineHeight: 1.8 }}>
+          <h2 id="hospital-directory-guidance" style={{ margin: "0 0 12px", color: "#164d42", fontSize: 27 }}>What to check before contacting a hospital</h2>
+          <p>Use a published profile to understand the hospital's stated location, specialties, procedures and patient-support information. A directory entry does not by itself confirm that a particular service is currently available, that a hospital can accept a new international patient, or that a clinician has recommended a treatment. Confirm those details directly with the hospital before making travel or payment decisions.</p>
+          <ul style={{ paddingLeft: 22, margin: "12px 0" }}>
+            <li>Ask which department and treating clinician would assess the case.</li>
+            <li>Request a written clinical plan and an itemised estimate, including exclusions and assumptions.</li>
+            <li>Confirm appointment timing, expected stay, additional-cost arrangements and follow-up requirements.</li>
+            <li>Verify any claimed accreditation through the organisation that issued it.</li>
+          </ul>
+          <p style={{ marginBottom: 0 }}>International patients can review the <Link href="/international-patient-journey" style={{ color: "#087e72", textDecoration: "underline" }}>Medpact Care patient journey</Link> and <Link href="/treatment-guides" style={{ color: "#087e72", textDecoration: "underline" }}>general treatment guides</Link>, or begin a question through <a href="https://ask.medpact.in/" style={{ color: "#087e72", textDecoration: "underline" }}>Medpact Ask</a>.</p>
+        </div>
+      </section>
+
       {/* DIRECTORY */}
 
       <section
