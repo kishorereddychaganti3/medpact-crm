@@ -123,9 +123,9 @@ export async function POST(request) {
     if (!reply) return jsonResponse({ error: "I couldn't prepare a response. Please try asking in a different way." }, 502)
     // Enforce the three-way care choice in the API response; prompt-only guidance was not reliable.
     const offersCareChoice = /online consultation/i.test(reply) && /nearby doctor|find a doctor/i.test(reply)
-    const alreadyOffersHuman = /human (?:support|agent|assistance)|customer care|Medpact support/i.test(reply)
+    const alreadyOffersHuman = /WhatsApp follow-up|phone call from Medpact|customer care|Medpact support/i.test(reply)
     if (offersCareChoice && !alreadyOffersHuman) {
-      const threeChoice = "How would you like to proceed? You can book an online consultation through Medpact, connect with a Medpact human support agent, or find a nearby doctor."
+      const threeChoice = "How would you like to proceed? You can book an online consultation through Medpact, request a WhatsApp follow-up or phone call from Medpact, or find a nearby doctor."
       const oldChoice = /Would you like an online consultation now, or would you like to find a nearby doctor\\??/i
       if (oldChoice.test(reply)) reply = reply.replace(oldChoice, threeChoice)
       else reply = reply.trimEnd() + "\n\n" + threeChoice
