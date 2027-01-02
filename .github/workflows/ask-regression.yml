@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - phase5/ask-turn-reliability
+      - phase6/ask-callback-workflow
   pull_request:
     branches:
       - main
