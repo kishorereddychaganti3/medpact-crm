@@ -9,7 +9,6 @@ const cases = [
   ["heart problem", "Cardiology"],
   ["kidney disease", "Nephrology"],
   ["ear pain", "ENT"],
-  ["tooth pain", "Dentist"],
   ["frequent headaches", "Neurology"],
   ["diabetes", "Endocrinology"],
   ["skin rash", "Dermatology"],
@@ -25,6 +24,9 @@ for (const [input, expected] of cases) {
   })
 }
 
+test("does not map general tooth pain to an unavailable dentist specialty", () => {
+  assert.equal(inferAskClinicalSpecialty("tooth pain"), "")
+})
 test("does not invent a specialty for vague wording", () => {
   assert.equal(inferAskClinicalSpecialty("I don't feel well"), "")
 })
