@@ -103,7 +103,7 @@ export async function POST(request) {
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
       body: JSON.stringify({
         model: process.env.MEDPACT_ASK_MODEL || "gpt-4o-mini",
-        instructions: `${instructions}${locationInstruction}\n\nMandatory response language: English only, regardless of the interface language setting (${language}) or the language used in the latest user message. Understand the user's input in any language, but always respond in English.`,
+        instructions: `${instructions}${locationInstruction}\n\nMandatory response language: English only. Understand the user's message in any language, including regional languages, non-English scripts, mixed language, and transliteration, but write every patient-facing answer and follow-up in clear English. Never switch languages based on the user's message or interface settings.`,
         input: [...history.slice(-MAX_HISTORY_MESSAGES), { role: "user", content: message }],
         max_output_tokens: 450,
         store: false
