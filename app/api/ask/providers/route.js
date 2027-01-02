@@ -85,7 +85,7 @@ function inferSpecialty(text, specialties) {
       if (row) return row.name
     }
   }
-  return [...(specialties || [])].map(row => row.name).filter(name => normalizeAskLocation(name) === "ent" ? /(?:^|\\s)ent(?:$|\\s)/.test(normalized) : matchesPhrase(text, name)).sort((a,b) => b.length-a.length)[0] || ""
+  return [...(specialties || [])].map(row => row.name).filter(name => normalizeAskLocation(name) === "ent" ? /(?:^|\s)ent(?:$|\s)/.test(normalized) : matchesPhrase(text, name)).sort((a,b) => b.length-a.length)[0] || ""
 }
 
 function isLikelyLocationOnly(message) {
