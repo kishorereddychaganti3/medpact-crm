@@ -199,13 +199,16 @@ export async function POST(request) {
     const contextSpecialtyLines = String(body.context || "").split(/\r?\n+/).map(value => value.trim()).filter(Boolean).reverse()
     const latestContextSpecialty = contextSpecialtyLines.map(value => inferSpecialty(value, specialties)).find(Boolean) || ""
     const currentSpecialty = inferSpecialty(currentMessage, specialties)
+    // Explicit headache and migraine requests must resolve to Neurology, not an unrelated model guess or older topic.
+    const headacheMention = /\b(?:headache|headaches|migraine|migraines)\b/i.test(text)
+    const neurologySpecialty = (specialties || []).find(row => /^(neurology|neurologist)$/i.test(String(row.name || "").trim()))?.name || ""
     const requestedLocation = extractRequestedLocation(currentMessage)
     const city = [...(cities || [])].map(row => row.name).filter(name => matchesPhrase(currentMessage, name)).sort((a,b) => b.length-a.length)[0]
       || Object.entries(cityAliases).find(([alias]) => normalizeAskLocation(currentMessage).includes(normalizeAskLocation(alias)))?.[1]
       || interpreted?.city
       || ""
     // A newly stated concern overrides older topics; location-only replies inherit the latest unresolved concern.
-    const specialty = currentSpecialty || (locationFollowUp ? latestContextSpecialty : (interpreted?.specialty || latestContextSpecialty)) || ""
+    const specialty = (headacheMention && neurologySpecialty) || currentSpecialty || (locationFollowUp ? latestContextSpecialty : (interpreted?.specialty || latestContextSpecialty)) || ""
     const regexHospitalAsk = /\b(hospital|hospitals|cardiac hospital|maternity hospital|emergency hospital)\b|ఆసుపత్రి|హాస్పిటల్|अस्पताल/i.test(intentText)
     const regexDoctorAsk = /\b(doctor|doctors|specialist|specialists|cardiologist|orthopedic|orthopaedic|gynecologist|gynaecologist|neurologist|surgeon|physician)\b|డాక్టర్|వైద్యుడు|డాక్టర్లు|डॉक्टर|चिकित्सक/i.test(intentText)
     const isHospitalAsk = Boolean(interpreted?.wantsHospitals || regexHospitalAsk)
