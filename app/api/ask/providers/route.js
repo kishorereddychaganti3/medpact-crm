@@ -211,7 +211,15 @@ export async function POST(request) {
     const locationFollowUp = locationPromptInContext && (affirmativeLocationReply || isLikelyLocationOnly(currentMessage))
     const intentText = locationFollowUp ? text : currentMessage
     const interpreted = await interpretProviderRequest(intentText, cities, specialties)
-    const contextSpecialtyLines = String(body.context || "").split(/\r?\n+/).map(value => value.trim()).filter(Boolean).reverse()
+    // The assistant's city prompt contains the substring "ear" inside "search".
+    // Never use assistant-generated location prompts for clinical specialty inference.
+    // Context is patient-authored history plus, optionally, the assistant's location question.
+    const contextSpecialtyLines = String(body.context || "")
+      .split(/\r?\n+/)
+      .map(value => value.trim())
+      .filter(Boolean)
+      .filter(value => !/(?:which|what|preferred)\s+(?:city|location)|tell me .*city|confirm.*(?:city|location|find)|would you like me to search/i.test(value))
+      .reverse()
     const latestContextSpecialty = contextSpecialtyLines.map(value => inferSpecialty(value, specialties)).find(Boolean) || ""
     const currentSpecialty = inferSpecialty(currentMessage, specialties)
     // Explicit headache and migraine requests must resolve to Neurology, not an unrelated model guess or older topic.
