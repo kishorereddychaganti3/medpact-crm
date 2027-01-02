@@ -206,3 +206,19 @@ This phase is a server-side repository foundation, not a production route cutove
 
 Validation status: source changes have been committed and read back from GitHub. Automated tests and a full Next.js build have not yet been executed in this environment. Do not mark this phase as release-ready until those checks pass.
 
+## 14. Phase 5 — turn reliability and migration safety
+
+The development branch `phase5/ask-turn-reliability` hardens the not-yet-applied Phase 3 migration and its server repository:
+
+- The begin, complete, and failure RPCs use an empty `search_path` in their `SECURITY DEFINER` definitions. All application tables are schema-qualified, and execution is explicitly restricted to `service_role`.
+- A retry of a completed turn returns the stored response without inserting duplicate messages.
+- A failed turn can be retried with the same client turn ID without consuming another guest message.
+- A processing turn can be reclaimed after a two-minute lease expires. A recent processing turn remains claimed, preventing concurrent duplicate AI work.
+- Turn claim, completion, and failure operations now use a consistent session-before-turn lock order.
+- Empty state strings are written as empty strings rather than SQL NULL, matching the live conversation-state columns' NOT NULL constraints.
+- Added a server repository helper for marking a turn failed and regression tests for repository behaviour and migration invariants.
+
+**Live database verification:** the Medpact production project currently has the original `claim_ask_chat_message` RPC only. `ask_chat_turns`, `begin_ask_chat_turn`, `complete_ask_chat_turn`, and `fail_ask_chat_turn` do not exist. No production schema changes were made.
+
+**Important rollout gate:** this migration is still un-applied. Do not enable the new route or set any feature flag until the migration has been reviewed and applied through the approved database change process. Automated tests and a full application build have not yet been executed here.
+
