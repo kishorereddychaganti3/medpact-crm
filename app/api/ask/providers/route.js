@@ -15,6 +15,21 @@ function inferSpecialty(text, specialties) {
   // Patient language -> the exact specialty labels used in Medpact's database.
   // Keep specific clinical pathways ahead of broad/general matches.
   const pathways = [
+    ["Neurology", ["headache", "headaches", "migraine", "migraines", "dizziness", "lightheadedness", "vertigo", "seizure", "epilepsy", "stroke", "transient ischaemic attack", "tia", "numbness", "tingling", "tremor", "shaking", "memory loss", "confusion", "facial palsy", "trigeminal neuralgia", "multiple sclerosis", "parkinson", "neuropathy", "sciatica", "nerve pain"]],
+    ["Cardiology", ["chest pain", "chest tightness", "palpitations", "heart racing", "irregular heartbeat", "high blood pressure", "hypertension", "angina", "heart failure", "heart disease", "atrial fibrillation", "low blood pressure", "hypotension", "high cholesterol"]],
+    ["Pulmonology", ["breathlessness", "shortness of breath", "breathing difficulty", "wheezing", "persistent cough", "chronic cough", "asthma", "copd", "bronchitis", "pneumonia", "lung infection", "sleep apnoea", "sleep apnea", "tuberculosis", "tb"]],
+    ["Gastroenterology", ["stomach ache", "stomachache", "abdominal pain", "tummy pain", "indigestion", "heartburn", "acid reflux", "gord", "gerd", "bloating", "constipation", "diarrhoea", "diarrhea", "vomiting", "nausea", "irritable bowel", "ibs", "crohn", "ulcerative colitis", "coeliac", "celiac", "gastroenteritis"]],
+    ["Orthopedics", ["back problems", "neck problems", "neck pain", "back pain", "knee problems", "knee pain", "ankle problems", "ankle pain", "shoulder problems", "shoulder pain", "hip problems", "hip pain", "elbow problems", "wrist pain", "foot pain", "heel pain", "fracture", "sprain", "strain", "arthritis", "osteoarthritis", "osteoporosis", "carpal tunnel", "tennis elbow", "frozen shoulder", "sciatica"]],
+    ["ENT", ["earache", "ear pain", "hearing loss", "tinnitus", "ringing in ears", "sinusitis", "blocked nose", "nasal blockage", "nosebleed", "sore throat", "tonsillitis", "laryngitis", "hoarse voice", "voice problem", "swallowing difficulty", "vertigo", "labyrinthitis", "meniere"]],
+    ["Dermatology", ["itchy skin", "itching", "skin rash", "rashes", "eczema", "psoriasis", "acne", "pimples", "hives", "urticaria", "fungal infection", "ringworm", "scabies", "warts", "hair loss", "hair fall", "alopecia", "skin lesion", "skin infection", "cellulitis"]],
+    ["Nephrology", ["chronic kidney disease", "kidney disease", "kidney failure", "renal disease", "dialysis", "kidney infection", "creatinine", "protein in urine"]],
+    ["Urology", ["kidney stones", "kidney stone", "urinary tract infection", "uti", "cystitis", "urinary incontinence", "urine leakage", "blood in urine", "painful urination", "burning urination", "prostate enlargement", "erectile dysfunction", "testicular lump"]],
+    ["Endocrinology", ["diabetes", "type 1 diabetes", "type 2 diabetes", "high blood sugar", "low blood sugar", "hypoglycaemia", "hyperglycaemia", "thyroid", "underactive thyroid", "overactive thyroid", "goitre", "obesity", "excessive thirst", "hormonal imbalance"]],
+    ["Gynecology", ["endometriosis", "fibroids", "uterine fibroid", "ovarian cyst", "pelvic pain", "pelvic inflammatory disease", "irregular periods", "heavy periods", "menopause", "vaginal discharge", "breast pain", "infertility"]],
+    ["Pediatrics", ["fever in children", "child fever", "baby fever", "child cough", "child breathing", "children's health", "child health", "newborn", "infant", "vaccination"]],
+    ["Psychiatry", ["anxiety", "depression", "panic disorder", "panic attack", "insomnia", "sleep problem", "bipolar", "ocd", "obsessive compulsive", "ptsd", "psychosis", "eating disorder"]],
+    ["Hematology", ["anaemia", "anemia", "iron deficiency", "low platelets", "sickle cell", "blood disorder", "blood clotting"]],
+    ["Rheumatology", ["lupus", "rheumatoid arthritis", "joint inflammation", "autoimmune disease", "vasculitis", "fibromyalgia", "gout", "polymyalgia rheumatica"]],
     ["General Surgery", ["gall bladder", "gallbladder", "gall stones", "gallstones", "cholecystectomy", "पित्त की थैली", "पित्त की पथरी", "गॉलब्लैडर", "గాల్ బ్లాడర్", "పిత్తాశయం", "పిత్తాశయంలో రాళ్లు", "appendix", "appendicitis", "hernia", "piles", "hemorrhoids", "fistula", "fissure", "lipoma removal", "cyst removal", "abscess surgery", "intestinal obstruction"]],
     ["Surgical Gastroenterology", ["liver surgery", "pancreas surgery", "pancreatic surgery", "stomach cancer surgery", "intestinal surgery", "colon surgery", "rectal cancer surgery", "gi cancer surgery"]],
     ["Medical Gastroenterology", ["pancreatic", "pancreas", "pancreatic doctor", "pancreatic disease", "acid reflux", "heartburn", "gerd", "ulcer", "gastritis", "indigestion", "ibd", "crohn", "ulcerative colitis", "jaundice", "पीलिया", "फैटी लिवर", "కామెర్లు", "కాలేయ సమస్య", "fatty liver", "liver", "liver health", "liver problem", "hepatitis", "liver disease", "pancreatitis"]],
@@ -224,8 +239,11 @@ export async function POST(request) {
       ? { latitude: body.latitude, longitude: body.longitude }
       : locationName ? await geocodeAskLocation(db, `${locationName}, India`) : null
 
-    if (!city && !originPoint && !hasCoordinates) {
-      return Response.json({ success: true, searched: true, needsLocation: true, locationUnresolved: true, city: requestedLocation, specialty, doctors: [], hospitals: [] })
+    // A strict 100 km promise requires a verified origin coordinate. If the city
+    // cannot be geocoded, ask for a nearby major city instead of treating all
+    // same-city records as distance zero.
+    if (!originPoint) {
+      return Response.json({ success: true, searched: true, needsLocation: true, locationUnresolved: true, city: requestedLocation || city, specialty, doctors: [], hospitals: [] })
     }
 
     const cityKey = normalizeAskLocation(city)
