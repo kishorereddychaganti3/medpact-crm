@@ -238,11 +238,25 @@ export default function AskChatPage() {
         setHandoffDone("")
       }
       const skipProviderSearch = preserveProviderResults || (onlineChoicePending && !selectsNearbyDoctor)
+      const assistantPromisedProviderSearch = lastAssistantMessage?.role === "assistant" &&
+        /(?:i(?:'|’)ll search|i will search|searching for|let me search|i can help you find|please hold on while i search)/i.test(lastAssistantMessage.text || "")
+      const confirmsPendingProviderSearch = assistantPromisedProviderSearch &&
+        /^(?:yes|yeah|yep|sure|okay|ok|please|go ahead|search|yeah search|yes search|find them|proceed)(?:\s+please)?[.! ]*$/i.test(clean)
       const providerSearchContext = [
         ...previousMessages.filter(item => item.role === "user").map(item => item.text),
-        ...(lastAssistantMessage?.role === "assistant" && /which city|what city|which area|what area|would you like me to search/i.test(lastAssistantMessage.text || "") ? [lastAssistantMessage.text] : [])
+        ...(lastAssistantMessage?.role === "assistant" && /which city|what city|which area|what area|would you like me to search|i(?:'|’)ll search|i will search|searching for|let me search|please hold on while i search/i.test(lastAssistantMessage.text || "") ? [lastAssistantMessage.text] : [])
       ].join("\n")
       const providerSearch = skipProviderSearch ? false : await searchProviders(providerSearchContext, locationForSearch, clean)
+      // If the assistant has already promised a directory search, never fall
+      // through to free-form AI chat. That fallback can fabricate provider names.
+      if (confirmsPendingProviderSearch && !providerSearch) {
+        const safeReply = "I’m checking Medpact’s registered provider directory. I can only show doctors and hospitals verified in that directory. If no suitable match is available, I’ll help you coordinate with Medpact Support."
+        const nextMessages = [...nextUserMessages, { role: "assistant", text: safeReply }]
+        setMessages(nextMessages)
+        window.sessionStorage.setItem("medpact_ask_messages", JSON.stringify(nextMessages))
+        setShowHandoff(true)
+        return
+      }
       if (providerSearch === "needs-location" || providerSearch === "unresolved-location") {
         const locationReply = providerSearch === "unresolved-location"
           ? "I couldn't match that place to a city in Medpact's directory. Please tell me the nearest major city and I'll search for relevant providers."
