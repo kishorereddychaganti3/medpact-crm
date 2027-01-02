@@ -23,7 +23,7 @@ function inferSpecialty(text, specialties) {
     ["Cardiothoracic Surgery", ["bypass surgery", "heart valve surgery", "open heart surgery", "lung surgery"]],
     ["Neurology", ["headache", "headaches", "सिरदर्द", "माइग्रेन", "తలనొప్పి", "మైగ్రేన్", "migraine", "seizure", "epilepsy", "stroke", "parkinson", "tremor", "numbness", "neuropathy", "memory loss", "vertigo"]],
     ["Neurosurgery", ["brain tumor surgery", "brain surgery", "spine surgery", "slipped disc surgery", "spinal surgery"]],
-    ["Orthopedics", ["bones", "bone health", "bone problem", "bone concern", "bone pain", "joint pain", "घुटने में दर्द", "जोड़ों का दर्द", "మోకాలి నొప్పి", "కీళ్ల నొప్పులు", "knee pain", "hip pain", "back pain", "neck pain", "fracture", "broken bone", "arthritis", "sports injury", "ligament tear", "shoulder pain"]],
+    ["Orthopedics", ["orthopedic", "orthopedics", "orthopaedic", "orthopaedics", "bones", "bone health", "bone problem", "bone concern", "bone pain", "joint pain", "घुटने में दर्द", "जोड़ों का दर्द", "మోకాలి నొప్పి", "కీళ్ల నొప్పులు", "knee pain", "hip pain", "back pain", "neck pain", "fracture", "broken bone", "arthritis", "sports injury", "ligament tear", "shoulder pain"]],
     ["Gynecology", ["period problem", "irregular periods", "अनियमित पीरियड", "मासिक धर्म", "నెలసరి సమస్య", "పీరియడ్స్ సమస్య", "menstrual", "pcos", "ovarian cyst", "uterine fibroid", "vaginal infection", "endometriosis", "women health", "pregnancy check"]],
     ["Obstetrics", ["pregnancy", "गर्भावस्था", "गर्भवती", "గర్భిణి", "గర్భం", "pregnant", "antenatal", "prenatal", "delivery", "labor pain", "childbirth"]],
     ["Pediatrics", ["child fever", "बच्चे को बुखार", "बच्चों का डॉक्टर", "పిల్లలకు జ్వరం", "పిల్లల డాక్టర్", "baby fever", "child doctor", "children", "infant", "newborn", "baby health", "vaccination"]],
@@ -221,6 +221,7 @@ export async function POST(request) {
       ...hospitalCandidates.map(row => ({ kind: "hospital", row, city: row.city }))
     ]
     const results = { doctors: [], hospitals: [] }
+    const searchRadiusKm = specialty ? 300 : 100
     const geocodeCache = new Map()
     for (const item of all) {
       const row = item.row
@@ -243,7 +244,7 @@ export async function POST(request) {
       if (originPoint) {
         if (!point) continue
         distance = haversineAskKm(originPoint, point)
-        if (distance > 100) continue
+        if (distance > searchRadiusKm) continue
       }
       const common = { id: row.id, city: item.city || "", state: row.state || "", distanceKm: Math.round(distance * 10) / 10 }
       if (item.kind === "doctor") {
@@ -257,7 +258,7 @@ export async function POST(request) {
       : b.medpactScore-a.medpactScore || a.distanceKm-b.distanceKm)
     results.hospitals.sort((a,b) => b.medpactScore-a.medpactScore || a.distanceKm-b.distanceKm)
     return Response.json({
-      success: true, searched: true, city, specialty, radiusKm: 100,
+      success: true, searched: true, city, specialty, radiusKm: searchRadiusKm,
       distanceMethod: "Straight-line distance calculated from mapped coordinates.",
       doctors: results.doctors.slice(0, 3),
       hospitals: results.hospitals.slice(0, 3),
