@@ -52,7 +52,7 @@ export default function RecruitmentMarketingPage() {
         <h1 style={{ fontSize: 30, margin: "7px 0" }}>Recruitment Marketing</h1>
         <p style={{ color: "#64748b", margin: 0 }}>Requirement-to-publication automation for Medpact social channels.</p>
       </div>
-      <div style={{ background: "#ecfdf5", border: "1px solid #a7f3d0", color: "#047857", borderRadius: 999, padding: "8px 13px", fontSize: 12, fontWeight: 700 }}>Private workspace · nagireddy</div>
+      <div style={{ background: "#ecfdf5", border: "1px solid #a7f3d0", color: "#047857", borderRadius: 999, padding: "8px 13px", fontSize: 12, fontWeight: 700 }}>Private workspace · authorized users</div>
     </div>
 
     {error && <div style={{ background: "#fef2f2", border: "1px solid #fecaca", color: "#b91c1c", borderRadius: 9, padding: 13, marginBottom: 16 }}>{error}</div>}
