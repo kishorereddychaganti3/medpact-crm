@@ -42,7 +42,7 @@ returns table (
 )
 language plpgsql
 security definer
-set search_path = public, auth
+set search_path = ''
 as $$
 declare
   v_session public.ask_chat_sessions%rowtype;
@@ -83,12 +83,33 @@ begin
   -- the existing turn and never increments the guest counter a second time.
   select * into v_turn
   from public.ask_chat_turns
-  where session_id = p_session_id and client_turn_id = p_client_turn_id;
+  where session_id = p_session_id and client_turn_id = p_client_turn_id
+  for update;
 
   if found then
     if v_turn.user_message <> trim(p_user_message) then
       raise exception 'Ask turn id was reused with different message content';
     end if;
+
+    if v_turn.status = 'completed' then
+      return query select true, false, false, true, v_turn.id,
+        v_turn.message_count, v_turn.status, v_turn.response_payload, v_turn.state_payload;
+      return;
+    end if;
+
+    -- A failed turn can be retried immediately. A processing turn can be
+    -- reclaimed only after the two-minute worker lease expires. The session
+    -- row is already locked, so two requests cannot claim the same lease.
+    if v_turn.status = 'failed' or v_turn.updated_at < now() - interval '2 minutes' then
+      update public.ask_chat_turns
+        set status = 'processing', updated_at = now()
+        where id = v_turn.id
+        returning * into v_turn;
+      return query select true, false, false, false, v_turn.id,
+        v_turn.message_count, v_turn.status, v_turn.response_payload, v_turn.state_payload;
+      return;
+    end if;
+
     return query select true, false, false, true, v_turn.id,
       v_turn.message_count, v_turn.status, v_turn.response_payload, v_turn.state_payload;
     return;
@@ -128,6 +149,7 @@ set search_path = public, auth
 as $$
 declare
   v_turn public.ask_chat_turns%rowtype;
+  v_session_id uuid;
   v_next_sequence integer;
   v_version integer;
   v_flow text;
@@ -142,6 +164,21 @@ begin
     raise exception 'Invalid Ask assistant message kind';
   end if;
 
+  if p_state is null or jsonb_typeof(p_state) <> 'object' then
+    raise exception 'Invalid Ask conversation state payload';
+  end if;
+
+  -- All turn operations lock the session row before the turn row. Keeping one
+  -- lock order prevents deadlocks between a retry claim and turn completion.
+  select session_id into v_session_id
+  from public.ask_chat_turns
+  where id = p_turn_id;
+  if not found then raise exception 'Ask turn not found'; end if;
+
+  perform 1 from public.ask_chat_sessions
+    where session_id = v_session_id
+    for update;
+
   select * into v_turn
   from public.ask_chat_turns
   where id = p_turn_id
@@ -152,10 +189,6 @@ begin
     return query select true, coalesce((v_turn.state_payload->>'state_version')::integer, 0);
     return;
   end if;
-
-  perform 1 from public.ask_chat_sessions
-    where session_id = v_turn.session_id
-    for update;
 
   select coalesce(max(sequence_no), 0) + 1 into v_next_sequence
     from public.ask_chat_messages where session_id = v_turn.session_id;
@@ -184,9 +217,9 @@ begin
   )
   values (
     v_turn.session_id, v_turn.user_id,
-    nullif(p_state->>'current_concern',''), nullif(p_state->>'clinical_specialty',''),
-    nullif(p_state->>'preferred_city',''), v_intent, v_flow, v_path,
-    nullif(p_state->>'last_search_city',''), nullif(p_state->>'last_search_specialty',''),
+    coalesce(nullif(p_state->>'current_concern',''), ''), coalesce(nullif(p_state->>'clinical_specialty',''), ''),
+    coalesce(nullif(p_state->>'preferred_city',''), ''), v_intent, v_flow, v_path,
+    coalesce(nullif(p_state->>'last_search_city',''), ''), coalesce(nullif(p_state->>'last_search_specialty',''), ''),
     case when nullif(p_state->>'last_search_at','') is null then null else (p_state->>'last_search_at')::timestamptz end,
     1, coalesce(p_state->'metadata','{}'::jsonb)
   )
@@ -216,6 +249,38 @@ begin
   return query select true, v_version;
 end;
 $$;
+
+
+-- Mark an AI/processing failure so the same client turn can be retried without
+-- consuming another guest message. This RPC is server-only.
+create or replace function public.fail_ask_chat_turn(p_turn_id uuid)
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $
+declare
+  v_session_id uuid;
+begin
+  select session_id into v_session_id
+  from public.ask_chat_turns
+  where id = p_turn_id;
+  if not found then return false; end if;
+
+  perform 1 from public.ask_chat_sessions
+    where session_id = v_session_id
+    for update;
+
+  update public.ask_chat_turns
+    set status = 'failed', updated_at = now()
+    where id = p_turn_id and status = 'processing';
+
+  return found;
+end;
+$;
+
+revoke all on function public.fail_ask_chat_turn(uuid) from public, anon, authenticated;
+grant execute on function public.fail_ask_chat_turn(uuid) to service_role;
 
 revoke all on function public.begin_ask_chat_turn(uuid, uuid, uuid, text) from public, anon, authenticated;
 revoke all on function public.complete_ask_chat_turn(uuid, text, text, jsonb, jsonb) from public, anon, authenticated;
