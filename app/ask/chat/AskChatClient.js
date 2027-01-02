@@ -204,12 +204,19 @@ export default function AskChatPage() {
         detectedLocation && /\b(?:current location|my location|near me|nearby|nearest(?: to me)?|closest(?: to me)?)\b/i.test(clean)
       )
       const locationForSearch = explicitlyUsesCurrentLocation ? detectedLocation : undefined
-      const appointmentOfferPending = previousMessages[previousMessages.length - 1]?.appointmentOffer === true
+      const lastAssistantMessage = previousMessages[previousMessages.length - 1]
+      const appointmentOfferPending = lastAssistantMessage?.appointmentOffer === true
+      const onlineChoicePending = lastAssistantMessage?.role === "assistant" &&
+        /online consultation now/i.test(lastAssistantMessage.text || "") &&
+        /nearby doctor/i.test(lastAssistantMessage.text || "")
+      const selectsOnlineConsultation = onlineChoicePending && /\b(?:yes|online|consult(?:ation)?|book|appointment)\b/i.test(clean)
+      const selectsNearbyDoctor = onlineChoicePending && /\b(?:nearby|local|find|search|doctor|hospital)\b/i.test(clean) && !selectsOnlineConsultation
       const appointmentSelection = appointmentFlowActive && /\b(?:standard|priority|option\s*[12]|[12])\b/i.test(clean)
       const appointmentDeclined = (appointmentOfferPending || appointmentFlowActive) && /\b(?:no|not interested|do not|don't)\b/i.test(clean)
       const preserveProviderResults = appointmentOfferPending || appointmentFlowActive
-      if (appointmentOfferPending && !appointmentDeclined) setAppointmentFlowActive(true)
-      const providerSearch = preserveProviderResults ? false : await searchProviders(conversationText, locationForSearch)
+      if ((appointmentOfferPending && !appointmentDeclined) || selectsOnlineConsultation) setAppointmentFlowActive(true)
+      const skipProviderSearch = preserveProviderResults || (onlineChoicePending && !selectsNearbyDoctor)
+      const providerSearch = skipProviderSearch ? false : await searchProviders(conversationText, locationForSearch)
       if (providerSearch) {
         setShowHandoff(false)
         return
