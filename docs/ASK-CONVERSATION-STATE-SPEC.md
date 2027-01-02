@@ -222,3 +222,11 @@ The development branch `phase5/ask-turn-reliability` hardens the not-yet-applied
 
 **Important rollout gate:** this migration is still un-applied. Do not enable the new route or set any feature flag until the migration has been reviewed and applied through the approved database change process. Automated tests and a full application build have not yet been executed here.
 
+
+## 15. Phase 6 — callback and WhatsApp assistance (no live chat)
+
+Medpact Ask does not provide real-time human chat or an agent waiting in the conversation. When a patient requests a person, representative, customer care, or personal assistance, the UI opens the consent-based assistance request form. It collects a phone number, preferred city, optional name, and preferred follow-up channel (WhatsApp or phone call). A patient must explicitly consent before submission. The server stores the request in `ask_human_handoffs` and sends a Resend notification to `info@medpact.in`. The Medpact team then follows up asynchronously using the selected channel. The patient-facing confirmation must not imply that a live agent is joining or that a real-time chat has started.
+
+The Resend call uses a request-specific idempotency key based on the persisted handoff ID, so a retry of the same notification does not intentionally create a duplicate email. Notification delivery status and error information remain recorded on the handoff row. The email sender and recipient remain configurable through the existing server environment variables, defaulting to the approved Medpact address.
+
+Phase 6 changes are on `phase6/ask-callback-workflow`. No production database migration or Vercel deployment is included.
