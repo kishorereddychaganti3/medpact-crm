@@ -184,7 +184,8 @@ export default function AskChatPage() {
       }
       return false
     } catch (error) {
-      setSendError(error.message || "Unable to search nearby providers.")
+      setSendError("We couldn't complete your provider search just now. Please try again. Your request has not been lost.")
+      return "search-error"
     } finally {
       setProviderLoading(false)
     }
@@ -236,6 +237,13 @@ export default function AskChatPage() {
           ? "I couldn't match that place to a city in Medpact's directory. Please tell me the nearest major city and I'll search for relevant providers."
           : "Which city or area would you like me to search in?"
         const nextMessages = [...nextUserMessages, { role: "assistant", text: locationReply }]
+        setMessages(nextMessages)
+        window.sessionStorage.setItem("medpact_ask_messages", JSON.stringify(nextMessages))
+        setShowHandoff(false)
+        return
+      }
+      if (providerSearch === "search-error") {
+        const nextMessages = [...nextUserMessages, { role: "assistant", text: "I’m sorry — the nearby provider search did not complete. Please try again in a moment, or tell me your city once more so I can retry. I won’t leave you without an update." }]
         setMessages(nextMessages)
         window.sessionStorage.setItem("medpact_ask_messages", JSON.stringify(nextMessages))
         setShowHandoff(false)
