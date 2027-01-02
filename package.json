@@ -11,7 +11,8 @@
     "test:ask-state": "node --experimental-default-type=module --test tests/ask-conversation-state.test.mjs",
     "test:ask-repository": "node --conditions=react-server --experimental-default-type=module --test tests/ask-conversation-repository.test.mjs",
     "test:ask-migration": "node --experimental-default-type=module --test tests/ask-turn-migration.test.mjs",
-    "test:ask": "npm run test:ask-specialties && npm run test:ask-state && npm run test:ask-repository && npm run test:ask-migration"
+    "test:ask-callback": "node --experimental-default-type=module --test tests/ask-callback-workflow.test.mjs",
+    "test:ask": "npm run test:ask-specialties && npm run test:ask-state && npm run test:ask-repository && npm run test:ask-migration && npm run test:ask-callback"
   },
   "dependencies": {
     "@prisma/client": "^7.4.2",
