@@ -169,7 +169,11 @@ export default function AskChatPage() {
       const data = await response.json()
       if (!response.ok) throw new Error(data.error || "Provider search is temporarily unavailable.")
       if (data.searched) {
-        if (data.needsLocation || data.locationUnresolved) {
+        if (data.locationUnresolved) {
+          setNeedsLocation(true)
+          return "unresolved-location"
+        }
+        if (data.needsLocation) {
           setNeedsLocation(true)
           return "needs-location"
         }
@@ -217,11 +221,11 @@ export default function AskChatPage() {
       if ((appointmentOfferPending && !appointmentDeclined) || selectsOnlineConsultation) setAppointmentFlowActive(true)
       const skipProviderSearch = preserveProviderResults || (onlineChoicePending && !selectsNearbyDoctor)
       const providerSearch = skipProviderSearch ? false : await searchProviders(conversationText, locationForSearch, clean)
-      if (providerSearch === "needs-location") {
-        const nextMessages = [...nextUserMessages, {
-          role: "assistant",
-          text: "I couldn't match that place to a city in Medpact's directory. Please tell me the nearest major city and I'll search for relevant providers."
-        }]
+      if (providerSearch === "needs-location" || providerSearch === "unresolved-location") {
+        const locationReply = providerSearch === "unresolved-location"
+          ? "I couldn't match that place to a city in Medpact's directory. Please tell me the nearest major city and I'll search for relevant providers."
+          : "Which city or area would you like me to search in?"
+        const nextMessages = [...nextUserMessages, { role: "assistant", text: locationReply }]
         setMessages(nextMessages)
         window.sessionStorage.setItem("medpact_ask_messages", JSON.stringify(nextMessages))
         setShowHandoff(false)
