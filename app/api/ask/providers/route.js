@@ -214,7 +214,7 @@ export async function POST(request) {
     const doctorCandidates = wantsProviders ? doctorsWithLocation : []
     const hospitalCandidates = wantsProviders ? hospitalsWithLocation : []
     const relevantDoctorCandidates = specialty
-      ? doctorCandidates.filter(row => isRelevantSpecialty(row.specialty || row.specialties?.name, specialty))
+      ? doctorCandidates.filter(row => [row.specialty, row.specialties?.name].some(value => isRelevantSpecialty(value, specialty)))
       : doctorCandidates
     const all = [
       ...relevantDoctorCandidates.map(row => ({ kind: "doctor", row, city: row.city || row.current_location })),
@@ -248,7 +248,7 @@ export async function POST(request) {
       }
       const common = { id: row.id, city: item.city || "", state: row.state || "", distanceKm: Math.round(distance * 10) / 10 }
       if (item.kind === "doctor") {
-        results.doctors.push({ ...common, name: row.name, specialty: row.specialty || row.specialties?.name || specialty || "Medical specialist", experienceYears: row.experience_years, medpactScore: Number(row.medpact_score) || 94 })
+        results.doctors.push({ ...common, name: row.name, specialty: row.specialties?.name || row.specialty || specialty || "Medical specialist", experienceYears: row.experience_years, medpactScore: Number(row.medpact_score) || 94 })
       } else {
         results.hospitals.push({ ...common, name: row.hospital_name, hospitalType: row.hospital_type || "Hospital", medpactScore: Number(row.medpact_score) || 94 })
       }
