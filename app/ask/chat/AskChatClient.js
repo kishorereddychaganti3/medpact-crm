@@ -206,6 +206,22 @@ export default function AskChatPage() {
     const clean = value.trim()
     if (!clean || isLoading || !sessionId) return
     const previousMessages = messages
+    // Enforce Google sign-in after two patient messages across every path,
+    // including provider searches and human-assistance shortcuts that do not
+    // call /api/ask/chat and therefore cannot reach the database message counter.
+    const priorUserMessageCount = previousMessages.filter(item => item.role === "user").length
+    if (priorUserMessageCount >= 2) {
+      const authSession = session || (await getSupabaseBrowserClient().auth.getSession()).data.session
+      if (!authSession?.access_token) {
+        window.sessionStorage.setItem("medpact_ask_pending_message", clean)
+        window.sessionStorage.setItem("medpact_ask_messages", JSON.stringify(previousMessages))
+        setMessages(previousMessages)
+        setLoginError("")
+        setShowLogin(true)
+        return
+      }
+      if (!session) setSession(authSession)
+    }
     const nextUserMessages = [...previousMessages, { role: "user", text: clean }]
     setSendError("")
     setQuestion("")
