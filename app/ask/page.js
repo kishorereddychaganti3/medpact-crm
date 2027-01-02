@@ -43,12 +43,14 @@ export default function AskHomePage() {
           <div className="aura-glow" />
           <img
             className="medical-hologram"
-            src="/medpact-medical-hologram.svg"
+            src="/medpact-medical-anatomy.png"
             alt="Glowing translucent human medical hologram with illuminated anatomical organs"
             fetchPriority="high"
           />
-          <div className="holo-label label-heart"><span /> HUMAN-CENTERED CARE</div>
-          <div className="holo-label label-health"><span /> HEALTHCARE DISCOVERY</div>
+          <Link href="/find-doctors" className="holo-link holo-doctors"><span aria-hidden="true">♙</span>Find<br />Doctors</Link>
+          <Link href="/find-hospitals" className="holo-link holo-hospitals"><span aria-hidden="true">✚</span>Find<br />Hospitals</Link>
+          <Link href="/medical-specialties" className="holo-link holo-specialties"><span aria-hidden="true">⌕</span>Explore<br />Specialties</Link>
+          <Link href="/chat" className="holo-link holo-guidance"><span aria-hidden="true">✧</span>Get<br />Guidance</Link>
         </div>
 
         <div className="bottom-line"><span>MEDPACT ASK</span><span>START WITH A QUESTION. MOVE FORWARD WITH CLARITY.</span><span>01 — DISCOVER</span></div>
@@ -107,9 +109,10 @@ export default function AskHomePage() {
 
         .human-aura{height:min(650px,74vh);min-height:470px;position:relative;display:grid;place-items:center;perspective:1100px;isolation:isolate}
         .medical-hologram{position:relative;z-index:2;width:min(100%,610px);height:100%;object-fit:contain;filter:drop-shadow(0 0 26px rgba(74,226,205,.25));animation:hologramFloat 7s ease-in-out infinite}
-        .holo-label{position:absolute;z-index:4;padding:11px 14px;border:1px solid rgba(133,235,218,.28);border-radius:7px;background:rgba(5,35,44,.78);backdrop-filter:blur(12px);color:#b7e8dc;font-size:8px;letter-spacing:1.3px;box-shadow:0 10px 32px rgba(0,0,0,.18)}
-        .holo-label span{display:inline-block;width:6px;height:6px;margin-right:8px;border-radius:50%;background:#8be1ce;box-shadow:0 0 12px #8be1ce}
-        .label-heart{top:22%;left:0}.label-health{right:0;bottom:24%}
+        .holo-link{position:absolute;z-index:4;width:96px;min-height:86px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:10px 8px;border:1px solid rgba(92,235,231,.55);border-radius:15px;background:rgba(3,35,48,.82);backdrop-filter:blur(12px);color:#e2fbff;text-align:center;text-decoration:none;font-size:12px;line-height:1.3;box-shadow:0 0 20px rgba(36,213,218,.12);transition:transform .2s,background .2s,box-shadow .2s}
+        .holo-link:hover{transform:translateY(-3px);background:rgba(8,67,78,.94);box-shadow:0 0 28px rgba(36,213,218,.28)}
+        .holo-link span{font-size:27px;line-height:1;color:#9af8ff;text-shadow:0 0 14px rgba(86,236,241,.65)}
+        .holo-doctors{top:17%;left:4%}.holo-hospitals{top:20%;right:3%}.holo-specialties{bottom:30%;left:0}.holo-guidance{bottom:27%;right:0}
         @keyframes hologramFloat{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-10px) scale(1.012)}}
 
         .aura-glow{position:absolute;width:82%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,rgba(68,208,176,.24),rgba(26,111,123,.12) 42%,transparent 72%);filter:blur(15px);animation:glowPulse 5s ease-in-out infinite}
@@ -140,8 +143,8 @@ export default function AskHomePage() {
         .bottom-line span:nth-child(2),.bottom-line span:nth-child(3){display:flex}
         @keyframes float{0%,100%{transform:translateY(0) rotate(-24deg) rotateY(-18deg)}50%{transform:translateY(-16px) rotate(-19deg) rotateY(-8deg)}}
         @keyframes orbit{to{transform:rotate(335deg)}}
-        @media(max-width:850px){.home-links{gap:18px}.home-links a{font-size:12px}.hero{grid-template-columns:1fr;padding:65px 8% 85px}.hero-content{margin:0;width:100%;text-align:left}.eyebrow{justify-content:flex-start}.hero-content p{margin-left:0;margin-right:0}.human-aura{height:430px;min-height:390px;width:min(100%,560px);margin:15px auto 0}}
-        @media(max-width:520px){.home-nav{height:70px;padding:0 6%}.home-links{gap:10px}.home-links a{font-size:9px}.bottom-line{height:48px}.bottom-line span{font-size:8px}.bottom-line span:nth-child(3){display:none}.nav-note{display:none}.hero{min-height:calc(100vh - 70px);padding:52px 6% 80px}.hero-content h1{font-size:clamp(43px,11vw,57px);letter-spacing:-2.8px}.hero-content p{font-size:13px}.human-aura{height:350px;min-height:320px;margin-top:8px}.bottom-line{left:6%;right:6%;font-size:7px}}
+        @media(max-width:850px){.holo-link{width:78px;min-height:72px;font-size:10px}.holo-link span{font-size:22px}.home-links{gap:18px}.home-links a{font-size:12px}.hero{grid-template-columns:1fr;padding:65px 8% 85px}.hero-content{margin:0;width:100%;text-align:left}.eyebrow{justify-content:flex-start}.hero-content p{margin-left:0;margin-right:0}.human-aura{height:430px;min-height:390px;width:min(100%,560px);margin:15px auto 0}}
+        @media(max-width:520px){.holo-link{width:68px;min-height:62px;font-size:9px;padding:6px}.holo-link span{font-size:18px}.home-nav{height:70px;padding:0 6%}.home-links{gap:10px}.home-links a{font-size:9px}.bottom-line{height:48px}.bottom-line span{font-size:8px}.bottom-line span:nth-child(3){display:none}.nav-note{display:none}.hero{min-height:calc(100vh - 70px);padding:52px 6% 80px}.hero-content h1{font-size:clamp(43px,11vw,57px);letter-spacing:-2.8px}.hero-content p{font-size:13px}.human-aura{height:350px;min-height:320px;margin-top:8px}.bottom-line{left:6%;right:6%;font-size:7px}}
         @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}
       `}</style>
     </main>
