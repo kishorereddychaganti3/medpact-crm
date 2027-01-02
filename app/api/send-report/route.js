@@ -27,7 +27,7 @@ try{
 /* 🔥 INIT RESEND INSIDE FUNCTION (FIX) */
 const resend = new Resend(process.env.RESEND_API_KEY)
 
-console.log("API KEY:", process.env.RESEND_API_KEY)
+
 
 /* FETCH */
 
