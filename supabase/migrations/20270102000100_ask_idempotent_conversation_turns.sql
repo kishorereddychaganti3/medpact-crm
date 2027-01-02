@@ -145,7 +145,7 @@ create or replace function public.complete_ask_chat_turn(
 returns table (completed boolean, state_version integer)
 language plpgsql
 security definer
-set search_path = public, auth
+set search_path = ''
 as $$
 declare
   v_turn public.ask_chat_turns%rowtype;
