@@ -57,7 +57,7 @@ export async function POST(request) {
       try {
         const email = await fetch("https://api.resend.com/emails", {
           method: "POST",
-          headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+          headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json", "Idempotency-Key": `medpact-ask-handoff-${data.id}` },
           body: JSON.stringify({
             from: process.env.MEDPACT_ASK_FROM_EMAIL || "Medpact Ask <info@medpact.in>",
             to: [process.env.MEDPACT_ASK_HANDOFF_EMAIL || "info@medpact.in"],
