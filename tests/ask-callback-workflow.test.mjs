@@ -27,6 +27,6 @@ test("callback notification is sent to the Medpact inbox with an idempotency key
 })
 
 test("chat instructions do not offer a live human agent", () => {
-  assert.match(chat, /request a WhatsApp follow-up or phone call from Medpact/)
+  assert.match(chat, /request a WhatsApp follow-up or phone call from Medpact/)\n  assert.doesNotMatch(chat, /connect with a Medpact human support agent/i)
   assert.doesNotMatch(chat, /connect with a Medpact human support agent/i)
 })
