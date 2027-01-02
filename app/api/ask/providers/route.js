@@ -151,7 +151,15 @@ export async function POST(request) {
     const hasCoordinates = Number.isFinite(body.latitude) && Number.isFinite(body.longitude)
     const originPoint = hasCoordinates ? { latitude: body.latitude, longitude: body.longitude } : null
 
-    const matchedCity = (cities || []).find(row => normalizeAskLocation(row.name) === normalizeAskLocation(city))
+    const cityKey = normalizeAskLocation(city)
+    const nearbyCityKeys = new Set(
+      ["vizag", "visakhapatnam"].includes(cityKey)
+        ? ["vizag", "visakhapatnam"]
+        : cityKey ? [cityKey] : []
+    )
+    const matchedCities = (cities || []).filter(row => nearbyCityKeys.has(normalizeAskLocation(row.name)))
+    const matchedCityIds = new Set(matchedCities.map(row => Number(row.id)))
+    const matchedCity = matchedCities[0] || null
     const doctorQuery = db.from("doctors")
       .select("id,name,specialty,specialty_id,city,city_id,state,state_id,current_location,experience_years,availability_status,ask_public_directory_latitude,ask_public_directory_longitude,medpact_score,specialties(name)")
       .eq("ask_public_directory_enabled", true)
@@ -161,9 +169,10 @@ export async function POST(request) {
       .eq("ask_public_directory_enabled", true)
       .eq("status", "active")
       .limit(500)
-    if (matchedCity?.id) {
-      doctorQuery.eq("city_id", matchedCity.id)
-      hospitalQuery.eq("city_id", matchedCity.id)
+    if (matchedCityIds.size) {
+      const cityIds = [...matchedCityIds]
+      doctorQuery.in("city_id", cityIds)
+      hospitalQuery.in("city_id", cityIds)
     }
     const [doctorResult, hospitalResult] = await Promise.all([doctorQuery, hospitalQuery])
     if (doctorResult.error) throw doctorResult.error
@@ -203,7 +212,7 @@ export async function POST(request) {
       const row = item.row
       let point = null
       let distance = 0
-      if (!originPoint && matchedCity?.id && Number(row.city_id) === Number(matchedCity.id)) {
+      if (!originPoint && matchedCityIds.has(Number(row.city_id))) {
         distance = 0
       } else if (!originPoint) {
         continue
@@ -229,39 +238,9 @@ export async function POST(request) {
         results.hospitals.push({ ...common, name: row.hospital_name, hospitalType: row.hospital_type || "Hospital", medpactScore: Number(row.medpact_score) || 94 })
       }
     }
-    const normalizedSpecialty = normalizeAskLocation(specialty || "")
-    if (normalizedSpecialty) {
-      // Never present unrelated doctors as specialists. General physicians are
-      // not substituted for a requested specialist in directory results.
-      results.doctors = results.doctors.filter(item =>
-        normalizeAskLocation(item.specialty || "") === normalizedSpecialty
-      )
-      // Hospital records do not have a structured specialty field. Only show
-      // hospitals whose public notes/name explicitly mention the requested care.
-      const hospitalTerms = {
-        orthopedics: ["orthopedic", "orthopaedic", "orthopedics", "orthopaedics", "trauma", "joint replacement", "fracture"],
-        cardiology: ["cardiology", "cardiac", "heart"],
-        ophthalmology: ["ophthalmology", "eye", "ophthalmic"],
-        neurology: ["neurology", "neurolog", "neuro"],
-        neurosurgery: ["neurosurgery", "neurosurgical", "brain", "spine"],
-        gastroenterology: ["gastroenterology", "gastro", "digestive"],
-        "medical gastroenterology": ["gastroenterology", "gastro", "digestive"],
-        "surgical gastroenterology": ["gastroenterology", "gastro", "digestive"],
-        urology: ["urology", "urologic"],
-        nephrology: ["nephrology", "kidney", "renal"],
-        gynecology: ["gynecology", "gynaecology", "maternity", "women"],
-        pediatrics: ["pediatric", "paediatric", "children"],
-        pulmonology: ["pulmonology", "respiratory", "lung"],
-        oncology: ["oncology", "cancer"]
-      }
-      const key = normalizedSpecialty
-      const terms = hospitalTerms[key] || [key]
-      results.hospitals = results.hospitals.filter(item => {
-        const source = normalizeAskLocation(item.name || "")
-        return terms.some(term => source.includes(normalizeAskLocation(term)))
-      })
-    }
-    results.doctors.sort((a,b) => b.medpactScore-a.medpactScore || a.distanceKm-b.distanceKm)
+    const exactSpecialty = value => specialty && matchesPhrase(value || "", specialty) ? 0 : 1
+    const fallbackRelevance = value => /general medicine|internal medicine|family medicine|physician|mbbs doctor/i.test(value || "") ? 0 : 1
+    results.doctors.sort((a,b) => exactSpecialty(a.specialty)-exactSpecialty(b.specialty) || fallbackRelevance(a.specialty)-fallbackRelevance(b.specialty) || b.medpactScore-a.medpactScore || a.distanceKm-b.distanceKm)
     results.hospitals.sort((a,b) => b.medpactScore-a.medpactScore || a.distanceKm-b.distanceKm)
     return Response.json({
       success: true, searched: true, city, specialty, radiusKm: 100,
