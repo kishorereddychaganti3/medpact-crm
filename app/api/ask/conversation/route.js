@@ -37,7 +37,7 @@ export async function GET(request) {
     const user = await getAskUser(request)
     const db = getAskAdminSupabase()
     const { data: session, error: sessionError } = await db.from("ask_chat_sessions")
-      .select("session_id,user_id,message_count").eq("session_id", sessionId).maybeSingle()
+      .select("session_id,user_id,user_message_count").eq("session_id", sessionId).maybeSingle()
     if (sessionError) throw sessionError
     if (!session) return response({ error: "Conversation not found." }, 404)
     if (session.user_id && session.user_id !== (user?.id || null)) return response({ error: "This conversation belongs to another account." }, 403)
@@ -48,7 +48,7 @@ export async function GET(request) {
     ])
     if (messagesError) throw messagesError
     if (stateError) throw stateError
-    return response({ messages: messages || [], state: state || null, messageCount: session.message_count || 0 })
+    return response({ messages: messages || [], state: state || null, messageCount: session.user_message_count || 0 })
   } catch (error) {
     console.error("Ask conversation read error:", error?.message || error)
     return response({ error: "Unable to load this conversation right now." }, 500)
@@ -65,9 +65,24 @@ export async function POST(request) {
     const { data: session, error: sessionError } = await db.from("ask_chat_sessions")
       .select("session_id,user_id,message_count").eq("session_id", parsed.data.sessionId).maybeSingle()
     if (sessionError) throw sessionError
-    if (!session) return response({ error: "Conversation not found." }, 404)
-    if (session.user_id && session.user_id !== (user?.id || null)) return response({ error: "This conversation belongs to another account." }, 403)
-    if (session.user_id && !user) return response({ error: "Please sign in with Google to continue.", code: "AUTH_REQUIRED" }, 401)
+    if (!session) {
+      const { error: createError } = await db.from("ask_chat_sessions").insert({
+        session_id: parsed.data.sessionId,
+        user_id: user?.id || null,
+        user_message_count: 0
+      })
+      if (createError && createError.code !== "23505") throw createError
+    }
+    const { data: verifiedSession, error: verifyError } = await db.from("ask_chat_sessions")
+      .select("session_id,user_id,user_message_count").eq("session_id", parsed.data.sessionId).maybeSingle()
+    if (verifyError) throw verifyError
+    if (!verifiedSession) return response({ error: "Conversation not found." }, 404)
+    if (verifiedSession.user_id && verifiedSession.user_id !== (user?.id || null)) return response({ error: "This conversation belongs to another account." }, 403)
+    if (verifiedSession.user_id && !user) return response({ error: "Please sign in with Google to continue.", code: "AUTH_REQUIRED" }, 401)
+    if (user && !verifiedSession.user_id) {
+      const { error: linkError } = await db.from("ask_chat_sessions").update({ user_id: user.id }).eq("session_id", parsed.data.sessionId).is("user_id", null)
+      if (linkError) throw linkError
+    }
 
     if (parsed.data.messages?.length) {
       const { data: latest, error: latestError } = await db.from("ask_chat_messages")
