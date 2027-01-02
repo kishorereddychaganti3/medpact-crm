@@ -88,18 +88,21 @@ export async function POST(request) {
       const { data: latest, error: latestError } = await db.from("ask_chat_messages")
         .select("sequence_no").eq("session_id", parsed.data.sessionId).order("sequence_no", { ascending: false }).limit(1).maybeSingle()
       if (latestError) throw latestError
-      let sequence = latest?.sequence_no || 0
-      const rows = parsed.data.messages.map(item => ({
-        session_id: parsed.data.sessionId,
-        user_id: user?.id || null,
-        sequence_no: ++sequence,
-        role: item.role,
-        content: item.content,
-        message_kind: item.messageKind,
-        metadata: item.metadata
-      }))
-      const { error } = await db.from("ask_chat_messages").insert(rows)
-      if (error && error.code !== "23505") throw error
+      const existingCount = latest?.sequence_no || 0
+      const pendingMessages = parsed.data.messages.slice(existingCount)
+      if (pendingMessages.length) {
+        const rows = pendingMessages.map((item, index) => ({
+          session_id: parsed.data.sessionId,
+          user_id: user?.id || null,
+          sequence_no: existingCount + index + 1,
+          role: item.role,
+          content: item.content,
+          message_kind: item.messageKind,
+          metadata: item.metadata
+        }))
+        const { error } = await db.from("ask_chat_messages").insert(rows)
+        if (error) throw error
+      }
     }
 
     if (parsed.data.state) {
