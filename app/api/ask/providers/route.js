@@ -273,8 +273,9 @@ export async function POST(request) {
     ]
     const results = { doctors: [], hospitals: [] }
     const baseRadiusKm = specialty ? 300 : 100
-    const expandedSearch = Boolean(requestedLocation && !city)
+    let expandedSearch = Boolean(requestedLocation && !city)
     const searchRadiusKm = expandedSearch ? (specialty ? 1200 : 800) : baseRadiusKm
+    const outsideRadius = { doctors: [], hospitals: [] }
     const geocodeCache = new Map()
     for (const item of all) {
       const row = item.row
@@ -297,14 +298,19 @@ export async function POST(request) {
       if (originPoint) {
         if (!point) continue
         distance = haversineAskKm(originPoint, point)
-        if (distance > searchRadiusKm) continue
       }
       const common = { id: row.id, city: item.city || "", state: row.state || "", distanceKm: Math.round(distance * 10) / 10 }
-      if (item.kind === "doctor") {
-        results.doctors.push({ ...common, name: row.name, specialty: row.specialties?.name || row.specialty || specialty || "Medical specialist", experienceYears: row.experience_years, medpactScore: Number(row.medpact_score) || 94 })
-      } else {
-        results.hospitals.push({ ...common, name: row.hospital_name, hospitalType: row.hospital_type || "Hospital", medpactScore: Number(row.medpact_score) || 94 })
-      }
+      const result = item.kind === "doctor"
+        ? { ...common, name: row.name, specialty: row.specialties?.name || row.specialty || specialty || "Medical specialist", experienceYears: row.experience_years, medpactScore: Number(row.medpact_score) || 94 }
+        : { ...common, name: row.hospital_name, hospitalType: row.hospital_type || "Hospital", medpactScore: Number(row.medpact_score) || 94 }
+      const target = item.kind === "doctor" ? "doctors" : "hospitals"
+      if (originPoint && distance > searchRadiusKm) outsideRadius[target].push(result)
+      else results[target].push(result)
+    }
+    if (!results.doctors.length && !results.hospitals.length && (outsideRadius.doctors.length || outsideRadius.hospitals.length)) {
+      results.doctors.push(...outsideRadius.doctors)
+      results.hospitals.push(...outsideRadius.hospitals)
+      expandedSearch = true
     }
     results.doctors.sort((a,b) => specialty
       ? a.distanceKm-b.distanceKm || b.medpactScore-a.medpactScore
