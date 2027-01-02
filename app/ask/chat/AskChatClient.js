@@ -238,7 +238,7 @@ export default function AskChatPage() {
         setHandoffDone("")
       }
       const skipProviderSearch = preserveProviderResults || (onlineChoicePending && !selectsNearbyDoctor)
-      const requestsHumanAssistance = /\b(?:human (?:interaction|assistance|support|help)|speak to (?:a )?(?:person|human|representative|someone)|talk to (?:a )?(?:person|human|representative|someone)|connect me (?:to|with) (?:a )?(?:person|human|medpact|representative|team)|medpact (?:team|support|representative)|call me|request a callback)\b/i.test(clean)
+      const requestsHumanAssistance = /\b(?:human (?:interaction|assistance|support|help)|customer care|customer support|support team|speak to (?:a )?(?:person|human|representative|someone|customer care)|talk to (?:a )?(?:person|human|representative|someone|customer care)|connect me (?:to|with) (?:a )?(?:person|human|medpact|representative|team|customer care)|medpact (?:team|support|representative)|call me|request a callback)\b/i.test(clean)
       if (requestsHumanAssistance) {
         const nextMessages = [...nextUserMessages, {
           role: "assistant",
