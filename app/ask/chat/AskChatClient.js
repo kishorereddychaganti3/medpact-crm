@@ -153,8 +153,12 @@ export default function AskChatPage() {
       const data = await response.json()
       if (!response.ok) throw new Error(data.error || "Provider search is temporarily unavailable.")
       if (data.searched) {
+        if (data.needsLocation || data.locationUnresolved) {
+          setNeedsLocation(false)
+          return false
+        }
         setProviderResults(data)
-        setNeedsLocation(Boolean(data.needsLocation || data.locationUnresolved))
+        setNeedsLocation(false)
         if (data.city) setHandoff(current => ({ ...current, city: current.city || data.city }))
         if (data.specialty) setHandoff(current => ({ ...current, specialty: data.specialty }))
         return true
@@ -365,7 +369,6 @@ export default function AskChatPage() {
                   {providerResults.hospitals?.length > 0 && <><h3>Hospitals</h3>{providerResults.hospitals.map(item => <div className="provider-card" key={`h-${item.id}`}><div><b>{item.name}</b><p>{item.hospitalType}</p><small>{item.city}{item.state ? `, ${item.state}` : ""}</small></div><small>Medpact Score: {item.medpactScore}/100</small></div>)}</>}
                   {providerResults.noResults && <div className="no-provider"><b>Medpact is here to help you find the right care.</b><p>Our coordination team can help connect you with a suitable doctor or hospital. Share your preferred city and contact details, and we’ll take it from here.</p><button type="button" onClick={() => setShowHandoff(true)}>Get help from Medpact</button></div>}
                   {!providerResults.noResults && !needsLocation && !handoffOfferDismissed && <div className="no-provider"><b>Would you like help from a Medpact human coordinator?</b><p>Our team can assist you with the next steps and help you connect with a doctor or hospital.</p><div className="handoff-actions"><button type="button" onClick={() => setShowHandoff(true)}>Yes, connect me with a coordinator</button><button type="button" className="cancel" onClick={() => setHandoffOfferDismissed(true)}>No, thank you</button></div></div>}
-                  {needsLocation && <div className="no-provider"><b>Which city are you looking in?</b><p>Tell me your city in another message, or use your current location.</p><button type="button" onClick={searchNearMe}>Use my current location</button></div>}
                 </div>
               )}
               {handoffDone && <div className="handoff-success"><b>Your request has been shared with Medpact.</b><p>Our coordination team will follow up. Reference: {handoffDone.slice(0, 8)}</p></div>}
