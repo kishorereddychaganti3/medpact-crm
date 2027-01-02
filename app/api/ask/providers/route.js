@@ -224,7 +224,7 @@ export async function POST(request) {
     const currentSpecialty = inferSpecialty(currentMessage, specialties)
     // Explicit headache and migraine requests must resolve to Neurology, not an unrelated model guess or older topic.
     const headacheMention = /\b(?:headache|headaches|migraine|migraines)\b/i.test(text)
-    const neurologySpecialty = (specialties || []).find(row => /^(neurology|neurologist)$/i.test(String(row.name || "").trim()))?.name || ""
+    // Digestive anatomy and bowel concerns must resolve to gastroenterology before any AI fallback.\n    const digestiveMention = /\\b(?:intestin(?:e|es|al)|bowel|digestive|stomach|gastric|gastroenterolog(?:y|ist)|colon|colitis|constipation|diarrh(?:ea|oea)|abdominal)\\b/i.test(text)\n    const gastroSpecialty = (specialties || []).find(row => /^(gastroenterology|medical gastroenterology)$/i.test(String(row.name || "").trim()))?.name || ""\n    const neurologySpecialty = (specialties || []).find(row => /^(neurology|neurologist)$/i.test(String(row.name || "").trim()))?.name || ""
     const requestedLocation = extractRequestedLocation(currentMessage)
     const cityAliasTarget = Object.entries(cityAliases).find(([alias]) => {
       const normalizedMessage = normalizeAskLocation(currentMessage)
@@ -240,7 +240,7 @@ export async function POST(request) {
       || cityFromContext
       || ""
     // A newly stated concern overrides older topics; location-only replies inherit the latest unresolved concern.
-    const specialty = (headacheMention && neurologySpecialty) || currentSpecialty || (locationFollowUp ? latestContextSpecialty : (interpreted?.specialty || latestContextSpecialty)) || ""
+    const specialty = (headacheMention && neurologySpecialty) || (digestiveMention && gastroSpecialty) || currentSpecialty || (locationFollowUp ? latestContextSpecialty : (interpreted?.specialty || latestContextSpecialty)) || ""
     const regexHospitalAsk = /\b(hospital|hospitals|cardiac hospital|maternity hospital|emergency hospital)\b|ఆసుపత్రి|హాస్పిటల్|अस्पताल/i.test(intentText)
     const regexDoctorAsk = /\b(doctor|doctors|specialist|specialists|cardiologist|orthopedic|orthopaedic|gynecologist|gynaecologist|neurologist|surgeon|physician)\b|డాక్టర్|వైద్యుడు|డాక్టర్లు|डॉक्टर|चिकित्सक/i.test(intentText)
     const confirmedSearch = /^(?:yes|yeah|yep|sure|okay|ok|please|go ahead|search|yeah search|yes search|find them|proceed)(?:\s+please)?[.! ]*$/i.test(currentMessage.trim())
