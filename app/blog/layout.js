@@ -13,7 +13,14 @@ export const metadata = {
     description: "Healthcare insights, medical awareness articles and updates from Medpact.",
     url: "https://blog.medpact.in/",
   },
-  icons: { icon: "/medpact-recruitment-logo.png", shortcut: "/medpact-recruitment-logo.png", apple: "/medpact-recruitment-logo.png" },
+  icons: {
+    icon: [
+      { url: "/medpact-app-icon-192.png?v=2", type: "image/png", sizes: "192x192" },
+      { url: "/medpact-app-icon-512.png?v=2", type: "image/png", sizes: "512x512" },
+    ],
+    shortcut: "/medpact-app-icon-192.png?v=2",
+    apple: [{ url: "/medpact-app-icon-192.png?v=2", type: "image/png", sizes: "192x192" }],
+  },
   robots: { index: true, follow: true },
 }
 
