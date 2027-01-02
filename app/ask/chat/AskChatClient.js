@@ -205,7 +205,7 @@ export default function AskChatPage() {
           message: clean,
           sessionId,
           language,
-          locationDetected: explicitlyUsesCurrentLocation
+          locationDetected: explicitlyUsesCurrentLocation,
           history: previousMessages.slice(-8).map(item => ({ role: item.role, content: item.text }))
         })
       })
