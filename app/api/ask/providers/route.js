@@ -75,14 +75,14 @@ function inferSpecialty(text, specialties) {
 
 function extractRequestedLocation(message) {
   const value = String(message || "").trim()
-  const matches = [...value.matchAll(/\\b(?:in|near|around)\\s+([A-Za-z][A-Za-z .'-]{1,60})/gi)]
+  const matches = [...value.matchAll(/\b(?:in|near|around)\s+([A-Za-z][A-Za-z .'-]{1,60})/gi)]
   if (matches.length) {
     const candidate = matches[matches.length - 1][1]
-      .replace(/\\b(?:please|for me|thanks|thank you)\\b.*$/i, "")
+      .replace(/\b(?:please|for me|thanks|thank you)\b.*$/i, "")
       .trim()
     if (candidate) return candidate
   }
-  const standalone = value.replace(/^(?:yes|okay|ok|search|find|look)\\s*(?:for)?\\s*/i, "").trim()
+  const standalone = value.replace(/^(?:yes|okay|ok|search|find|look)\s*(?:for)?\s*/i, "").trim()
   if (standalone.length > 1 && standalone.length <= 60 && !/^(?:yes|no|online|standard|priority|option [12]|[12])$/i.test(standalone)) return standalone
   return ""
 }
