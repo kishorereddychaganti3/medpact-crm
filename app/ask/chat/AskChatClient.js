@@ -35,9 +35,6 @@ function isSpecialtyNavigationQuestion(value) {
     || /\bwhat\s+(?:kind|type)\s+of\s+(?:doctor|specialist)\b/i.test(text)
 }
 
-    || /\\bwhat\\s+(?:kind|type)\\s+of\\s+(?:doctor|specialist)\\b/i.test(text)
-}
-
 function createSessionId() {
   if (typeof window === "undefined") return ""
   let id = window.localStorage.getItem("medpact_ask_session")
@@ -46,6 +43,30 @@ function createSessionId() {
     window.localStorage.setItem("medpact_ask_session", id)
   }
   return id
+}
+
+async function persistAskConversation(sessionId, session, messages, state = {}) {
+  if (!sessionId || !Array.isArray(messages) || !messages.length) return
+  const headers = { "Content-Type": "application/json" }
+  if (session?.access_token) headers.Authorization = `Bearer ${session.access_token}`
+  const response = await fetch("/api/ask/conversation", {
+    method: "POST",
+    headers,
+    body: JSON.stringify({
+      sessionId,
+      messages: messages.map(item => ({
+        role: item.role,
+        content: item.text,
+        messageKind: item.careChoices ? "care_choice" : item.appointmentOffer ? "appointment" : "chat",
+        metadata: { careChoices: Boolean(item.careChoices), appointmentOffer: Boolean(item.appointmentOffer) }
+      })),
+      state
+    })
+  })
+  if (!response.ok) {
+    const data = await response.json().catch(() => ({}))
+    throw new Error(data.error || "Unable to save conversation.")
+  }
 }
 
 export default function AskChatPage() {
@@ -127,6 +148,38 @@ export default function AskChatPage() {
       listener.subscription.unsubscribe()
     }
   }, [])
+
+  useEffect(() => {
+    if (!sessionId) return
+    let active = true
+    const loadConversation = async () => {
+      try {
+        const headers = session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {}
+        const response = await fetch(`/api/ask/conversation?sessionId=${encodeURIComponent(sessionId)}`, {
+          headers,
+          cache: "no-store"
+        })
+        if (!response.ok) return
+        const data = await response.json()
+        if (!active || !Array.isArray(data.messages) || !data.messages.length) return
+        setMessages(current => {
+          if (current.length) return current
+          const restored = data.messages.map(item => ({
+            role: item.role,
+            text: item.content,
+            ...(item.metadata?.careChoices ? { careChoices: true } : {}),
+            ...(item.metadata?.appointmentOffer ? { appointmentOffer: true } : {})
+          }))
+          window.sessionStorage.setItem("medpact_ask_messages", JSON.stringify(restored))
+          return restored
+        })
+      } catch (error) {
+        console.error("Medpact Ask conversation restore failed:", error.message)
+      }
+    }
+    loadConversation()
+    return () => { active = false }
+  }, [sessionId, session?.access_token])
 
   useEffect(() => {
     if (!session?.user) {
@@ -263,6 +316,7 @@ export default function AskChatPage() {
         }]
         setMessages(nextMessages)
         window.sessionStorage.setItem("medpact_ask_messages", JSON.stringify(nextMessages))
+        void persistAskConversation(sessionId, session, nextMessages).catch(error => console.error("Medpact Ask conversation persistence failed:", error.message))
         setAppointmentFlowActive(false)
         setHandoffOfferDismissed(true)
         setShowHandoff(true)
@@ -293,6 +347,7 @@ export default function AskChatPage() {
         const nextMessages = [...nextUserMessages, { role: "assistant", text: safeReply }]
         setMessages(nextMessages)
         window.sessionStorage.setItem("medpact_ask_messages", JSON.stringify(nextMessages))
+        void persistAskConversation(sessionId, session, nextMessages).catch(error => console.error("Medpact Ask conversation persistence failed:", error.message))
         setShowHandoff(true)
         return
       }
@@ -303,6 +358,7 @@ export default function AskChatPage() {
         const nextMessages = [...nextUserMessages, { role: "assistant", text: locationReply }]
         setMessages(nextMessages)
         window.sessionStorage.setItem("medpact_ask_messages", JSON.stringify(nextMessages))
+        void persistAskConversation(sessionId, session, nextMessages).catch(error => console.error("Medpact Ask conversation persistence failed:", error.message))
         setShowHandoff(false)
         return
       }
@@ -310,6 +366,7 @@ export default function AskChatPage() {
         const nextMessages = [...nextUserMessages, { role: "assistant", text: "I’m sorry — the nearby provider search did not complete. Please try again in a moment, or tell me your city once more so I can retry. I won’t leave you without an update." }]
         setMessages(nextMessages)
         window.sessionStorage.setItem("medpact_ask_messages", JSON.stringify(nextMessages))
+        void persistAskConversation(sessionId, session, nextMessages).catch(error => console.error("Medpact Ask conversation persistence failed:", error.message))
         setShowHandoff(false)
         return
       }
@@ -324,6 +381,7 @@ export default function AskChatPage() {
         }]
         setMessages(nextMessages)
         window.sessionStorage.setItem("medpact_ask_messages", JSON.stringify(nextMessages))
+        void persistAskConversation(sessionId, session, nextMessages).catch(error => console.error("Medpact Ask conversation persistence failed:", error.message))
         setAppointmentFlowActive(false)
         setShowHandoff(false)
         return
@@ -357,6 +415,7 @@ export default function AskChatPage() {
       const careChoices = isSpecialtyNavigationQuestion(clean) && /\b(?:neurolog|cardiolog|orthop|gastroenterolog|dermatolog|ophthalmolog|ophthalm|urolog|nephrolog|pulmonolog|psychiatr|gynecolog|gynaecolog|pediatric|paediatric|ent|dentist|general physician|general medicine)\b/i.test(data.reply || "")
       setMessages(nextMessages)
       window.sessionStorage.setItem("medpact_ask_messages", JSON.stringify(nextMessages))
+        void persistAskConversation(sessionId, session, nextMessages).catch(error => console.error("Medpact Ask conversation persistence failed:", error.message))
       if (appointmentSelection || appointmentDeclined) setAppointmentFlowActive(false)
       setShowHandoff(false)
     } catch (error) {
