@@ -226,7 +226,8 @@ export default function AskChatPage() {
         setHandoffDone("")
       }
       const skipProviderSearch = preserveProviderResults || (onlineChoicePending && !selectsNearbyDoctor)
-      const providerSearch = skipProviderSearch ? false : await searchProviders(conversationText, locationForSearch, clean)
+      const providerSearchContext = previousMessages.filter(item => item.role === "user").map(item => item.text).join("\n")
+      const providerSearch = skipProviderSearch ? false : await searchProviders(providerSearchContext, locationForSearch, clean)
       if (providerSearch === "needs-location" || providerSearch === "unresolved-location") {
         const locationReply = providerSearch === "unresolved-location"
           ? "I couldn't match that place to a city in Medpact's directory. Please tell me the nearest major city and I'll search for relevant providers."
