@@ -5,6 +5,7 @@ on:
     branches:
       - phase5/ask-turn-reliability
       - phase6/ask-callback-workflow
+      - phase7/ask-server-turn-orchestration
   pull_request:
     branches:
       - main
