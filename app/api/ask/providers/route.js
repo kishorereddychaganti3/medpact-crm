@@ -1,4 +1,5 @@
 import { z } from "zod"
+import { ASK_CLINICAL_SPECIALTIES, ASK_SPECIALTY_ALIASES, normalizeAskSpecialtyText, resolveAskCanonicalSpecialty } from "../../../../lib/ask-clinical-catalogue"
 import { getAskAdminSupabase, geocodeAskLocation, haversineAskKm, normalizeAskLocation } from "../../../../lib/ask-server"
 
 export const runtime = "nodejs"
@@ -12,80 +13,35 @@ const schema = z.object({
 }).strict()
 
 function inferSpecialty(text, specialties) {
-  // Patient language -> the exact specialty labels used in Medpact's database.
-  // Keep specific clinical pathways ahead of broad/general matches.
-  const pathways = [
-    ["Neurology", ["headache", "headaches", "migraine", "migraines", "dizziness", "lightheadedness", "vertigo", "seizure", "epilepsy", "stroke", "transient ischaemic attack", "tia", "numbness", "tingling", "tremor", "shaking", "memory loss", "confusion", "facial palsy", "trigeminal neuralgia", "multiple sclerosis", "parkinson", "neuropathy", "sciatica", "nerve pain"]],
-    ["Cardiology", ["cardiac", "cardiology", "cardiologist", "heart hospital", "heart care", "chest pain", "chest tightness", "palpitations", "heart racing", "irregular heartbeat", "high blood pressure", "hypertension", "angina", "heart failure", "heart disease", "atrial fibrillation", "low blood pressure", "hypotension", "high cholesterol"]],
-    ["Pulmonology", ["breathlessness", "shortness of breath", "breathing difficulty", "wheezing", "persistent cough", "chronic cough", "asthma", "copd", "bronchitis", "pneumonia", "lung infection", "sleep apnoea", "sleep apnea", "tuberculosis", "tb"]],
-    ["Gastroenterology", ["stomach ache", "stomachache", "abdominal pain", "tummy pain", "indigestion", "heartburn", "acid reflux", "gord", "gerd", "bloating", "constipation", "diarrhoea", "diarrhea", "vomiting", "nausea", "irritable bowel", "ibs", "crohn", "ulcerative colitis", "coeliac", "celiac", "gastroenteritis"]],
-    ["Orthopedics", ["legs", "leg", "feet", "foot", "lower limb", "lower limbs", "calf", "calves", "shin", "shins", "back problems", "neck problems", "neck pain", "back pain", "knee problems", "knee pain", "ankle problems", "ankle pain", "shoulder problems", "shoulder pain", "hip problems", "hip pain", "elbow problems", "wrist pain", "foot pain", "heel pain", "fracture", "sprain", "strain", "arthritis", "osteoarthritis", "osteoporosis", "carpal tunnel", "tennis elbow", "frozen shoulder", "sciatica"]],
-    ["ENT", ["earache", "ear pain", "hearing loss", "tinnitus", "ringing in ears", "sinusitis", "blocked nose", "nasal blockage", "nosebleed", "sore throat", "tonsillitis", "laryngitis", "hoarse voice", "voice problem", "swallowing difficulty", "vertigo", "labyrinthitis", "meniere"]],
-    ["Dermatology", ["itchy skin", "itching", "skin rash", "rashes", "eczema", "psoriasis", "acne", "pimples", "hives", "urticaria", "fungal infection", "ringworm", "scabies", "warts", "hair loss", "hair fall", "alopecia", "skin lesion", "skin infection", "cellulitis"]],
-    ["Nephrology", ["kidney", "kidneys", "kidney-related", "nephrology", "nephrologist", "chronic kidney disease", "kidney disease", "kidney failure", "renal", "renal disease", "dialysis", "kidney infection", "creatinine", "protein in urine"]],
-    ["Urology", ["kidney stones", "kidney stone", "urinary tract infection", "uti", "cystitis", "urinary incontinence", "urine leakage", "blood in urine", "painful urination", "burning urination", "prostate enlargement", "erectile dysfunction", "testicular lump"]],
-    ["Endocrinology", ["diabetes", "type 1 diabetes", "type 2 diabetes", "high blood sugar", "low blood sugar", "hypoglycaemia", "hyperglycaemia", "thyroid", "underactive thyroid", "overactive thyroid", "goitre", "obesity", "excessive thirst", "hormonal imbalance"]],
-    ["Gynecology", ["endometriosis", "fibroids", "uterine fibroid", "ovarian cyst", "pelvic pain", "pelvic inflammatory disease", "irregular periods", "heavy periods", "menopause", "vaginal discharge", "breast pain", "infertility"]],
-    ["Pediatrics", ["fever in children", "child fever", "baby fever", "child cough", "child breathing", "children's health", "child health", "newborn", "infant", "vaccination"]],
-    ["Psychiatry", ["anxiety", "depression", "panic disorder", "panic attack", "insomnia", "sleep problem", "bipolar", "ocd", "obsessive compulsive", "ptsd", "psychosis", "eating disorder"]],
-    ["Hematology", ["anaemia", "anemia", "iron deficiency", "low platelets", "sickle cell", "blood disorder", "blood clotting"]],
-    ["Rheumatology", ["lupus", "rheumatoid arthritis", "joint inflammation", "autoimmune disease", "vasculitis", "fibromyalgia", "gout", "polymyalgia rheumatica"]],
-    ["General Surgery", ["gall bladder", "gallbladder", "gall stones", "gallstones", "cholecystectomy", "पित्त की थैली", "पित्त की पथरी", "गॉलब्लैडर", "గాల్ బ్లాడర్", "పిత్తాశయం", "పిత్తాశయంలో రాళ్లు", "appendix", "appendicitis", "hernia", "piles", "hemorrhoids", "fistula", "fissure", "lipoma removal", "cyst removal", "abscess surgery", "intestinal obstruction"]],
-    ["Surgical Gastroenterology", ["liver surgery", "pancreas surgery", "pancreatic surgery", "stomach cancer surgery", "intestinal surgery", "colon surgery", "rectal cancer surgery", "gi cancer surgery"]],
-    ["Medical Gastroenterology", ["pancreatic", "pancreas", "pancreatic doctor", "pancreatic disease", "acid reflux", "heartburn", "gerd", "ulcer", "gastritis", "indigestion", "ibd", "crohn", "ulcerative colitis", "jaundice", "पीलिया", "फैटी लिवर", "కామెర్లు", "కాలేయ సమస్య", "fatty liver", "liver", "liver health", "liver problem", "hepatitis", "liver disease", "pancreatitis"]],
-    ["Gastroenterology", ["stomach", "stomach pain", "intestine", "intestines", "digestive system", "abdominal pain", "digestive problem", "digestive issues", "bowel", "bowel problem", "constipation", "diarrhea", "loose motions", "vomiting"]],
-    ["Cardiology", ["heart", "heart health", "heart problem", "heart pain", "chest pain", "heart attack", "heart disease", "palpitations", "सीने में दर्द", "दिल में दर्द", "గుండె నొప్పి", "ఛాతి నొప్పి", "irregular heartbeat", "high blood pressure", "hypertension", "cardiac"]],
-    ["Interventional Cardiologist", ["angioplasty", "stent", "coronary intervention"]],
-    ["Cardiothoracic Surgery", ["bypass surgery", "heart valve surgery", "open heart surgery", "lung surgery"]],
-    ["Neurology", ["brain", "brain health", "nervous system", "headache", "headaches", "सिरदर्द", "माइగ్రेन", "తలనొప్పి", "మైగ్రేన్", "migraine", "seizure", "epilepsy", "stroke", "parkinson", "tremor", "numbness", "neuropathy", "memory loss", "vertigo"]],
-    ["Neurosurgery", ["brain tumor surgery", "brain surgery", "spine surgery", "slipped disc surgery", "spinal surgery"]],
-    ["Orthopedics", ["orthopedic", "orthopedics", "orthopaedic", "orthopaedics", "bone", "bones", "bone health", "bone problem", "bone concern", "bone pain", "joint", "joints", "joint pain", "knee", "knees", "घुटने में दर्द", "जोड़ों का दर्द", "మోకాలి నొప్పి", "కీళ్ల నొప్పులు", "knee pain", "hip", "hip pain", "leg", "legs", "foot", "feet", "ankle", "ankles", "elbow", "wrist", "back pain", "neck pain", "fracture", "broken bone", "arthritis", "sports injury", "ligament tear", "shoulder", "shoulder pain"]],
-    ["Gynecology", ["uterus", "ovary", "ovaries", "female reproductive system", "women's health", "period problem", "irregular periods", "अनियमित पीरियड", "मासिक धर्म", "నెలసరి సమస్య", "పీరియడ్స్ సమస్య", "menstrual", "pcos", "ovarian cyst", "uterine fibroid", "vaginal infection", "endometriosis", "women health", "pregnancy check"]],
-    ["Obstetrics", ["pregnancy", "गर्भावस्था", "गर्भवती", "గర్భిణి", "గర్భం", "pregnant", "antenatal", "prenatal", "delivery", "labor pain", "childbirth"]],
-    ["Pediatrics", ["child fever", "बच्चे को बुखार", "बच्चों का डॉक्टर", "పిల్లలకు జ్వరం", "పిల్లల డాక్టర్", "baby fever", "child doctor", "children", "infant", "newborn", "baby health", "vaccination"]],
-    ["Dermatology", ["skin", "skin rash", "त्वचा पर दाने", "खुजली", "చర్మంపై దద్దుర్లు", "దురద", "skin allergy", "acne", "pimples", "eczema", "psoriasis", "hair", "hair fall", "hair loss", "fungal infection", "itching", "skin disease"]],
-    ["Ophthalmology", ["eye", "eyes", "ophthalmologist", "ophthalmology", "vision", "eye pain", "eye infection", "vision problem", "blurry vision", "cataract", "glaucoma", "retina", "eyesight"]],
-    ["ENT", ["ear", "ears", "nose", "throat", "voice box", "larynx", "sinus", "sinusitis", "tonsil", "tonsils", "ear pain", "ear infection", "hearing loss", "sinus", "sinusitis", "sore throat", "tonsils", "tonsillitis", "nose bleed", "nasal blockage", "voice problem"]],
-    ["Urology", ["kidney stone", "गुर्दे की पथरी", "पेशाब में जलन", "కిడ్నీలో రాళ్లు", "మూత్రంలో మంట", "urinary infection", "uti", "urine problem", "prostate", "bladder problem", "blood in urine", "urinary", "erectile dysfunction"]],
-    ["Nephrology", ["kidney", "kidneys", "renal", "kidney health", "kidney problem", "kidney disease", "kidney failure", "dialysis", "creatinine", "nephrotic"]],
-    ["Pulmonology", ["lung", "lungs", "respiratory system", "asthma", "दमा", "सांस लेने में दिक्कत", "ఆస్తమా", "ఊపిరి తీసుకోవడంలో ఇబ్బంది", "breathing problem", "shortness of breath", "copd", "pneumonia", "lung disease", "chronic cough", "tuberculosis", "tb"]],
-    ["Endocrinology", ["diabetes", "मधुमेह", "शुगर", "थायराइड", "మధుమేహం", "షుగర్", "థైరాయిడ్", "thyroid", "hormone problem", "hormonal imbalance", "goiter", "pituitary"]],
-    ["Psychiatry", ["depression", "anxiety", "panic attack", "mental health", "insomnia", "bipolar", "schizophrenia", "stress counselling"]],
-    ["Oncology Medical", ["chemotherapy", "cancer treatment", "cancer care", "tumor treatment"]],
-    ["Oncology Surgical", ["cancer surgery", "tumor removal", "mastectomy"]],
-    ["Hematology", ["anemia", "blood disorder", "low platelets", "bleeding disorder", "blood cancer"]],
-    ["Rheumatology", ["rheumatoid arthritis", "lupus", "autoimmune disease", "joint inflammation"]],
-    ["Dentist", ["mouth", "tooth", "teeth", "gum", "gums", "dental", "toothache", "tooth pain", "dental pain", "cavity", "gum pain"]],
-    ["Oral Surgeon", ["wisdom tooth removal", "jaw surgery", "oral surgery"]],
-    ["Emergency Medicine", ["emergency", "accident", "severe injury", "sudden severe pain"]]
-  ]
-  const normalized = normalizeAskLocation(text)
-  const surgeryTerms = ["brain tumor surgery", "brain surgery", "spine surgery", "spinal surgery", "slipped disc surgery"]
-  if (surgeryTerms.some(term => normalized.includes(normalizeAskLocation(term)))) {
-    const neurosurgery = (specialties || []).find(row => normalizeAskLocation(row.name) === normalizeAskLocation("Neurosurgery"))
-    if (neurosurgery) return neurosurgery.name
-  }
-  for (const [target, terms] of pathways) {
-    if (!terms.some(term => normalized.includes(normalizeAskLocation(term)))) continue
-    const dbMatch = (specialties || []).find(row => normalizeAskLocation(row.name) === normalizeAskLocation(target))
-    if (dbMatch) return dbMatch.name
-    // For pathways not represented by an exact label, use the closest available
-    // clinically appropriate specialty already present in the Medpact catalogue.
-    const aliases = {
-      "Medical Gastroenterology": "Gastroenterology",
-      "Interventional Cardiologist": "Cardiology",
-      "Oncology Surgical": "General Surgery",
-      "Oncology Medical": "Oncology Medical",
-      "Obstetrics": "Gynecology",
-      "Oral Surgeon": "Dentist"
-    }
-    const fallback = aliases[target]
-    if (fallback) {
-      const row = (specialties || []).find(item => normalizeAskLocation(item.name) === normalizeAskLocation(fallback))
-      if (row) return row.name
+  const normalized = normalizeAskSpecialtyText(text)
+  if (!normalized) return ""
+
+  // Exact canonical labels always win over patient-language aliases.
+  const exact = resolveAskCanonicalSpecialty(text)
+  if (exact && (specialties || []).some(row => normalizeAskSpecialtyText(row.name) === normalizeAskSpecialtyText(exact))) return exact
+
+  const available = new Map((specialties || []).map(row => [normalizeAskSpecialtyText(row.name), row.name]))
+  const matches = []
+  for (const [canonical, aliases] of Object.entries(ASK_SPECIALTY_ALIASES)) {
+    const databaseLabel = available.get(normalizeAskSpecialtyText(canonical))
+    if (!databaseLabel) continue
+    for (const alias of aliases) {
+      const phrase = normalizeAskSpecialtyText(alias)
+      if (!phrase) continue
+      const escaped = phrase.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+      if (new RegExp("(^| )" + escaped + "( |$)", "u").test(normalized)) {
+        matches.push({ name: databaseLabel, length: phrase.length })
+      }
     }
   }
-  return [...(specialties || [])].map(row => row.name).filter(name => normalizeAskLocation(name) === "ent" ? /(?:^|\s)ent(?:$|\s)/.test(normalized) : matchesPhrase(text, name)).sort((a,b) => b.length-a.length)[0] || ""
+
+  // Prefer the longest explicit clinical phrase. Equal-length ambiguity is
+  // deliberately not resolved by arbitrary catalogue order.
+  matches.sort((a, b) => b.length - a.length)
+  if (matches.length && (!matches[1] || matches[0].length > matches[1].length || matches[0].name === matches[1].name)) {
+    return matches[0].name
+  }
+  return ""
 }
 
 function isLikelyLocationOnly(message) {
