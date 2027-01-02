@@ -30,8 +30,11 @@ const copy = {
 
 function isSpecialtyNavigationQuestion(value) {
   const text = String(value || "").trim()
-  return /^(?:which|what)\\s+(?:medical\\s+)?(?:specialist|specialty|doctor|physician|department)\\b/i.test(text)
-    || /\\bwhich\\s+(?:doctor|specialist|department)\\s+(?:should|would)\\s+i\\s+(?:see|visit|consult)\\b/i.test(text)
+  return /^(?:which|what)\s+(?:medical\s+)?(?:specialist|specialty|doctor|physician|department)\b/i.test(text)
+    || /\bwhich\s+(?:doctor|specialist|department)\s+(?:should|would)\s+i\s+(?:see|visit|consult)\b/i.test(text)
+    || /\bwhat\s+(?:kind|type)\s+of\s+(?:doctor|specialist)\b/i.test(text)
+}
+
     || /\\bwhat\\s+(?:kind|type)\\s+of\\s+(?:doctor|specialist)\\b/i.test(text)
 }
 
@@ -351,7 +354,7 @@ export default function AskChatPage() {
         return
       }
       if (!response.ok) throw new Error(data.error || "Unable to send your message.")
-      const careChoices = isSpecialtyNavigationQuestion(clean) && /\\b(?:neurolog|cardiolog|orthop|gastroenterolog|dermatolog|ophthalmolog|ophthalm|urolog|nephrolog|pulmonolog|psychiatr|gynecolog|gynaecolog|pediatric|paediatric|ent|dentist|general physician|general medicine)\\b/i.test(data.reply || "")\n      const nextMessages = [...nextUserMessages, { role: "assistant", text: data.reply, ...(careChoices ? { careChoices: true } : {}) }]
+      const careChoices = isSpecialtyNavigationQuestion(clean) && /\b(?:neurolog|cardiolog|orthop|gastroenterolog|dermatolog|ophthalmolog|ophthalm|urolog|nephrolog|pulmonolog|psychiatr|gynecolog|gynaecolog|pediatric|paediatric|ent|dentist|general physician|general medicine)\b/i.test(data.reply || "")
       setMessages(nextMessages)
       window.sessionStorage.setItem("medpact_ask_messages", JSON.stringify(nextMessages))
       if (appointmentSelection || appointmentDeclined) setAppointmentFlowActive(false)
