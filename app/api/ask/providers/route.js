@@ -292,7 +292,7 @@ export async function POST(request) {
       ...hospitalCandidates.map(row => ({ kind: "hospital", row, city: row.city }))
     ]
     const results = { doctors: [], hospitals: [] }
-    const baseRadiusKm = specialty ? 300 : 100
+    const baseRadiusKm = 100
     const expandedSearch = false
     const searchRadiusKm = baseRadiusKm
     const geocodeCache = new Map()
