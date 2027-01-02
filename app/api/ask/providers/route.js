@@ -138,6 +138,10 @@ export async function POST(request) {
     const locationFollowUp = locationPromptInContext && (affirmativeLocationReply || isLikelyLocationOnly(currentMessage))
     const intentText = locationFollowUp ? text : currentMessage
     const interpreted = await interpretProviderRequest(intentText, cities, specialties)
+    const informationalCareQuestion = /^(?:which|what)\s+(?:medical\s+)?(?:specialist|specialty|doctor|physician|department)\b/i.test(currentMessage.trim())
+      || /\bwhich\s+(?:doctor|specialist|department)\s+(?:should|would)\s+i\s+(?:see|visit|consult)\b/i.test(currentMessage)
+      || /\bwhat\s+(?:kind|type)\s+of\s+(?:doctor|specialist)\b/i.test(currentMessage)
+    const providerIntent = informationalCareQuestion ? null : interpreted
     // The assistant's city prompt contains the substring "ear" inside "search".
     // Never use assistant-generated location prompts for clinical specialty inference.
     // Context is patient-authored history plus, optionally, the assistant's location question.
@@ -166,11 +170,11 @@ export async function POST(request) {
     const city = cityFromCurrent
       || (cities || []).find(row => normalizeAskLocation(row.name) === normalizeAskLocation(cityAliasTarget))?.name
       || (cities || []).find(row => ["trivandrum", "thiruvananthapuram"].includes(normalizeAskLocation(row.name)) && ["trivendrum", "trivandrum", "thiruvananthapuram"].includes(normalizeAskLocation(currentMessage)))?.name
-      || interpreted?.city
+      || providerIntent?.city
       || cityFromContext
       || ""
     // A newly stated concern overrides older topics; location-only replies inherit the latest unresolved concern.
-    const specialty = (headacheMention && neurologySpecialty) || (digestiveMention && gastroSpecialty) || currentSpecialty || (locationFollowUp ? latestContextSpecialty : (interpreted?.specialty || latestContextSpecialty)) || ""
+    const specialty = (headacheMention && neurologySpecialty) || (digestiveMention && gastroSpecialty) || currentSpecialty || (locationFollowUp ? latestContextSpecialty : (providerIntent?.specialty || latestContextSpecialty)) || ""
     const regexHospitalAsk = /\b(?:find|show|list|recommend|locate|search for|i need|i am looking for|looking for)\b.{0,70}\b(?:hospital|hospitals|cardiac hospital|maternity hospital|emergency hospital)\b|\b(?:hospital|hospitals)\b.{0,50}\b(?:in|near|around)\b|ఆసుపత్రి కావాలి|హాస్పిటల్ కావాలి|अस्पताल चाहिए/i.test(intentText)
     const regexDoctorAsk = /\b(?:find|show|list|recommend|locate|search for|i need|i am looking for|looking for|book|contact)\b.{0,70}\b(?:doctor|doctors|specialist|specialists|cardiologist|orthopedic|orthopaedic|gynecologist|gynaecologist|neurologist|surgeon|physician)\b|\b(?:doctor|doctors|specialist|specialists|cardiologist|orthopedic|orthopaedic|gynecologist|gynaecologist|neurologist|surgeon|physician)\b.{0,50}\b(?:in|near|around)\b|డాక్టర్ కావాలి|వైద్యుడు కావాలి|डॉक्टर चाहिए/i.test(intentText)
     const confirmedSearch = /^(?:yes|yeah|yep|sure|okay|ok|please|go ahead|search|yeah search|yes search|find them|proceed)(?:\s+please)?[.! ]*$/i.test(currentMessage.trim())
@@ -179,9 +183,9 @@ export async function POST(request) {
     const cityFollowUp = Boolean(cityFromCurrent || requestedLocation) && /\b(?:what about|how about|in|near|around|try|search)\b/i.test(currentMessage)
     const priorSearchOffer = /(?:i will search|searching for|let me search|please hold on while i search)/i.test(body.context)
     const continuingDirectorySearch = priorDirectoryChoice && (locationFollowUp || cityFollowUp)
-    const isHospitalAsk = Boolean(interpreted?.wantsHospitals || regexHospitalAsk || (confirmedSearch && priorSearchOffer && /hospital/i.test(body.context)) || (continuingDirectorySearch && /hospital/i.test(body.context)))
-    const isDoctorAsk = Boolean(interpreted?.wantsDoctors || regexDoctorAsk || (confirmedSearch && priorSearchOffer && /doctor|specialist/i.test(body.context)) || (continuingDirectorySearch && /doctor|specialist/i.test(body.context)))
-    if (!isDoctorAsk && !isHospitalAsk && !interpreted?.wantsProviders) return Response.json({ success: true, searched: false, doctors: [], hospitals: [] })
+    const isHospitalAsk = Boolean(providerIntent?.wantsHospitals || regexHospitalAsk || (confirmedSearch && priorSearchOffer && /hospital/i.test(body.context)) || (continuingDirectorySearch && /hospital/i.test(body.context)))
+    const isDoctorAsk = Boolean(providerIntent?.wantsDoctors || regexDoctorAsk || (confirmedSearch && priorSearchOffer && /doctor|specialist/i.test(body.context)) || (continuingDirectorySearch && /doctor|specialist/i.test(body.context)))
+    if (!isDoctorAsk && !isHospitalAsk && !providerIntent?.wantsProviders) return Response.json({ success: true, searched: false, doctors: [], hospitals: [] })
     const locationName = city || requestedLocation
     const hasCoordinates = Number.isFinite(body.latitude) && Number.isFinite(body.longitude)
     if (!locationName && !hasCoordinates) {
