@@ -202,7 +202,7 @@ export default function AskChatPage() {
     setIsLoading(true)
 
     try {
-      const conversationText = previousMessages.slice(-8).map(item => item.text).join(" ")
+      const conversationText = previousMessages.slice(-8).map(item => item.text).join("\n")
       const explicitlyUsesCurrentLocation = Boolean(
         detectedLocation && /\b(?:current location|my location|near me|nearby|nearest(?: to me)?|closest(?: to me)?)\b/i.test(clean)
       )
@@ -218,6 +218,13 @@ export default function AskChatPage() {
       const appointmentDeclined = (appointmentOfferPending || appointmentFlowActive) && /\b(?:no|not interested|do not|don't)\b/i.test(clean)
       const preserveProviderResults = appointmentOfferPending || appointmentFlowActive
       if ((appointmentOfferPending && !appointmentDeclined) || selectsOnlineConsultation) setAppointmentFlowActive(true)
+      // Clear results from a previous concern before handling a new request.
+      if (!preserveProviderResults) {
+        setProviderResults(null)
+        setNeedsLocation(false)
+        setShowHandoff(false)
+        setHandoffDone("")
+      }
       const skipProviderSearch = preserveProviderResults || (onlineChoicePending && !selectsNearbyDoctor)
       const providerSearch = skipProviderSearch ? false : await searchProviders(conversationText, locationForSearch, clean)
       if (providerSearch === "needs-location" || providerSearch === "unresolved-location") {
