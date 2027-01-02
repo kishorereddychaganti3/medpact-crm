@@ -86,6 +86,9 @@ begin
   where session_id = p_session_id and client_turn_id = p_client_turn_id;
 
   if found then
+    if v_turn.user_message <> trim(p_user_message) then
+      raise exception 'Ask turn id was reused with different message content';
+    end if;
     return query select true, false, false, true, v_turn.id,
       v_turn.message_count, v_turn.status, v_turn.response_payload, v_turn.state_payload;
     return;
