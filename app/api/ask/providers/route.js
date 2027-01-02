@@ -1,5 +1,5 @@
 import { z } from "zod"
-import { ASK_CLINICAL_SPECIALTIES, ASK_SPECIALTY_ALIASES, normalizeAskSpecialtyText, resolveAskCanonicalSpecialty } from "../../../../lib/ask-clinical-catalogue"
+import { ASK_SPECIALTY_ALIASES, normalizeAskSpecialtyText, resolveAskCanonicalSpecialty } from "../../../../lib/ask-clinical-catalogue"
 import { getAskAdminSupabase, geocodeAskLocation, haversineAskKm, normalizeAskLocation } from "../../../../lib/ask-server"
 
 export const runtime = "nodejs"
