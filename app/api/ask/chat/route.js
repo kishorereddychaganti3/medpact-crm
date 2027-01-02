@@ -119,8 +119,17 @@ export async function POST(request) {
       if (upstream.status === 429) return jsonResponse({ error: "The AI service is busy right now. Please try again shortly.", code: "AI_BUSY" }, 503, { "Retry-After": "30" })
       return jsonResponse({ error: "The AI service could not complete your request. Please try again.", code: "AI_REQUEST_FAILED" }, 502)
     }
-    const reply = extractText(data)
+    let reply = extractText(data)
     if (!reply) return jsonResponse({ error: "I couldn't prepare a response. Please try asking in a different way." }, 502)
+    // Enforce the three-way care choice in the API response; prompt-only guidance was not reliable.
+    const offersCareChoice = /online consultation/i.test(reply) && /nearby doctor|find a doctor/i.test(reply)
+    const alreadyOffersHuman = /human (?:support|agent|assistance)|customer care|Medpact support/i.test(reply)
+    if (offersCareChoice && !alreadyOffersHuman) {
+      const threeChoice = "How would you like to proceed? You can book an online consultation through Medpact, connect with a Medpact human support agent, or find a nearby doctor."
+      const oldChoice = /Would you like an online consultation now, or would you like to find a nearby doctor\\??/i
+      if (oldChoice.test(reply)) reply = reply.replace(oldChoice, threeChoice)
+      else reply = reply.replace(/\\s*$/, "") + "\\n\\n" + threeChoice
+    }
     return jsonResponse({ reply, messageCount: access.message_count, authenticated: Boolean(user) })
   } catch (error) {
     console.error("Medpact Ask chat route error:", error?.message || error)
