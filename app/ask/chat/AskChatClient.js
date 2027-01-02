@@ -123,6 +123,12 @@ export default function AskChatPage() {
     setShowLocationPrompt(true)
   }, [session])
 
+  useEffect(() => {
+    if (!handoffDone) return
+    const timeout = window.setTimeout(() => setHandoffDone(""), 30000)
+    return () => window.clearTimeout(timeout)
+  }, [handoffDone])
+
   const startNewConversation = useCallback(() => {
     setMessages([])
     window.sessionStorage.removeItem("medpact_ask_messages")

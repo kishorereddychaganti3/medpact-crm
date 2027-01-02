@@ -59,14 +59,18 @@ export async function POST(request) {
           method: "POST",
           headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
           body: JSON.stringify({
-            from: process.env.MEDPACT_ASK_FROM_EMAIL || "Medpact Ask <info@medpact.in>",
+            from: process.env.MEDPACT_ASK_FROM_EMAIL || "Medpact Ask <no-reply@amaravani.com>",
             to: [process.env.MEDPACT_ASK_HANDOFF_EMAIL || "info@medpact.in"],
+            reply_to: "info@medpact.in",
             subject: `New Medpact Ask callback request — ${body.city}`,
             html: `<h2>New patient coordination request</h2><p><b>Reference:</b> ${safeHtml(data.id)}</p><p><b>Name:</b> ${safeHtml(body.name || "Not provided")}</p><p><b>Phone:</b> ${safeHtml(phone)}</p><p><b>Contact preference:</b> ${safeHtml(body.contactMethod)}</p><p><b>Location:</b> ${safeHtml(body.city)}</p><p><b>Specialty:</b> ${safeHtml(body.specialty || "Not specified")}</p><p><b>Looking for:</b> ${safeHtml(body.providerType)}</p><p><b>Enquiry:</b> ${safeHtml(body.summary || "No additional details")}</p><p>Patient consented to contact.</p>`
           }),
           signal: AbortSignal.timeout(10000)
         })
-        if (!email.ok) throw new Error(`Email notification returned HTTP ${email.status}`)
+        if (!email.ok) {
+          const details = await email.json().catch(() => ({}))
+          throw new Error(details?.message || details?.error || `Email notification returned HTTP ${email.status}`)
+        }
         notificationStatus = "sent"
       } catch (error) {
         notificationStatus = "failed"
