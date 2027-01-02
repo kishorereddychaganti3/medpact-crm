@@ -153,6 +153,38 @@ export default function AskChatPage() {
   }, [])
 
   useEffect(() => {
+    if (!sessionId) return
+    let active = true
+    const loadConversation = async () => {
+      try {
+        const headers = session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {}
+        const response = await fetch(`/api/ask/conversation?sessionId=${encodeURIComponent(sessionId)}`, {
+          headers,
+          cache: "no-store"
+        })
+        if (!response.ok) return
+        const data = await response.json()
+        if (!active || !Array.isArray(data.messages) || !data.messages.length) return
+        setMessages(current => {
+          if (current.length) return current
+          const restored = data.messages.map(item => ({
+            role: item.role,
+            text: item.content,
+            ...(item.metadata?.careChoices ? { careChoices: true } : {}),
+            ...(item.metadata?.appointmentOffer ? { appointmentOffer: true } : {})
+          }))
+          window.sessionStorage.setItem("medpact_ask_messages", JSON.stringify(restored))
+          return restored
+        })
+      } catch (error) {
+        console.error("Medpact Ask conversation restore failed:", error.message)
+      }
+    }
+    loadConversation()
+    return () => { active = false }
+  }, [sessionId, session?.access_token])
+
+  useEffect(() => {
     if (!session?.user) {
       locationPromptShown.current = false
       setShowLocationPrompt(false)
