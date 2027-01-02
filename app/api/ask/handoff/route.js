@@ -59,7 +59,7 @@ export async function POST(request) {
           method: "POST",
           headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
           body: JSON.stringify({
-            from: process.env.MEDPACT_ASK_FROM_EMAIL || "Medpact Ask <no-reply@medpact.in>",
+            from: process.env.MEDPACT_ASK_FROM_EMAIL || "Medpact Ask <info@medpact.in>",
             to: [process.env.MEDPACT_ASK_HANDOFF_EMAIL || "info@medpact.in"],
             reply_to: "info@medpact.in",
             subject: `New Medpact Ask callback request — ${body.city}`,
