@@ -1,5 +1,5 @@
 import { z } from "zod"
-import { ASK_SPECIALTY_ALIASES, normalizeAskSpecialtyText, resolveAskCanonicalSpecialty } from "../../../../lib/ask-clinical-catalogue"
+import { inferAskClinicalSpecialty, normalizeAskSpecialtyText } from "../../../../lib/ask-clinical-catalogue"
 import { getAskAdminSupabase, geocodeAskLocation, haversineAskKm, normalizeAskLocation } from "../../../../lib/ask-server"
 
 export const runtime = "nodejs"
@@ -12,38 +12,7 @@ const schema = z.object({
   longitude: z.number().min(-180).max(180).optional()
 }).strict()
 
-function inferSpecialty(text, specialties) {
-  const normalized = normalizeAskSpecialtyText(text)
-  if (!normalized) return ""
-
-  // Exact canonical labels always win over patient-language aliases.
-  const exact = resolveAskCanonicalSpecialty(text)
-  if (exact && (specialties || []).some(row => normalizeAskSpecialtyText(row.name) === normalizeAskSpecialtyText(exact))) return exact
-
-  const available = new Map((specialties || []).map(row => [normalizeAskSpecialtyText(row.name), row.name]))
-  const matches = []
-  for (const [canonical, aliases] of Object.entries(ASK_SPECIALTY_ALIASES)) {
-    const databaseLabel = available.get(normalizeAskSpecialtyText(canonical))
-    if (!databaseLabel) continue
-    for (const alias of aliases) {
-      const phrase = normalizeAskSpecialtyText(alias)
-      if (!phrase) continue
-      const escaped = phrase.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
-      if (new RegExp("(^| )" + escaped + "( |$)", "u").test(normalized)) {
-        matches.push({ name: databaseLabel, length: phrase.length })
-      }
-    }
-  }
-
-  // Prefer the longest explicit clinical phrase. Equal-length ambiguity is
-  // deliberately not resolved by arbitrary catalogue order.
-  matches.sort((a, b) => b.length - a.length)
-  if (matches.length && (!matches[1] || matches[0].length > matches[1].length || matches[0].name === matches[1].name)) {
-    return matches[0].name
-  }
-  return ""
-}
-
+function inferSpecialty(text, specialties) {\n  return inferAskClinicalSpecialty(text, specialties)\n}\n
 function isLikelyLocationOnly(message) {
   const value = String(message || "").trim().replace(/^(?:yes|okay|ok)\s*[,;:]?\s*/i, "")
   if (!value || value.length > 60 || value.split(/\s+/).length > 5) return false
