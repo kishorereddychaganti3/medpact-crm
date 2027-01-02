@@ -140,7 +140,6 @@ export default function AskChatPage() {
         .thread{width:100%;max-width:720px;margin:0 auto;display:flex;flex-direction:column;gap:22px;padding:18px 0 28px}.send-error{align-self:flex-start;max-width:95%;border:1px solid rgba(255,160,140,.28);background:#321f25;color:#ffc3b5;border-radius:10px;padding:13px 16px;font-size:12px;line-height:1.7}.thread-greeting,.preview-response{display:flex;gap:12px;align-items:flex-start}.assistant-avatar{width:32px;height:32px;flex-shrink:0;border-radius:10px;background:linear-gradient(145deg,#b5f1dd,#378f85);color:#08313a;display:grid;place-items:center;box-shadow:0 5px 15px rgba(69,191,160,.18)}.thread-greeting b,.preview-response b{font-size:11px;color:#8de0cc}.thread-greeting p,.preview-response p{font-size:13px;line-height:1.85;color:#c1d2d3;margin:7px 0 0;white-space:pre-wrap}.user-message{align-self:flex-end;max-width:82%;background:linear-gradient(135deg,#145b57,#174a55);color:#e6fbf5;border:1px solid rgba(137,220,199,.22);border-radius:16px 16px 4px 16px;padding:14px 18px;font-size:13px;line-height:1.75;box-shadow:0 5px 18px rgba(0,0,0,.16)}.preview-response{background:linear-gradient(145deg,rgba(19,47,58,.98),rgba(13,35,46,.98));border:1px solid rgba(151,195,197,.16);border-radius:14px;padding:18px 20px;box-shadow:0 12px 30px rgba(0,0,0,.14)}
         .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
         @media(max-width:760px){.chat-app{grid-template-columns:1fr}.sidebar{display:none}.chat-header{height:62px;padding:0 5%}.mobile-brand{display:flex;align-items:center;gap:6px;font-size:16px;font-weight:750;color:#183b3c;letter-spacing:-.7px}.mobile-brand .brand-mark{width:26px;height:26px;padding:5px;border-radius:8px}.header-title{display:none}.message-area{padding:35px 6% 20px;justify-content:center}.composer-wrap{padding:10px 5% 20px}.suggestions{grid-template-columns:1fr}.welcome{padding-bottom:20px}.welcome h1{font-size:30px}.disclaimer{font-size:8px}}
-      `}
         /* Medpact brand palette: keep the original logo asset untouched. */
         :global(html), :global(body) { background: #f3f7fb; }
         .chat-app { background: #f4f8fc; color: #183b5b; }
@@ -179,7 +178,7 @@ export default function AskChatPage() {
         .assistant-avatar { background: linear-gradient(145deg, #d8edff, #9ee2d8); color: #125276; box-shadow: 0 5px 15px rgba(35,123,152,.12); }
         .user-message { background: linear-gradient(135deg, #0e6199, #0d8f8c); color: #f5fcff; border-color: rgba(24,140,151,.2); box-shadow: 0 5px 18px rgba(20,72,102,.12); }
         .preview-response { border-color: #dce7ef; background: #fff; box-shadow: 0 10px 28px rgba(23,59,86,.07); }
-      </style>
+      `}</style>
     </main>
   )
 }
