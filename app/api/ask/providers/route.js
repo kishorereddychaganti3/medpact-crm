@@ -16,7 +16,7 @@ function inferSpecialty(text, specialties) {
   const pathways = [
     ["General Surgery", ["gall bladder", "gallbladder", "gall stones", "gallstones", "cholecystectomy", "पित्त की थैली", "पित्त की पथरी", "गॉलब्लैडर", "గాల్ బ్లాడర్", "పిత్తాశయం", "పిత్తాశయంలో రాళ్లు", "appendix", "appendicitis", "hernia", "piles", "hemorrhoids", "fistula", "fissure", "lipoma removal", "cyst removal", "abscess surgery", "intestinal obstruction"]],
     ["Surgical Gastroenterology", ["liver surgery", "pancreas surgery", "pancreatic surgery", "stomach cancer surgery", "intestinal surgery", "colon surgery", "rectal cancer surgery", "gi cancer surgery"]],
-    ["Medical Gastroenterology", ["pancreatic", "pancreas", "pancreatic doctor", "pancreatic disease", "acid reflux", "gerd", "ulcer", "gastritis", "indigestion", "ibd", "crohn", "ulcerative colitis", "jaundice", "पीलिया", "फैटी लिवर", "కామెర్లు", "కాలేయ సమస్య", "fatty liver", "liver", "liver health", "liver problem", "hepatitis", "liver disease", "pancreatitis"]],
+    ["Medical Gastroenterology", ["pancreatic", "pancreas", "pancreatic doctor", "pancreatic disease", "acid reflux", "heartburn", "gerd", "ulcer", "gastritis", "indigestion", "ibd", "crohn", "ulcerative colitis", "jaundice", "पीलिया", "फैटी लिवर", "కామెర్లు", "కాలేయ సమస్య", "fatty liver", "liver", "liver health", "liver problem", "hepatitis", "liver disease", "pancreatitis"]],
     ["Gastroenterology", ["stomach", "stomach pain", "intestine", "intestines", "digestive system", "abdominal pain", "digestive problem", "digestive issues", "bowel", "bowel problem", "constipation", "diarrhea", "loose motions", "vomiting"]],
     ["Cardiology", ["heart", "heart health", "heart problem", "heart pain", "chest pain", "heart attack", "heart disease", "palpitations", "सीने में दर्द", "दिल में दर्द", "గుండె నొప్పి", "ఛాతి నొప్పి", "irregular heartbeat", "high blood pressure", "hypertension", "cardiac"]],
     ["Interventional Cardiologist", ["angioplasty", "stent", "coronary intervention"]],
@@ -44,6 +44,11 @@ function inferSpecialty(text, specialties) {
     ["Emergency Medicine", ["emergency", "accident", "severe injury", "sudden severe pain"]]
   ]
   const normalized = normalizeAskLocation(text)
+  const surgeryTerms = ["brain tumor surgery", "brain surgery", "spine surgery", "spinal surgery", "slipped disc surgery"]
+  if (surgeryTerms.some(term => normalized.includes(normalizeAskLocation(term)))) {
+    const neurosurgery = (specialties || []).find(row => normalizeAskLocation(row.name) === normalizeAskLocation("Neurosurgery"))
+    if (neurosurgery) return neurosurgery.name
+  }
   for (const [target, terms] of pathways) {
     if (!terms.some(term => normalized.includes(normalizeAskLocation(term)))) continue
     const dbMatch = (specialties || []).find(row => normalizeAskLocation(row.name) === normalizeAskLocation(target))
@@ -117,10 +122,31 @@ function matchesPhrase(text, value) {
 function isRelevantSpecialty(candidate, requested) {
   if (!candidate || !requested) return false
   if (matchesPhrase(candidate, requested) || matchesPhrase(requested, candidate)) return true
-  const orthopedicTerms = ["orthopedics", "orthopedic", "orthopaedics", "orthopaedic"]
-  const requestedIsOrthopedics = orthopedicTerms.some(term => normalizeAskLocation(requested).includes(term))
-  const candidateIsOrthopedics = orthopedicTerms.some(term => normalizeAskLocation(candidate).includes(term))
-  return requestedIsOrthopedics && candidateIsOrthopedics
+  const groups = [
+    ["orthopedics", "orthopedic", "orthopaedics", "orthopaedic", "orthopedic surgery", "orthopaedic surgery"],
+    ["ophthalmology", "ophthalmologist", "ophthalmic", "eye specialist"],
+    ["neurology", "neurologist", "neurosurgery", "neurosurgeon"],
+    ["cardiology", "cardiologist"],
+    ["pulmonology", "pulmonologist", "respiratory medicine"],
+    ["gastroenterology", "gastroenterologist"],
+    ["nephrology", "nephrologist"],
+    ["urology", "urologist"],
+    ["dermatology", "dermatologist"],
+    ["pediatrics", "pediatrician", "paediatrics", "paediatrician"],
+    ["gynecology", "gynecologist", "gynaecology", "gynaecologist"],
+    ["obstetrics", "obstetrician"],
+    ["ent", "otolaryngology", "otolaryngologist"],
+    ["hematology", "hematologist"],
+    ["psychiatry", "psychiatrist"],
+    ["dentist", "dental"]
+  ]
+  const normalize = value => normalizeAskLocation(value)
+  const hasAlias = (value, alias) => {
+    const normalized = normalize(value)
+    return alias === "ent" ? normalized === "ent" || normalized.startsWith("ent ") : normalized === alias || normalized.includes(alias)
+  }
+  const group = groups.find(aliases => aliases.some(alias => hasAlias(requested, alias)))
+  return Boolean(group?.some(alias => hasAlias(candidate, alias)))
 }
 
 export async function POST(request) {
