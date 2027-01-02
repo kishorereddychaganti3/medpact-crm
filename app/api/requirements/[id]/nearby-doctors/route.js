@@ -95,10 +95,27 @@ export async function GET(request, { params }) {
     const requirementPlace = locationText(req.city || req.location, null, req.state)
     const requirementPoint = await geocode(supabase, requirementPlace)
 
-    const crmResult = await supabase.from("doctors")
-      .select("id,name,specialty,specialty_id,qualification,experience_years,current_location,preferred_location,city,state,phone,email,availability_status")
-      .eq("specialty_id", req.specialty_id)
-    if (crmResult.error) throw crmResult.error
+    // Laparoscopy is a procedure commonly performed by appropriately trained
+    // General Surgery doctors. Include General Surgery profiles as additional
+    // potential matches when the requirement is for Laparoscopy.
+    const isLaparoscopyRequirement = /laparoscop/i.test(specialty)
+    const crmSelect = "id,name,specialty,specialty_id,qualification,experience_years,current_location,preferred_location,city,state,phone,email,availability_status"
+    const crmQueries = [
+      supabase.from("doctors").select(crmSelect).eq("specialty_id", req.specialty_id)
+    ]
+    if (isLaparoscopyRequirement) {
+      crmQueries.push(
+        supabase.from("doctors").select(crmSelect)
+          .or("specialty.ilike.%general surgery%,specialty.ilike.%general surgeon%,qualification.ilike.%general surgery%,qualification.ilike.%general surgeon%")
+      )
+    }
+    const crmResults = await Promise.all(crmQueries)
+    for (const result of crmResults) if (result.error) throw result.error
+    const crmDoctorsById = new Map()
+    for (const result of crmResults) {
+      for (const doctor of result.data || []) crmDoctorsById.set(String(doctor.id), doctor)
+    }
+    const crmDoctors = [...crmDoctorsById.values()]
 
     const nationalRows = await loadPaged(() => supabase.from("national_doctors")
       .select("id,full_name,primary_specialty,specialties,experience_years,city,district,state,employment_status,profile_status,identity_resolution_status,merged_into_doctor_id")
@@ -108,8 +125,12 @@ export async function GET(request, { params }) {
 
     const nationalDoctors = nationalRows.filter(d => {
       const target = normalize(specialty)
-      const names = [d.primary_specialty, ...(d.specialties || [])].map(normalize)
-      return target && names.filter(Boolean).some(name => name === target || name.includes(target) || target.includes(name))
+      const names = [d.primary_specialty, ...(d.specialties || [])].map(normalize).filter(Boolean)
+      const directMatch = target && names.some(name => name === target || name.includes(target) || target.includes(name))
+      const generalSurgeryMatch = isLaparoscopyRequirement && names.some(name =>
+        name.includes("general surgery") || name.includes("general surgeon") || name.includes("laparoscopic surgery") || name.includes("laparoscopy")
+      )
+      return Boolean(directMatch || generalSurgeryMatch)
     })
 
     const nationalIds = nationalDoctors.map(d => d.id)
@@ -140,7 +161,7 @@ export async function GET(request, { params }) {
     }
 
     const candidates = [
-      ...(crmResult.data || []).map(d => ({
+      ...crmDoctors.map(d => ({
         source: "crm", id: d.id, name: d.name, specialty: d.specialty || specialty,
         qualification: d.qualification, experience_years: d.experience_years,
         current_workplace: d.current_location || [d.city, d.state].filter(Boolean).join(", "),
