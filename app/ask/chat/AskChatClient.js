@@ -158,7 +158,6 @@ export default function AskChatPage() {
 
   const searchProviders = useCallback(async (message, coords, currentMessage = message) => {
     setProviderLoading(true)
-    setProviderResults(null)
     setNeedsLocation(false)
     try {
       const response = await fetch("/api/ask/providers", {
@@ -235,6 +234,17 @@ export default function AskChatPage() {
         setShowHandoff(false)
         return
       }
+      if (appointmentDeclined && providerResults?.searched) {
+        const nextMessages = [...nextUserMessages, {
+          role: "assistant",
+          text: "Understood. Your nearby search results are still available above. Let me know if you'd like details about any provider."
+        }]
+        setMessages(nextMessages)
+        window.sessionStorage.setItem("medpact_ask_messages", JSON.stringify(nextMessages))
+        setAppointmentFlowActive(false)
+        setShowHandoff(false)
+        return
+      }
 
       const currentSession = session || (await getSupabaseBrowserClient().auth.getSession()).data.session
       const response = await fetch("/api/ask/chat", {
@@ -264,7 +274,6 @@ export default function AskChatPage() {
       const nextMessages = [...nextUserMessages, { role: "assistant", text: data.reply }]
       setMessages(nextMessages)
       window.sessionStorage.setItem("medpact_ask_messages", JSON.stringify(nextMessages))
-      if (!preserveProviderResults) setProviderResults(null)
       if (appointmentSelection || appointmentDeclined) setAppointmentFlowActive(false)
       setShowHandoff(false)
     } catch (error) {
@@ -272,7 +281,7 @@ export default function AskChatPage() {
     } finally {
       setIsLoading(false)
     }
-  }, [question, isLoading, sessionId, session, language, messages, searchProviders, detectedLocation, appointmentFlowActive])
+  }, [question, isLoading, sessionId, session, language, messages, searchProviders, detectedLocation, appointmentFlowActive, providerResults])
 
   useEffect(() => { sendMessageRef.current = sendMessage }, [sendMessage])
 
