@@ -312,7 +312,7 @@ export default function AskChatPage() {
       if (requestsHumanAssistance) {
         const nextMessages = [...nextUserMessages, {
           role: "assistant",
-          text: "Certainly. Please complete the short form below so the Medpact coordination team can contact you about your healthcare requirement."
+          text: "Certainly. Medpact does not offer live chat. Please complete this short form to request a WhatsApp message or phone call from our coordination team."
         }]
         setMessages(nextMessages)
         window.sessionStorage.setItem("medpact_ask_messages", JSON.stringify(nextMessages))
@@ -559,7 +559,7 @@ export default function AskChatPage() {
               {messages[messages.length - 1]?.role === "assistant" && messages[messages.length - 1]?.careChoices === true && (
                 <div className="care-choice-actions" aria-label="Choose how to continue">
                   <button type="button" onClick={() => sendMessage("I want to book an online appointment.")}>Book Online Appointment</button>
-                  <button type="button" onClick={() => sendMessage("Connect me with a Medpact human support agent.")}>Connect with a Human Agent</button>
+                  <button type="button" onClick={() => sendMessage("I would like Medpact to contact me by WhatsApp or phone.")}>Request WhatsApp / Phone Follow-up</button>
                   <button type="button" onClick={() => sendMessage("Find nearby doctors and hospitals.")}>Find Nearby Doctors</button>
                 </div>
               )}
@@ -584,11 +584,11 @@ export default function AskChatPage() {
                   {!providerResults.noResults && handoffOfferDismissed && !showHandoff && messages[messages.length - 1]?.appointmentOffer && <div className="no-provider"><b>Would you like to book an online appointment through Medpact?</b><p>Choose an option to continue.</p><div className="handoff-actions"><button type="button" onClick={() => sendMessage("Yes, I want to book an online appointment.")}>Yes, book online</button><button type="button" className="cancel" onClick={() => sendMessage("No, I do not need an online appointment.")}>No, thank you</button></div></div>}
                 </div>
               )}
-              {handoffDone && <div className="handoff-success"><b>Your request has been shared with Medpact.</b><p>Our coordination team will follow up. Reference: {handoffDone.slice(0, 8)}</p></div>}
+              {handoffDone && <div className="handoff-success"><b>Your assistance request has been submitted to Medpact.</b><p>Our team will contact you through your selected method, WhatsApp or phone call. Reference: {handoffDone.slice(0, 8)}</p></div>}
               {showHandoff && (
                 <form className="handoff-form" onSubmit={submitHandoff}>
-                  <b>Request assistance from Medpact</b>
-                  <p>Share your contact details and our coordination team can follow up.</p>
+                  <b>Request a WhatsApp message or phone call</b>
+                  <p>Share your phone number and preferred contact method. Our Medpact coordination team will follow up; this is not a live chat service.</p>
                   <div className="handoff-grid">
                     <input value={handoff.name} onChange={event => setHandoff({ ...handoff, name: event.target.value })} placeholder="Your name (optional)" />
                     <input required value={handoff.phone} onChange={event => setHandoff({ ...handoff, phone: event.target.value })} placeholder="Phone number" inputMode="tel" />
