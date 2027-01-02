@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test:ask-specialties": "node --experimental-default-type=module --test tests/ask-specialty-catalogue.test.mjs"
   },
   "dependencies": {
     "@prisma/client": "^7.4.2",
