@@ -205,7 +205,7 @@ export async function POST(request) {
     if (cityError) throw cityError
     if (specialtyError) throw specialtyError
 
-    const cityAliases = { "tambaram": "Chennai", "chromepet": "Chennai", "pallavaram": "Chennai", "velachery": "Chennai", "guindy": "Chennai", "t nagar": "Chennai", "anna nagar": "Chennai", "గుంటూరు": "Guntur", "गुंटूर": "Guntur", "విజయవాడ": "Vijayawada", "विजयवाड़ा": "Vijayawada", "హైదరాబాద్": "Hyderabad", "हैदराबाद": "Hyderabad", "చెన్నై": "Chennai", "चेन्नई": "Chennai", "బెంగళూరు": "Bengaluru", "बेंगलुरु": "Bengaluru", "ఢిల్లీ": "Delhi", "दिल्ली": "Delhi" }
+    const cityAliases = { "tambaram": "Chennai", "chromepet": "Chennai", "pallavaram": "Chennai", "velachery": "Chennai", "guindy": "Chennai", "t nagar": "Chennai", "anna nagar": "Chennai", "trivendrum": "Thiruvananthapuram", "trivandrum": "Thiruvananthapuram", "thiruvananthapuram": "Thiruvananthapuram", "തിരുവനന്തപുരം": "Thiruvananthapuram", "గుంటూరు": "Guntur", "गुंटूर": "Guntur", "విజయవాడ": "Vijayawada", "विजयवाड़ा": "Vijayawada", "హైదరాబాద్": "Hyderabad", "हैदराबाद": "Hyderabad", "చెన్నై": "Chennai", "चेन्नई": "Chennai", "బెంగళూరు": "Bengaluru", "बेंगलुरु": "Bengaluru", "ఢిల్లీ": "Delhi", "दिल्ली": "Delhi" }
     const locationPromptInContext = /(?:which|what|preferred)\s+(?:city|location)|tell me .*city|confirm.*(?:city|location|find)|would you like me to search|online consultation now.*nearby doctor/i.test(body.context)
     const affirmativeLocationReply = /^(?:yes|yeah|yep|okay|ok|correct|proceed)\b/i.test(currentMessage.trim())
     const locationFollowUp = locationPromptInContext && (affirmativeLocationReply || isLikelyLocationOnly(currentMessage))
@@ -226,8 +226,14 @@ export async function POST(request) {
     const headacheMention = /\b(?:headache|headaches|migraine|migraines)\b/i.test(text)
     const neurologySpecialty = (specialties || []).find(row => /^(neurology|neurologist)$/i.test(String(row.name || "").trim()))?.name || ""
     const requestedLocation = extractRequestedLocation(currentMessage)
+    const cityAliasTarget = Object.entries(cityAliases).find(([alias]) => {
+      const normalizedMessage = normalizeAskLocation(currentMessage)
+      const normalizedAlias = normalizeAskLocation(alias)
+      return normalizedMessage === normalizedAlias || normalizedMessage.includes(normalizedAlias)
+    })?.[1] || ""
     const city = [...(cities || [])].map(row => row.name).filter(name => matchesPhrase(currentMessage, name)).sort((a,b) => b.length-a.length)[0]
-      || Object.entries(cityAliases).find(([alias]) => normalizeAskLocation(currentMessage).includes(normalizeAskLocation(alias)))?.[1]
+      || (cities || []).find(row => normalizeAskLocation(row.name) === normalizeAskLocation(cityAliasTarget))?.name
+      || (cities || []).find(row => ["trivandrum", "thiruvananthapuram"].includes(normalizeAskLocation(row.name)) && ["trivendrum", "trivandrum", "thiruvananthapuram"].includes(normalizeAskLocation(currentMessage)))?.name
       || interpreted?.city
       || ""
     // A newly stated concern overrides older topics; location-only replies inherit the latest unresolved concern.
