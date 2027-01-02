@@ -180,7 +180,7 @@ export async function POST(request) {
   catch { return Response.json({ success: false, error: "Please provide a valid provider search request." }, { status: 400 }) }
 
   const currentMessage = body.message
-  const text = [body.context, currentMessage].filter(Boolean).join(" ")
+  const text = [body.context, currentMessage].filter(Boolean).join("\n")
   try {
     const db = getAskAdminSupabase()
     const [{ data: cities, error: cityError }, { data: specialties, error: specialtyError }] = await Promise.all([
@@ -196,12 +196,16 @@ export async function POST(request) {
     const locationFollowUp = locationPromptInContext && (affirmativeLocationReply || isLikelyLocationOnly(currentMessage))
     const intentText = locationFollowUp ? text : currentMessage
     const interpreted = await interpretProviderRequest(intentText, cities, specialties)
+    const contextSpecialtyLines = String(body.context || "").split(/\r?\n+/).map(value => value.trim()).filter(Boolean).reverse()
+    const latestContextSpecialty = contextSpecialtyLines.map(value => inferSpecialty(value, specialties)).find(Boolean) || ""
+    const currentSpecialty = inferSpecialty(currentMessage, specialties)
     const requestedLocation = extractRequestedLocation(currentMessage)
     const city = [...(cities || [])].map(row => row.name).filter(name => matchesPhrase(currentMessage, name)).sort((a,b) => b.length-a.length)[0]
       || Object.entries(cityAliases).find(([alias]) => normalizeAskLocation(currentMessage).includes(normalizeAskLocation(alias)))?.[1]
       || interpreted?.city
       || ""
-    const specialty = inferSpecialty(text, specialties) || interpreted?.specialty || ""
+    // A newly stated concern overrides older topics; location-only replies inherit the latest unresolved concern.
+    const specialty = currentSpecialty || (locationFollowUp ? latestContextSpecialty : (interpreted?.specialty || latestContextSpecialty)) || ""
     const regexHospitalAsk = /\b(hospital|hospitals|cardiac hospital|maternity hospital|emergency hospital)\b|ఆసుపత్రి|హాస్పిటల్|अस्पताल/i.test(intentText)
     const regexDoctorAsk = /\b(doctor|doctors|specialist|specialists|cardiologist|orthopedic|orthopaedic|gynecologist|gynaecologist|neurologist|surgeon|physician)\b|డాక్టర్|వైద్యుడు|డాక్టర్లు|डॉक्टर|चिकित्सक/i.test(intentText)
     const isHospitalAsk = Boolean(interpreted?.wantsHospitals || regexHospitalAsk)
@@ -271,7 +275,15 @@ export async function POST(request) {
     // A request for either category returns both doctors and hospitals.
     const wantsProviders = isDoctorAsk || isHospitalAsk
     const doctorCandidates = wantsProviders ? doctorsWithLocation : []
-    const hospitalCandidates = wantsProviders ? hospitalsWithLocation : []
+    // Exclude clearly specialty-specific hospitals that do not match the request.
+    // General/multispecialty hospitals remain eligible.
+    const hospitalCandidates = wantsProviders
+      ? hospitalsWithLocation.filter(row => {
+          if (!specialty) return true
+          const hospitalSpecialty = inferSpecialty(`${row.hospital_name || ""} ${row.hospital_type || ""}`, specialties)
+          return !hospitalSpecialty || isRelevantSpecialty(hospitalSpecialty, specialty)
+        })
+      : []
     const relevantDoctorCandidates = specialty
       ? doctorCandidates.filter(row => [row.specialty, row.specialties?.name].some(value => isRelevantSpecialty(value, specialty)))
       : doctorCandidates
@@ -281,9 +293,8 @@ export async function POST(request) {
     ]
     const results = { doctors: [], hospitals: [] }
     const baseRadiusKm = specialty ? 300 : 100
-    let expandedSearch = Boolean(requestedLocation && !city)
-    const searchRadiusKm = expandedSearch ? (specialty ? 1200 : 800) : baseRadiusKm
-    const outsideRadius = { doctors: [], hospitals: [] }
+    const expandedSearch = false
+    const searchRadiusKm = baseRadiusKm
     const geocodeCache = new Map()
     for (const item of all) {
       const row = item.row
@@ -312,13 +323,8 @@ export async function POST(request) {
         ? { ...common, name: row.name, specialty: row.specialties?.name || row.specialty || specialty || "Medical specialist", experienceYears: row.experience_years, medpactScore: Number(row.medpact_score) || 94 }
         : { ...common, name: row.hospital_name, hospitalType: row.hospital_type || "Hospital", medpactScore: Number(row.medpact_score) || 94 }
       const target = item.kind === "doctor" ? "doctors" : "hospitals"
-      if (originPoint && distance > searchRadiusKm) outsideRadius[target].push(result)
-      else results[target].push(result)
-    }
-    if (!results.doctors.length && !results.hospitals.length && (outsideRadius.doctors.length || outsideRadius.hospitals.length)) {
-      results.doctors.push(...outsideRadius.doctors)
-      results.hospitals.push(...outsideRadius.hospitals)
-      expandedSearch = true
+      // Never silently return providers outside the advertised search radius.
+      if (!originPoint || distance <= searchRadiusKm) results[target].push(result)
     }
     results.doctors.sort((a,b) => specialty
       ? a.distanceKm-b.distanceKm || b.medpactScore-a.medpactScore
