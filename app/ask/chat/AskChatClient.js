@@ -189,7 +189,7 @@ export default function AskChatPage() {
         }
         setProviderResults(data)
         setNeedsLocation(false)
-        if (data.city) setHandoff(current => ({ ...current, city: current.city || data.city }))
+        if (data.city) setHandoff(current => ({ ...current, city: data.city }))
         if (data.specialty) setHandoff(current => ({ ...current, specialty: data.specialty }))
         return true
       }
@@ -503,11 +503,11 @@ export default function AskChatPage() {
                 <div className="provider-panel">
                   <div className="provider-heading">Nearby Hospitals and Doctors</div>
                   {providerResults.expandedSearch && <div className="no-provider"><b>We widened the search around {providerResults.city}.</b><p>The closest matching providers in Medpact's directory are shown first.</p></div>}
-                  {providerResults.doctors?.length > 0 && <><h3>Doctors</h3>{providerResults.doctors.map(item => <div className="provider-card" key={`d-${item.id}`}><div><b>{item.name}</b><p>{item.specialty}</p><small>{item.city}{item.state ? `, ${item.state}` : ""}{Number.isFinite(item.distanceKm) ? ` · ${item.distanceKm} km away` : ""}</small></div><small>Medpact Score: {item.medpactScore}/100</small></div>)}</>}
+                  {providerResults.doctors?.length > 0 && <><h3>Doctors</h3>{providerResults.doctors.map(item => <div className="provider-card" key={`d-${item.id}`}><div><b>{item.name}</b><p>{item.specialty}</p><small>{item.city}{item.state ? `, ${item.state}` : ""}{item.locationPrecision === "exact" && Number.isFinite(item.distanceKm) ? ` · ${item.distanceKm} km away` : " · City-level location"}</small></div><small>Medpact Score: {item.medpactScore}/100</small></div>)}</>}
                   {providerResults.specialty && !providerResults.doctors?.length && <div className="no-provider"><b>No {providerResults.specialty} doctors found within {providerResults.radiusKm} km of {providerResults.city}.</b><p>Medpact can help you find the next available relevant specialist.</p></div>}
                   {providerResults.hospitals?.length > 0 && <><h3>Hospitals</h3>{providerResults.hospitals.map(item => <div className="provider-card" key={`h-${item.id}`}><div><b>{item.name}</b><p>{item.hospitalType}</p><small>{item.city}{item.state ? `, ${item.state}` : ""}{Number.isFinite(item.distanceKm) ? ` · ${item.distanceKm} km away` : ""}</small></div><small>Medpact Score: {item.medpactScore}/100</small></div>)}</>}
                   {providerResults.noResults && <div className="no-provider"><b>We’d be happy to help you find the right medical support.</b><p>There isn’t a suitable nearby match for this search right now. You can arrange an online consultation through Medpact, or ask our coordination team to personally help you find a suitable doctor or hospital.</p><div className="handoff-actions"><button type="button" onClick={() => sendMessage("I would like an online consultation.")}>Explore online consultation</button><button type="button" className="cancel" onClick={() => setShowHandoff(true)}>Connect with Medpact Support</button></div></div>}
-                  {!providerResults.noResults && !needsLocation && !handoffOfferDismissed && <div className="no-provider"><b>Would you like help from a Medpact human coordinator?</b><p>Our team can assist you with the next steps and help you connect with a doctor or hospital.</p><div className="handoff-actions"><button type="button" onClick={() => setShowHandoff(true)}>Yes, connect me with a coordinator</button><button type="button" className="cancel" onClick={() => {
+                  {!providerResults.noResults && !needsLocation && !handoffOfferDismissed && !showHandoff && <div className="no-provider"><b>Would you like help from a Medpact human coordinator?</b><p>Our team can assist you with the next steps and help you connect with a doctor or hospital.</p><div className="handoff-actions"><button type="button" onClick={() => { setHandoffOfferDismissed(true); setShowHandoff(true) }}>Yes, connect me with a coordinator</button><button type="button" className="cancel" onClick={() => {
                     setHandoffOfferDismissed(true)
                     setMessages(current => {
                       const next = [...current, { role: "assistant", text: "Would you like to book an online appointment through Medpact?", appointmentOffer: true }]
@@ -515,7 +515,7 @@ export default function AskChatPage() {
                       return next
                     })
                   }}>No, thank you</button></div></div>}
-                  {!providerResults.noResults && handoffOfferDismissed && messages[messages.length - 1]?.appointmentOffer && <div className="no-provider"><b>Would you like to book an online appointment through Medpact?</b><p>Choose an option to continue.</p><div className="handoff-actions"><button type="button" onClick={() => sendMessage("Yes, I want to book an online appointment.")}>Yes, book online</button><button type="button" className="cancel" onClick={() => sendMessage("No, I do not need an online appointment.")}>No, thank you</button></div></div>}
+                  {!providerResults.noResults && handoffOfferDismissed && !showHandoff && messages[messages.length - 1]?.appointmentOffer && <div className="no-provider"><b>Would you like to book an online appointment through Medpact?</b><p>Choose an option to continue.</p><div className="handoff-actions"><button type="button" onClick={() => sendMessage("Yes, I want to book an online appointment.")}>Yes, book online</button><button type="button" className="cancel" onClick={() => sendMessage("No, I do not need an online appointment.")}>No, thank you</button></div></div>}
                 </div>
               )}
               {handoffDone && <div className="handoff-success"><b>Your request has been shared with Medpact.</b><p>Our coordination team will follow up. Reference: {handoffDone.slice(0, 8)}</p></div>}
