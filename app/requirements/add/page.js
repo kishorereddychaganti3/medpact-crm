@@ -157,9 +157,10 @@ return
 }
 
 
-const {error} = await supabase
+const {data:savedRequirements,error} = await supabase
 .from("requirements")
 .insert(payload)
+.select("id")
 
 if(error){
 console.log(error)
@@ -167,7 +168,27 @@ alert("Error saving requirements")
 return
 }
 
-alert("Requirements saved")
+const alertResults = savedRequirements?.length ? await Promise.allSettled(savedRequirements.map(async requirement => {
+const response = await fetch(`/api/requirements/${requirement.id}/doctor-list-alert`, {
+method:"POST",
+headers:{"Content-Type":"application/json"}
+})
+const result = await response.json()
+if(!response.ok || !result.success){
+throw new Error(result.error || "WhatsApp alert failed")
+}
+return result
+})) : []
+
+const failedAlerts = alertResults.filter(result => result.status === "rejected")
+if(!savedRequirements?.length){
+alert("Requirements saved. WhatsApp doctor lists could not be sent because the saved requirement IDs were unavailable.")
+}else
+if(failedAlerts.length){
+alert(`Requirements saved. WhatsApp doctor list could not be sent for ${failedAlerts.length} requirement${failedAlerts.length === 1 ? "" : "s"}. Please check the WhatsApp alert setup and retry.`)
+}else{
+alert("Requirements saved and doctor lists sent to WhatsApp")
+}
 
 if(goBack){
 router.push("/requirements")
@@ -389,3 +410,4 @@ Save Requirements
 )
 
 }
+
