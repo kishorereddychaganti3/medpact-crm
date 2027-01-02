@@ -239,8 +239,11 @@ export async function POST(request) {
       ? { latitude: body.latitude, longitude: body.longitude }
       : locationName ? await geocodeAskLocation(db, `${locationName}, India`) : null
 
-    if (!city && !originPoint && !hasCoordinates) {
-      return Response.json({ success: true, searched: true, needsLocation: true, locationUnresolved: true, city: requestedLocation, specialty, doctors: [], hospitals: [] })
+    // A strict 100 km promise requires a verified origin coordinate. If the city
+    // cannot be geocoded, ask for a nearby major city instead of treating all
+    // same-city records as distance zero.
+    if (!originPoint) {
+      return Response.json({ success: true, searched: true, needsLocation: true, locationUnresolved: true, city: requestedLocation || city, specialty, doctors: [], hospitals: [] })
     }
 
     const cityKey = normalizeAskLocation(city)
