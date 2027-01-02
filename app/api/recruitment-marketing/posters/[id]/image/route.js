@@ -23,8 +23,8 @@ export async function GET(request, context) {
     const logoBytes = await readFile(join(process.cwd(), "public", "medpact-recruitment-logo.png"))
     const logoDataUri = `data:image/png;base64,${logoBytes.toString("base64")}`
     const posterWithEmbeddedLogo = data.poster_svg.replace(
-      /<image\\s+href="https:\/\/www\\.medpact\\.in\/medpact-recruitment-logo\\.png"([^>]*)\/>/,
-      (_match, attributes) => `<image href="${logoDataUri}"${attributes}/>`
+      'href="https://www.medpact.in/medpact-recruitment-logo.png"',
+      `href="${logoDataUri}"`
     )
 
     const responsiveSvg = posterWithEmbeddedLogo.replace(
