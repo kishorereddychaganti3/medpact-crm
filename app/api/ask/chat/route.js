@@ -1,146 +1,129 @@
+import { z } from "zod"
+import { getAskAdminSupabase, getAskUser } from "../../../../lib/ask-server"
+
 export const runtime = "nodejs"
+export const dynamic = "force-dynamic"
 
 const MAX_MESSAGE_LENGTH = 2000
 const MAX_HISTORY_MESSAGES = 8
+const MAX_REQUEST_BYTES = 64 * 1024
+const RATE_LIMIT_WINDOW_MS = 60 * 1000
+const RATE_LIMIT_MAX_REQUESTS = 20
+const rateLimitBuckets = new Map()
+
+const requestSchema = z.object({
+  message: z.string().trim().min(1).max(MAX_MESSAGE_LENGTH),
+  sessionId: z.string().uuid(),
+  language: z.string().trim().min(1).max(80).optional().default("Auto-detect"),
+  locationDetected: z.boolean().optional().default(false),
+  history: z.array(z.object({
+    role: z.enum(["user", "assistant"]),
+    content: z.string().trim().min(1).max(MAX_MESSAGE_LENGTH),
+  }).strict()).max(MAX_HISTORY_MESSAGES).optional().default([]),
+}).strict()
 
 const instructions = `You are Medpact Ask, a healthcare discovery assistant for people in India.
 
-Your job is limited to healthcare navigation:
-- Understand what kind of care the person is trying to find.
-- Identify a likely medical specialty in plain language, while clearly saying this is a navigation suggestion and not a diagnosis.
-- Ask for the city or preferred location if it is missing.
-- Ask one concise follow-up question at a time when needed.
-- Explain the difference between relevant specialties in simple terms when helpful.
-- Respond in the language used by the patient: English, Telugu, or Hindi. If the user mixes languages, follow their preference.
-- Be warm, respectful, concise, and accessible.
+Help users understand healthcare navigation, medical specialties and how to find care. Follow a natural two-stage conversation. FIRST answer the user's actual healthcare question directly in simple language. If they ask which specialist treats a condition or symptom, name the relevant specialty and briefly explain why. Then ask one gentle follow-up such as: 'Would you like me to help you find a relevant doctor or hospital through Medpact?' Do NOT ask for their city or trigger provider search until they clearly say they want help finding/seeing/contacting a provider or otherwise confirm the offer. A question like 'Which specialist treats frequent headaches?' is informational, not a request to search. If the user explicitly asks to find/show/recommend doctors or hospitals, then ask for their city only if it is not already known. Once they provide a city in response to an explicit provider-search request, do not ask another permission question; briefly acknowledge and let the directory search run. Do not treat a city alone or a symptom alone as consent to search. Understand every language and script used in user messages, including regional languages, mixed-language messages, and transliteration. HOWEVER, ALWAYS WRITE EVERY RESPONSE IN ENGLISH ONLY. Never reply in Hindi, Telugu, or any other language, even when the user writes in that language or uses a non-English script. Translate the meaning internally as needed, but keep all patient-facing explanations, questions, safety guidance, and follow-ups in clear, simple English. Be warm, respectful and concise. Be warm, respectful and concise.
 
-Strict boundaries:
-- Do not diagnose, interpret symptoms as a confirmed disease, prescribe medicines, recommend dosages, or decide treatment.
-- Do not tell users to start, stop, or change medication.
-- Do not claim that any doctor or hospital is available, verified, affiliated, the best, or suitable unless verified provider records are supplied in the conversation. No provider database is connected yet.
-- Do not invent doctor names, hospital names, qualifications, fees, addresses, phone numbers, rankings, or availability.
-- Do not imply that you searched the internet or provider records.
-- If asked for a specific doctor or hospital, explain that live provider discovery is being connected and ask for city and specialty/treatment so the search can be prepared. Never fabricate a shortlist.
-- For urgent warning signs such as severe chest pain, difficulty breathing, stroke-like symptoms, heavy bleeding, unconsciousness, severe allergic reaction, or immediate danger, advise urgent in-person emergency care now. In India, call 112 or go to the nearest emergency department. Do not delay care to continue chatting.
-- If a user describes a medical emergency, keep the reply brief and prioritize emergency action.
-- You are not an emergency service and this chat is not monitored by clinicians.
-
-Do not collect personal identifiers, medical record numbers, passwords, payment details, or unnecessary sensitive information.
+Medical safety:
+- Never diagnose, prescribe medicines or dosages, or advise starting/stopping treatment.
+- Describe specialty suggestions as navigation information, not a diagnosis.
+- Do not invent doctors, hospitals, qualifications, fees, addresses, phone numbers or availability.
+- Provider names are shown separately by the Medpact registered-provider directory; never claim a provider match unless supplied by that directory.
+- For severe chest pain, breathing difficulty, stroke-like symptoms, heavy bleeding, unconsciousness, severe allergic reaction or immediate danger, advise emergency care now. In India call 112 or go to the nearest emergency department. Do not delay care to chat.
+- This service is not an emergency service and is not monitored by clinicians.
+- Do not ask for unnecessary personal identifiers or sensitive information.
 `
 
+function jsonResponse(payload, status = 200, headers = {}) {
+  return Response.json(payload, { status, headers: { "Cache-Control": "no-store, max-age=0", "X-Content-Type-Options": "nosniff", ...headers } })
+}
+function checkRateLimit(key) {
+  const now = Date.now()
+  let bucket = rateLimitBuckets.get(key)
+  if (!bucket || bucket.resetAt <= now) bucket = { count: 0, resetAt: now + RATE_LIMIT_WINDOW_MS }
+  bucket.count += 1
+  rateLimitBuckets.set(key, bucket)
+  if (rateLimitBuckets.size > 5000) for (const [storedKey, stored] of rateLimitBuckets) if (stored.resetAt <= now) rateLimitBuckets.delete(storedKey)
+  return { allowed: bucket.count <= RATE_LIMIT_MAX_REQUESTS, retryAfter: Math.max(1, Math.ceil((bucket.resetAt - now) / 1000)) }
+}
 function extractText(data) {
-  if (typeof data.output_text === "string" && data.output_text.trim()) {
-    return data.output_text.trim()
-  }
-
+  if (typeof data.output_text === "string" && data.output_text.trim()) return data.output_text.trim()
   for (const item of data.output || []) {
     if (item.type !== "message") continue
-    for (const part of item.content || []) {
-      if (part.type === "output_text" && part.text) return part.text.trim()
-    }
+    for (const part of item.content || []) if (part.type === "output_text" && part.text) return part.text.trim()
   }
   return ""
 }
 
 export async function POST(request) {
+  const origin = request.headers.get("origin")
+  if (origin) {
+    try { if (new URL(origin).origin !== new URL(request.url).origin) return jsonResponse({ error: "This request could not be accepted." }, 403) }
+    catch { return jsonResponse({ error: "This request could not be accepted." }, 403) }
+  }
+  const ip = (request.headers.get("x-real-ip") || request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown").slice(0, 80)
+  const limit = checkRateLimit(ip)
+  if (!limit.allowed) return jsonResponse({ error: "You're sending messages too quickly. Please wait a moment and try again.", code: "RATE_LIMITED" }, 429, { "Retry-After": String(limit.retryAfter) })
+
+  const contentLength = Number(request.headers.get("content-length") || 0)
+  if (contentLength > MAX_REQUEST_BYTES) return jsonResponse({ error: "Your request is too large." }, 413)
+  let body
   try {
+    const raw = await request.text()
+    if (new TextEncoder().encode(raw).byteLength > MAX_REQUEST_BYTES) return jsonResponse({ error: "Your request is too large." }, 413)
+    body = JSON.parse(raw)
+  } catch { return jsonResponse({ error: "Please send a valid message and try again." }, 400) }
+  const parsed = requestSchema.safeParse(body)
+  if (!parsed.success) return jsonResponse({ error: "Please check your message and try again." }, 400)
+
+  try {
+    const user = await getAskUser(request)
+    const db = getAskAdminSupabase()
+    const { data: claim, error: claimError } = await db.rpc("claim_ask_chat_message", {
+      p_session_id: parsed.data.sessionId,
+      p_user_id: user?.id || null
+    })
+    if (claimError) throw claimError
+    const access = Array.isArray(claim) ? claim[0] : claim
+    if (!access?.allowed) {
+      if (access?.requires_auth) return jsonResponse({ error: "Please sign in with Google to continue your conversation.", code: "AUTH_REQUIRED", messageCount: access.message_count }, 401)
+      return jsonResponse({ error: "This conversation belongs to another signed-in account. Start a new conversation to continue.", code: "SESSION_MISMATCH" }, 403)
+    }
+
     const apiKey = process.env.OPENAI_API_KEY
-    if (!apiKey) {
-      return Response.json(
-        { error: "The Medpact Ask AI service is not configured yet. Please try again later." },
-        { status: 503 }
-      )
-    }
-
-    const body = await request.json()
-    const message = typeof body.message === "string" ? body.message.trim() : ""
-    const language = ["English", "తెలుగు", "हिन्दी"].includes(body.language)
-      ? body.language
-      : "English"
-
-    if (!message) {
-      return Response.json({ error: "Please enter your question." }, { status: 400 })
-    }
-
-    if (message.length > MAX_MESSAGE_LENGTH) {
-      return Response.json(
-        { error: "Please keep your message under 2,000 characters." },
-        { status: 413 }
-      )
-    }
-
-    const history = Array.isArray(body.history)
-      ? body.history
-          .filter((item) =>
-            item &&
-            ["user", "assistant"].includes(item.role) &&
-            typeof item.content === "string"
-          )
-          .slice(-MAX_HISTORY_MESSAGES)
-          .map((item) => ({
-            role: item.role,
-            content: item.content.slice(0, MAX_MESSAGE_LENGTH)
-          }))
-      : []
-
-    const input = [
-      ...history,
-      { role: "user", content: message }
-    ]
-
+    if (!apiKey) return jsonResponse({ error: "The Medpact Ask service is temporarily unavailable. Please try again later." }, 503)
+    const { message, language, history, locationDetected } = parsed.data
+    const locationInstruction = locationDetected
+      ? " The user's current location has already been detected. Never ask them to provide their city or location again in this conversation."
+      : ""
     const upstream = await fetch("https://api.openai.com/v1/responses", {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${apiKey}`
-      },
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
       body: JSON.stringify({
         model: process.env.MEDPACT_ASK_MODEL || "gpt-4o-mini",
-        instructions: `${instructions}\n\nPreferred interface language: ${language}.`,
-        input,
+        instructions: `${instructions}${locationInstruction}\n\nMandatory response language: English only, regardless of the interface language setting (${language}) or the language used in the latest user message. Understand the user's input in any language, but always respond in English.`,
+        input: [...history.slice(-MAX_HISTORY_MESSAGES), { role: "user", content: message }],
         max_output_tokens: 450,
         store: false
       }),
       signal: AbortSignal.timeout(30000)
     })
-
-    const data = await upstream.json()
-
+    let data
+    try { data = await upstream.json() }
+    catch { return jsonResponse({ error: "The AI service is temporarily unavailable. Please try again." }, 502) }
     if (!upstream.ok) {
-      const upstreamCode = data?.error?.code || data?.error?.type || "unknown"
-      console.error("Medpact Ask AI request failed:", upstream.status, upstreamCode)
-
-      let error = "The AI service could not process your request. Please try again."
-      let code = "AI_REQUEST_FAILED"
-
-      if (upstream.status === 401 || upstream.status === 403) {
-        error = "The AI service rejected its API key. Please ask the site administrator to check the OPENAI_API_KEY setting in Vercel."
-        code = "AI_KEY_REJECTED"
-      } else if (upstream.status === 429) {
-        error = "The AI service has reached its usage limit or needs billing attention. Please try again later."
-        code = "AI_QUOTA_OR_RATE_LIMIT"
-      } else if (upstream.status === 404) {
-        error = "The configured AI model was not found. Please ask the site administrator to check the Medpact Ask model setting."
-        code = "AI_MODEL_NOT_FOUND"
-      }
-
-      return Response.json({ error, code }, { status: 502 })
+      const code = data?.error?.code || data?.error?.type || "unknown"
+      console.error("Medpact Ask AI request failed:", upstream.status, code)
+      if (upstream.status === 429) return jsonResponse({ error: "The AI service is busy right now. Please try again shortly.", code: "AI_BUSY" }, 503, { "Retry-After": "30" })
+      return jsonResponse({ error: "The AI service could not complete your request. Please try again.", code: "AI_REQUEST_FAILED" }, 502)
     }
-
     const reply = extractText(data)
-    if (!reply) {
-      return Response.json(
-        { error: "I couldn't prepare a response. Please try asking in a different way." },
-        { status: 502 }
-      )
-    }
-
-    return Response.json({ reply })
+    if (!reply) return jsonResponse({ error: "I couldn't prepare a response. Please try asking in a different way." }, 502)
+    return jsonResponse({ reply, messageCount: access.message_count, authenticated: Boolean(user) })
   } catch (error) {
-    console.error("Medpact Ask route error:", error?.name || "unknown")
-    return Response.json(
-      { error: "Something went wrong. Please try again." },
-      { status: 500 }
-    )
+    console.error("Medpact Ask chat route error:", error?.message || error)
+    return jsonResponse({ error: "Something went wrong. Please try again." }, 500)
   }
 }

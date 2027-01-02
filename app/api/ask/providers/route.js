@@ -1,0 +1,277 @@
+import { z } from "zod"
+import { getAskAdminSupabase, geocodeAskLocation, haversineAskKm, normalizeAskLocation } from "../../../../lib/ask-server"
+
+export const runtime = "nodejs"
+export const dynamic = "force-dynamic"
+
+const schema = z.object({
+  message: z.string().trim().min(1).max(2000),
+  latitude: z.number().min(-90).max(90).optional(),
+  longitude: z.number().min(-180).max(180).optional()
+}).strict()
+
+function inferSpecialty(text, specialties) {
+  // Patient language -> the exact specialty labels used in Medpact's database.
+  // Keep specific clinical pathways ahead of broad/general matches.
+  const pathways = [
+    ["General Surgery", ["gall bladder", "gallbladder", "gall stones", "gallstones", "cholecystectomy", "पित्त की थैली", "पित्त की पथरी", "गॉलब्लैडर", "గాల్ బ్లాడర్", "పిత్తాశయం", "పిత్తాశయంలో రాళ్లు", "appendix", "appendicitis", "hernia", "piles", "hemorrhoids", "fistula", "fissure", "lipoma removal", "cyst removal", "abscess surgery", "intestinal obstruction"]],
+    ["Surgical Gastroenterology", ["liver surgery", "pancreas surgery", "pancreatic surgery", "stomach cancer surgery", "intestinal surgery", "colon surgery", "rectal cancer surgery", "gi cancer surgery"]],
+    ["Medical Gastroenterology", ["pancreatic", "pancreas", "pancreatic doctor", "pancreatic disease", "acid reflux", "gerd", "ulcer", "gastritis", "indigestion", "ibd", "crohn", "ulcerative colitis", "jaundice", "पीलिया", "फैटी लिवर", "కామెర్లు", "కాలేయ సమస్య", "fatty liver", "hepatitis", "liver disease", "pancreatitis"]],
+    ["Gastroenterology", ["stomach pain", "abdominal pain", "digestive problem", "digestive issues", "bowel problem", "constipation", "diarrhea", "loose motions", "vomiting"]],
+    ["Cardiology", ["heart pain", "chest pain", "heart attack", "heart disease", "palpitations", "सीने में दर्द", "दिल में दर्द", "గుండె నొప్పి", "ఛాతి నొప్పి", "irregular heartbeat", "high blood pressure", "hypertension", "cardiac"]],
+    ["Interventional Cardiologist", ["angioplasty", "stent", "coronary intervention"]],
+    ["Cardiothoracic Surgery", ["bypass surgery", "heart valve surgery", "open heart surgery", "lung surgery"]],
+    ["Neurology", ["headache", "headaches", "सिरदर्द", "माइग्रेन", "తలనొప్పి", "మైగ్రేన్", "migraine", "seizure", "epilepsy", "stroke", "parkinson", "tremor", "numbness", "neuropathy", "memory loss", "vertigo"]],
+    ["Neurosurgery", ["brain tumor surgery", "brain surgery", "spine surgery", "slipped disc surgery", "spinal surgery"]],
+    ["Orthopedics", ["joint pain", "घुटने में दर्द", "जोड़ों का दर्द", "మోకాలి నొప్పి", "కీళ్ల నొప్పులు", "knee pain", "hip pain", "back pain", "neck pain", "fracture", "broken bone", "arthritis", "sports injury", "ligament tear", "shoulder pain", "bone pain"]],
+    ["Gynecology", ["period problem", "irregular periods", "अनियमित पीरियड", "मासिक धर्म", "నెలసరి సమస్య", "పీరియడ్స్ సమస్య", "menstrual", "pcos", "ovarian cyst", "uterine fibroid", "vaginal infection", "endometriosis", "women health", "pregnancy check"]],
+    ["Obstetrics", ["pregnancy", "गर्भावस्था", "गर्भवती", "గర్భిణి", "గర్భం", "pregnant", "antenatal", "prenatal", "delivery", "labor pain", "childbirth"]],
+    ["Pediatrics", ["child fever", "बच्चे को बुखार", "बच्चों का डॉक्टर", "పిల్లలకు జ్వరం", "పిల్లల డాక్టర్", "baby fever", "child doctor", "children", "infant", "newborn", "baby health", "vaccination"]],
+    ["Dermatology", ["skin rash", "त्वचा पर दाने", "खुजली", "చర్మంపై దద్దుర్లు", "దురద", "skin allergy", "acne", "pimples", "eczema", "psoriasis", "hair fall", "hair loss", "fungal infection", "itching", "skin disease"]],
+    ["Ophthalmology", ["eye pain", "eye infection", "vision problem", "blurry vision", "cataract", "glaucoma", "retina", "eyesight"]],
+    ["ENT", ["ear pain", "ear infection", "hearing loss", "sinus", "sinusitis", "sore throat", "tonsils", "tonsillitis", "nose bleed", "nasal blockage", "voice problem"]],
+    ["Urology", ["kidney stone", "गुर्दे की पथरी", "पेशाब में जलन", "కిడ్నీలో రాళ్లు", "మూత్రంలో మంట", "urinary infection", "uti", "urine problem", "prostate", "bladder problem", "blood in urine", "urinary", "erectile dysfunction"]],
+    ["Nephrology", ["kidney disease", "kidney failure", "dialysis", "creatinine", "nephrotic"]],
+    ["Pulmonology", ["asthma", "दमा", "सांस लेने में दिक्कत", "ఆస్తమా", "ఊపిరి తీసుకోవడంలో ఇబ్బంది", "breathing problem", "shortness of breath", "copd", "pneumonia", "lung disease", "chronic cough", "tuberculosis", "tb"]],
+    ["Endocrinology", ["diabetes", "मधुमेह", "शुगर", "थायराइड", "మధుమేహం", "షుగర్", "థైరాయిడ్", "thyroid", "hormone problem", "hormonal imbalance", "goiter", "pituitary"]],
+    ["Psychiatry", ["depression", "anxiety", "panic attack", "mental health", "insomnia", "bipolar", "schizophrenia", "stress counselling"]],
+    ["Oncology Medical", ["chemotherapy", "cancer treatment", "cancer care", "tumor treatment"]],
+    ["Oncology Surgical", ["cancer surgery", "tumor removal", "mastectomy"]],
+    ["Hematology", ["anemia", "blood disorder", "low platelets", "bleeding disorder", "blood cancer"]],
+    ["Rheumatology", ["rheumatoid arthritis", "lupus", "autoimmune disease", "joint inflammation"]],
+    ["Dentist", ["toothache", "tooth pain", "dental pain", "cavity", "gum pain", "teeth"]],
+    ["Oral Surgeon", ["wisdom tooth removal", "jaw surgery", "oral surgery"]],
+    ["Emergency Medicine", ["emergency", "accident", "severe injury", "sudden severe pain"]]
+  ]
+  const normalized = normalizeAskLocation(text)
+  for (const [target, terms] of pathways) {
+    if (!terms.some(term => normalized.includes(normalizeAskLocation(term)))) continue
+    const dbMatch = (specialties || []).find(row => normalizeAskLocation(row.name) === normalizeAskLocation(target))
+    if (dbMatch) return dbMatch.name
+    // For pathways not represented by an exact label, use the closest available
+    // clinically appropriate specialty already present in the Medpact catalogue.
+    const aliases = {
+      "Medical Gastroenterology": "Gastroenterology",
+      "Interventional Cardiologist": "Cardiology",
+      "Oncology Surgical": "General Surgery",
+      "Oncology Medical": "Oncology Medical",
+      "Obstetrics": "Gynecology",
+      "Oral Surgeon": "Dentist"
+    }
+    const fallback = aliases[target]
+    if (fallback) {
+      const row = (specialties || []).find(item => normalizeAskLocation(item.name) === normalizeAskLocation(fallback))
+      if (row) return row.name
+    }
+  }
+  return [...(specialties || [])].map(row => row.name).filter(name => matchesPhrase(text, name)).sort((a,b) => b.length-a.length)[0] || ""
+}
+
+async function interpretProviderRequest(message, cities, specialties) {
+  const apiKey = process.env.OPENAI_API_KEY
+  if (!apiKey) return null
+  const cityNames = (cities || []).map(row => row.name)
+  const specialtyNames = (specialties || []).map(row => row.name)
+  try {
+    const response = await fetch("https://api.openai.com/v1/responses", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
+      body: JSON.stringify({
+        model: process.env.MEDPACT_ASK_MODEL || "gpt-4o-mini",
+        instructions: "Classify whether the user is explicitly asking Medpact to FIND, SEARCH FOR, RECOMMEND, CONTACT, BOOK, or SHOW actual doctors/hospitals. Understand any language, script, dialect, code-switching and transliteration. IMPORTANT: A general healthcare question is NOT a provider search. Examples that must return all wants* flags false: Which specialist treats frequent headaches? What doctor should I see for knee pain? What is a neurologist? Can headaches be treated? Which department handles diabetes? These are informational questions; the chat assistant should answer first and then offer to find providers. Set wantsProviders true only when the user clearly requests actual provider discovery, e.g. find me a neurologist, show orthopedic doctors in Vijayawada, I need a hospital, or confirms an offer to search. A city mentioned only as background does not imply provider-search intent. When explicit search intent exists, identify doctor/hospital/both, map the care need to the closest exact specialty from the supplied catalogue, and map the location to an exact listed city. Never invent a city or specialty. If intent is uncertain, return false flags. Return only JSON keys wantsProviders, wantsDoctors, wantsHospitals, city, specialty.",
+        input: JSON.stringify({ message, availableCities: cityNames, availableSpecialties: specialtyNames }),
+        text: { format: { type: "json_object" } },
+        max_output_tokens: 220,
+        store: false
+      }),
+      signal: AbortSignal.timeout(7000),
+      cache: "no-store"
+    })
+    if (!response.ok) return null
+    const data = await response.json()
+    let output = data.output_text || ""
+    if (!output) {
+      for (const item of data.output || []) for (const part of item.content || []) if (part.type === "output_text") output = part.text || ""
+    }
+    const parsed = JSON.parse(output)
+    const city = cityNames.find(name => normalizeAskLocation(name) === normalizeAskLocation(parsed.city)) || ""
+    const specialty = specialtyNames.find(name => normalizeAskLocation(name) === normalizeAskLocation(parsed.specialty)) || ""
+    return {
+      wantsProviders: parsed.wantsProviders === true,
+      wantsDoctors: parsed.wantsDoctors === true,
+      wantsHospitals: parsed.wantsHospitals === true,
+      city,
+      specialty
+    }
+  } catch {
+    return null
+  }
+}
+
+function matchesPhrase(text, value) {
+  const a = normalizeAskLocation(text)
+  const b = normalizeAskLocation(value)
+  return !!b && (a.includes(b) || b.split(" ").every(word => a.includes(word)))
+}
+
+export async function POST(request) {
+  const origin = request.headers.get("origin")
+  if (origin) {
+    try { if (new URL(origin).origin !== new URL(request.url).origin) return Response.json({ error: "Request origin could not be verified." }, { status: 403 }) }
+    catch { return Response.json({ error: "Request origin could not be verified." }, { status: 403 }) }
+  }
+  let body
+  try { body = schema.parse(await request.json()) }
+  catch { return Response.json({ success: false, error: "Please provide a valid provider search request." }, { status: 400 }) }
+
+  const text = body.message
+  try {
+    const db = getAskAdminSupabase()
+    const [{ data: cities, error: cityError }, { data: specialties, error: specialtyError }] = await Promise.all([
+      db.from("cities").select("id,name").order("name"),
+      db.from("specialties").select("name").order("name")
+    ])
+    if (cityError) throw cityError
+    if (specialtyError) throw specialtyError
+
+    const cityAliases = { "గుంటూరు": "Guntur", "गुंटूर": "Guntur", "విజయవాడ": "Vijayawada", "विजयवाड़ा": "Vijayawada", "హైదరాబాద్": "Hyderabad", "हैदराबाद": "Hyderabad", "చెన్నై": "Chennai", "चेन्नई": "Chennai", "బెంగళూరు": "Bengaluru", "बेंगलुरु": "Bengaluru", "ఢిల్లీ": "Delhi", "दिल्ली": "Delhi" }
+    const interpreted = await interpretProviderRequest(text, cities, specialties)
+    const city = interpreted?.city || [...(cities || [])].map(row => row.name).filter(name => matchesPhrase(text, name)).sort((a,b) => b.length-a.length)[0] || Object.entries(cityAliases).find(([alias]) => normalizeAskLocation(text).includes(normalizeAskLocation(alias)))?.[1] || ""
+    const specialty = interpreted?.specialty || inferSpecialty(text, specialties)
+    const regexHospitalAsk = /\b(hospital|hospitals|cardiac hospital|maternity hospital|emergency hospital)\b|ఆసుపత్రి|హాస్పిటల్|अस्पताल/i.test(text)
+    const regexDoctorAsk = /\b(doctor|doctors|specialist|specialists|cardiologist|orthopedic|orthopaedic|gynecologist|gynaecologist|neurologist|surgeon|physician)\b|డాక్టర్|వైద్యుడు|డాక్టర్లు|डॉक्टर|चिकित्सक/i.test(text)
+    const isHospitalAsk = Boolean(interpreted?.wantsHospitals || regexHospitalAsk)
+    const isDoctorAsk = Boolean(interpreted?.wantsDoctors || regexDoctorAsk)
+    if (!isDoctorAsk && !isHospitalAsk && !interpreted?.wantsProviders) return Response.json({ success: true, searched: false, doctors: [], hospitals: [] })
+    if (!city && !(Number.isFinite(body.latitude) && Number.isFinite(body.longitude))) {
+      return Response.json({ success: true, searched: true, needsLocation: true, specialty, doctors: [], hospitals: [] })
+    }
+
+    // City-name searches are already scoped by city_id below; avoid slow geocoding.
+    const hasCoordinates = Number.isFinite(body.latitude) && Number.isFinite(body.longitude)
+    const originPoint = hasCoordinates ? { latitude: body.latitude, longitude: body.longitude } : null
+
+    const matchedCity = (cities || []).find(row => normalizeAskLocation(row.name) === normalizeAskLocation(city))
+    const doctorQuery = db.from("doctors")
+      .select("id,name,specialty,specialty_id,city,city_id,state,state_id,current_location,experience_years,availability_status,ask_public_directory_latitude,ask_public_directory_longitude,medpact_score,specialties(name)")
+      .eq("ask_public_directory_enabled", true)
+      .limit(500)
+    const hospitalQuery = db.from("hospitals")
+      .select("id,hospital_name,city,state,city_id,state_id,hospital_type,status,ask_public_directory_latitude,ask_public_directory_longitude,medpact_score")
+      .eq("ask_public_directory_enabled", true)
+      .eq("status", "active")
+      .limit(500)
+    if (matchedCity?.id) {
+      doctorQuery.eq("city_id", matchedCity.id)
+      hospitalQuery.eq("city_id", matchedCity.id)
+    }
+    const [doctorResult, hospitalResult] = await Promise.all([doctorQuery, hospitalQuery])
+    if (doctorResult.error) throw doctorResult.error
+    if (hospitalResult.error) throw hospitalResult.error
+
+    // Resolve normalized city/state IDs before calculating distance.
+    const [{ data: cityRows, error: citiesError }, { data: stateRows, error: statesError }] = await Promise.all([
+      db.from("cities").select("id,name,state_id"),
+      db.from("states").select("id,name")
+    ])
+    if (citiesError) throw citiesError
+    if (statesError) throw statesError
+    const cityById = new Map((cityRows || []).map(row => [Number(row.id), row]))
+    const stateById = new Map((stateRows || []).map(row => [Number(row.id), row]))
+    const doctorsWithLocation = (doctorResult.data || []).map(row => {
+      const cityRow = cityById.get(Number(row.city_id))
+      const stateRow = stateById.get(Number(row.state_id)) || stateById.get(Number(cityRow?.state_id))
+      return { ...row, city: row.city || cityRow?.name || row.current_location || "", state: row.state || stateRow?.name || "" }
+    })
+    const hospitalsWithLocation = (hospitalResult.data || []).map(row => {
+      const cityRow = cityById.get(Number(row.city_id))
+      const stateRow = stateById.get(Number(row.state_id)) || stateById.get(Number(cityRow?.state_id))
+      return { ...row, city: row.city || cityRow?.name || "", state: row.state || stateRow?.name || "" }
+    })
+
+    // A request for either category returns both doctors and hospitals.
+    const wantsProviders = isDoctorAsk || isHospitalAsk
+    const doctorCandidates = wantsProviders ? doctorsWithLocation : []
+    const hospitalCandidates = wantsProviders ? hospitalsWithLocation : []
+    const all = [
+      ...doctorCandidates.map(row => ({ kind: "doctor", row, city: row.city || row.current_location })),
+      ...hospitalCandidates.map(row => ({ kind: "hospital", row, city: row.city }))
+    ]
+    const results = { doctors: [], hospitals: [] }
+    const geocodeCache = new Map()
+    for (const item of all) {
+      const row = item.row
+      let point = null
+      let distance = 0
+      if (!originPoint && matchedCity?.id && Number(row.city_id) === Number(matchedCity.id)) {
+        distance = 0
+      } else if (!originPoint) {
+        continue
+      }
+      const lat = Number(row.ask_public_directory_latitude)
+      const lon = Number(row.ask_public_directory_longitude)
+      if (Number.isFinite(lat) && Number.isFinite(lon) && row.ask_public_directory_latitude !== null && row.ask_public_directory_longitude !== null) {
+        point = { latitude: lat, longitude: lon }
+      } else {
+        const key = normalizeAskLocation(`${item.city || ""}, ${row.state || ""}, India`)
+        if (!geocodeCache.has(key)) geocodeCache.set(key, geocodeAskLocation(db, `${item.city}, ${row.state || ""}, India`))
+        point = await geocodeCache.get(key)
+      }
+      if (originPoint) {
+        if (!point) continue
+        distance = haversineAskKm(originPoint, point)
+        if (distance > 100) continue
+      }
+      const common = { id: row.id, city: item.city || "", state: row.state || "", distanceKm: Math.round(distance * 10) / 10 }
+      if (item.kind === "doctor") {
+        results.doctors.push({ ...common, name: row.name, specialty: row.specialty || row.specialties?.name || specialty || "Medical specialist", experienceYears: row.experience_years, medpactScore: Number(row.medpact_score) || 94 })
+      } else {
+        results.hospitals.push({ ...common, name: row.hospital_name, hospitalType: row.hospital_type || "Hospital", medpactScore: Number(row.medpact_score) || 94 })
+      }
+    }
+    const normalizedSpecialty = normalizeAskLocation(specialty || "")
+    if (normalizedSpecialty) {
+      // Never present unrelated doctors as specialists. General physicians are
+      // not substituted for a requested specialist in directory results.
+      results.doctors = results.doctors.filter(item =>
+        normalizeAskLocation(item.specialty || "") === normalizedSpecialty
+      )
+      // Hospital records do not have a structured specialty field. Only show
+      // hospitals whose public notes/name explicitly mention the requested care.
+      const hospitalTerms = {
+        orthopedics: ["orthopedic", "orthopaedic", "orthopedics", "orthopaedics", "trauma", "joint replacement", "fracture"],
+        cardiology: ["cardiology", "cardiac", "heart"],
+        ophthalmology: ["ophthalmology", "eye", "ophthalmic"],
+        neurology: ["neurology", "neurolog", "neuro"],
+        neurosurgery: ["neurosurgery", "neurosurgical", "brain", "spine"],
+        gastroenterology: ["gastroenterology", "gastro", "digestive"],
+        "medical gastroenterology": ["gastroenterology", "gastro", "digestive"],
+        "surgical gastroenterology": ["gastroenterology", "gastro", "digestive"],
+        urology: ["urology", "urologic"],
+        nephrology: ["nephrology", "kidney", "renal"],
+        gynecology: ["gynecology", "gynaecology", "maternity", "women"],
+        pediatrics: ["pediatric", "paediatric", "children"],
+        pulmonology: ["pulmonology", "respiratory", "lung"],
+        oncology: ["oncology", "cancer"]
+      }
+      const key = normalizedSpecialty
+      const terms = hospitalTerms[key] || [key]
+      results.hospitals = results.hospitals.filter(item => {
+        const source = normalizeAskLocation(item.name || "")
+        return terms.some(term => source.includes(normalizeAskLocation(term)))
+      })
+    }
+    results.doctors.sort((a,b) => b.medpactScore-a.medpactScore || a.distanceKm-b.distanceKm)
+    results.hospitals.sort((a,b) => b.medpactScore-a.medpactScore || a.distanceKm-b.distanceKm)
+    return Response.json({
+      success: true, searched: true, city, specialty, radiusKm: 100,
+      distanceMethod: "Straight-line distance calculated from mapped coordinates.",
+      doctors: results.doctors.slice(0, 3),
+      hospitals: results.hospitals.slice(0, 3),
+      noResults: results.doctors.length === 0 && results.hospitals.length === 0
+    })
+  } catch (error) {
+    console.error("Ask provider search failed:", error?.message || error)
+    return Response.json({ success: false, error: "We couldn't complete the nearby provider search. Please try again." }, { status: 500 })
+  }
+}
