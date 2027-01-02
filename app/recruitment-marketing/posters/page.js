@@ -21,6 +21,19 @@ export default function PostersPage() {
     return () => { active = false }
   }, [])
 
+  function formatRequirementDate(value) {
+    if (!value) return "Date not available"
+    const raw = String(value).slice(0, 10)
+    const parts = raw.split("-").map(Number)
+    if (parts.length === 3 && parts.every(Number.isFinite)) {
+      return new Date(parts[0], parts[1] - 1, parts[2]).toLocaleDateString("en-IN", {
+        day: "2-digit", month: "short", year: "numeric"
+      })
+    }
+    const date = new Date(value)
+    return Number.isNaN(date.getTime()) ? "Date not available" : date.toLocaleDateString("en-IN")
+  }
+
   async function downloadPoster(poster, format) {
     const key = `${poster.id}-${format}`
     setDownloading(key)
@@ -110,6 +123,10 @@ export default function PostersPage() {
             />
           </div>
           <div style={{ padding: "12px 3px 2px" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, marginBottom: 9, padding: "8px 10px", borderRadius: 7, background: "#eff6ff", border: "1px solid #dbeafe" }}>
+              <span style={{ color: "#1d4ed8", fontSize: 11, fontWeight: 700 }}>Requirement added</span>
+              <strong style={{ color: "#1e3a8a", fontSize: 12 }}>{formatRequirementDate(poster.requirement_added_at)}</strong>
+            </div>
             <div style={{ fontWeight: 750, fontSize: 15 }}>{poster.specialty_name || "Medical Specialist"}</div>
             <div style={{ color: "#64748b", fontSize: 13, marginTop: 4 }}>{[poster.city, poster.state].filter(Boolean).join(", ") || "Location not specified"}</div>
             <div style={{ color: "#64748b", fontSize: 12, marginTop: 5 }}>{poster.required_qualification || "Qualification not specified"}</div>
