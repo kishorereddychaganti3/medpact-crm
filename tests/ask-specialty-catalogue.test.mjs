@@ -24,7 +24,10 @@ for (const [input, expected] of cases) {
   })
 }
 
-test("does not map general tooth pain to an unavailable dentist specialty", () => {\n  assert.equal(inferAskClinicalSpecialty("tooth pain"), "")\n})\n\ntest("does not invent a specialty for vague wording", () => {
+test("does not map general tooth pain to an unavailable dentist specialty", () => {
+  assert.equal(inferAskClinicalSpecialty("tooth pain"), "")
+})
+test("does not invent a specialty for vague wording", () => {
   assert.equal(inferAskClinicalSpecialty("I don't feel well"), "")
 })
 
