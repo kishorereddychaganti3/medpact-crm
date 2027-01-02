@@ -22,7 +22,7 @@ function inferSpecialty(text, specialties) {
     ["Orthopedics", ["back problems", "neck problems", "neck pain", "back pain", "knee problems", "knee pain", "ankle problems", "ankle pain", "shoulder problems", "shoulder pain", "hip problems", "hip pain", "elbow problems", "wrist pain", "foot pain", "heel pain", "fracture", "sprain", "strain", "arthritis", "osteoarthritis", "osteoporosis", "carpal tunnel", "tennis elbow", "frozen shoulder", "sciatica"]],
     ["ENT", ["earache", "ear pain", "hearing loss", "tinnitus", "ringing in ears", "sinusitis", "blocked nose", "nasal blockage", "nosebleed", "sore throat", "tonsillitis", "laryngitis", "hoarse voice", "voice problem", "swallowing difficulty", "vertigo", "labyrinthitis", "meniere"]],
     ["Dermatology", ["itchy skin", "itching", "skin rash", "rashes", "eczema", "psoriasis", "acne", "pimples", "hives", "urticaria", "fungal infection", "ringworm", "scabies", "warts", "hair loss", "hair fall", "alopecia", "skin lesion", "skin infection", "cellulitis"]],
-    ["Nephrology", ["chronic kidney disease", "kidney disease", "kidney failure", "renal disease", "dialysis", "kidney infection", "creatinine", "protein in urine"]],
+    ["Nephrology", ["kidney", "kidneys", "kidney-related", "nephrology", "nephrologist", "chronic kidney disease", "kidney disease", "kidney failure", "renal", "renal disease", "dialysis", "kidney infection", "creatinine", "protein in urine"]],
     ["Urology", ["kidney stones", "kidney stone", "urinary tract infection", "uti", "cystitis", "urinary incontinence", "urine leakage", "blood in urine", "painful urination", "burning urination", "prostate enlargement", "erectile dysfunction", "testicular lump"]],
     ["Endocrinology", ["diabetes", "type 1 diabetes", "type 2 diabetes", "high blood sugar", "low blood sugar", "hypoglycaemia", "hyperglycaemia", "thyroid", "underactive thyroid", "overactive thyroid", "goitre", "obesity", "excessive thirst", "hormonal imbalance"]],
     ["Gynecology", ["endometriosis", "fibroids", "uterine fibroid", "ovarian cyst", "pelvic pain", "pelvic inflammatory disease", "irregular periods", "heavy periods", "menopause", "vaginal discharge", "breast pain", "infertility"]],
@@ -358,7 +358,7 @@ export async function POST(request) {
         if (!point) continue
         distance = haversineAskKm(originPoint, point)
       }
-      const common = { id: row.id, city: item.city || "", state: row.state || "", distanceKm: Math.round(distance * 10) / 10 }
+      const hasExactProviderCoordinates = Number.isFinite(lat) && Number.isFinite(lon) && row.ask_public_directory_latitude !== null && row.ask_public_directory_longitude !== null\n      const common = { id: row.id, city: item.city || "", state: row.state || "", distanceKm: Math.round(distance * 10) / 10, locationPrecision: hasExactProviderCoordinates ? "exact" : "city" }
       const result = item.kind === "doctor"
         ? { ...common, name: row.name, specialty: row.specialties?.name || row.specialty || specialty || "Medical specialist", experienceYears: row.experience_years, medpactScore: Number(row.medpact_score) || 94 }
         : { ...common, name: row.hospital_name, hospitalType: row.hospital_type || "Hospital", medpactScore: Number(row.medpact_score) || 94 }
